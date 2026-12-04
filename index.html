@@ -1364,6 +1364,25 @@ const S = { cli: null, proj: {}, newC: false, newP: false, expOpen: false, openR
 let tick;
 
 // ---------- hulpjes ----------
+/* Tikje (trilling) bij een knopdruk. Android: navigator.vibrate. iPhone (iOS 18+): een verborgen schakelaar
+   (<input type="checkbox" switch>) omzetten geeft daar een tikje. Lukt het niet, dan gebeurt er gewoon niets. */
+const haptic = (() => {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
+  let lbl = null;
+  function ios1() {
+    if (!lbl) {
+      lbl = document.createElement('label'); lbl.id = 'hapt'; lbl.setAttribute('aria-hidden', 'true');
+      lbl.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+      lbl.appendChild(i); document.body.appendChild(lbl);
+      ['click', 'change', 'input'].forEach(ev => lbl.addEventListener(ev, e => e.stopPropagation()));
+    }
+    lbl.click();
+  }
+  const tick = () => { try { if (navigator.vibrate) navigator.vibrate(12); else if (ios) ios1(); } catch (e) {} };
+  const double = () => { try { if (navigator.vibrate) navigator.vibrate([12, 80, 12]); else if (ios) { ios1(); setTimeout(ios1, 120); } } catch (e) {} };
+  return { tick, double };
+})();
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const isInv = v => v === true || v === 'TRUE' || v === 'true';
@@ -1491,6 +1510,7 @@ function toast(m) {
 const VIEW_ORDER = { 1: 1, 2: 2, 10: 2.5, 3: 3, 5: 4, 7: 5, 8: 6, 9: 6.5, 4: 7, 6: 8 };
 let curView = 0;
 document.addEventListener('touchstart', () => {}, { passive: true });  // zodat iPhone de ingedrukte stand (:active) toont
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => haptic.tick()));
 const LOC_HTML = $('locBtn').innerHTML;  /* knop 'Mijn locatie' met oranje icoon */
 function show(v) {
   const prev = curView || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find(n => !$('v' + n).hidden) || 0; curView = v;
@@ -2056,7 +2076,7 @@ async function flushStart() {
   const [h, m] = p.v.split(':').map(Number), s = new Date(r.start); s.setHours(h, m, 0, 0);
   if (isNaN(s) || s.getTime() == new Date(r.start).setSeconds(0, 0)) return renderTimer();
   if (s > new Date()) { toast('Het startuur moet in het verleden liggen'); return renderTimer(); }
-  const was = r.start; r.start = s.toISOString(); renderTimer();
+  haptic.tick(); const was = r.start; r.start = s.toISOString(); renderTimer();
   try { await act('setRunningStart', r.id, r.start); toast('Startuur aangepast naar ' + p.v); }
   catch (e) { const x = D.entries.find(x => x.id == r.id); if (x && x.start == r.start) x.start = was; render(); }
 }
@@ -2251,7 +2271,7 @@ async function start() {
   D.expenses = mine(D.expenses); D.rentals = mine(D.rentals);
   if (draft().note) D.notes = D.notes.concat({ key: cardKey(tmp), note: draft().note });
   D.draft = {};
-  render(); bump($('timer'), 'go');
+  haptic.tick(); render(); bump($('timer'), 'go');
   let d;
   try { d = await call('startTimer', p, tmp.location); }
   catch (e) { D.entries = D.entries.filter(x => x !== tmp); Object.assign(D, before); if (notePend && keyId(notePend.k) == tmp.id) notePend = null; if (locPend && locPend.id == tmp.id) locPend = null; render(); return; }
@@ -2280,7 +2300,7 @@ async function stop() {
   }
   const r = running(), was = r.end;
   flushLoc(); flushStart(); const nf = flushNote();  /* eerst bewaren wat nog getypt werd, daarna leegmaken */
-  r.end = new Date().toISOString(); clearForms(); resetTimerForm(); followRunning.k = ''; render(); bump($('timer'), 'halt');  // meteen stoppen en leegmaken op het scherm
+  haptic.double(); r.end = new Date().toISOString(); clearForms(); resetTimerForm(); followRunning.k = ''; render(); bump($('timer'), 'halt');  // meteen stoppen en leegmaken op het scherm
   try { await nf; await act('stopTimer'); }
   catch (e) { r.end = was; followRunning.k = null; followRunning(); render(); return; }
   S.expOpen = false; S.rentOpen = false; render();
@@ -2327,7 +2347,7 @@ async function addExp() {
   const a = parseFloat($('expAmt').value.replace(',', '.'));
   if (!(a > 0)) return err('expErr', 'Geef een bedrag in.');
   err('expErr');
-  $('expAdd').disabled = true; $('expAdd').textContent = 'Bezig…';
+  haptic.tick(); $('expAdd').disabled = true; $('expAdd').textContent = 'Bezig…';
   try {
     const file = await readImg(S.expFile);
     await act('addExpense', p, a, $('expDesc').value.trim(), file);
@@ -2890,7 +2910,7 @@ async function saveEdit() {
       !confirm('Op ' + fmtDay(d.day) + ' bestaat al een dagkaart van ' + pLabel(d.proj) + '. Beide samenvoegen?')) return;
   const move = moved ? { projectId: d.proj, day: d.day, entries: ids(r.E.filter(not(d.delE))), expenses: ids(liveX.filter(x => x.id)), rentals: ids(rent.filter(x => x.id)) } : null;
   err('editErr');
-  const b = $('edSave'); b.disabled = true; b.textContent = 'Bezig…';  // niet twee keer kunnen toevoegen
+  haptic.tick(); const b = $('edSave'); b.disabled = true; b.textContent = 'Bezig…';  // niet twee keer kunnen toevoegen
   try {
   const exp = [];
   for (const x of liveX.filter(x => x.ch)) exp.push({ id: x.id, amount: num(x.amt), description: x.desc.trim(),
@@ -3098,7 +3118,7 @@ async function calNewSave() {
   const s = new Date(c.day + 'T' + c.s + ':00'), en = new Date(c.day + 'T' + c.e + ':00');
   if (en <= s) en.setDate(en.getDate() + 1);  // over middernacht: einde op de volgende dag
   if (en > new Date() && s < new Date() && !confirm('Deze job eindigt pas in de toekomst. Toch toevoegen?')) return;
-  const b = $('calNSave'); b.disabled = true; b.textContent = 'Bezig…';
+  haptic.tick(); const b = $('calNSave'); b.disabled = true; b.textContent = 'Bezig…';
   try {
     await act('addEntry', { projectId: c.proj, start: s.toISOString(), end: en.toISOString(), location: c.loc.trim(), km: String(c.km).trim(), note: c.note.trim() });
   } catch (e) {
@@ -3348,7 +3368,7 @@ async function addRentPanel() {
   const items = mats().map(m => ({ materialId: m.id, qty: num($('pq-' + m.id).value) || 0 })).filter(i => i.qty > 0);
   if (!items.length) return err('rentErr', 'Vul bij minstens één materiaal een aantal in.');
   err('rentErr');
-  $('rentAdd').disabled = true; $('rentAdd').textContent = 'Bezig…';
+  haptic.tick(); $('rentAdd').disabled = true; $('rentAdd').textContent = 'Bezig…';
   try {
     await act('addRentals', p, items);
     mats().forEach(m => { $('pq-' + m.id).value = ''; }); rentPickTotal();
@@ -3424,7 +3444,7 @@ async function saveRent() {
     if (!(num(x.qty) > 0)) return err('rErr', 'Het aantal moet groter dan 0 zijn (' + x.name + ').');
     if (!(num(x.price) >= 0)) return err('rErr', 'Geef een geldige prijs in (' + x.name + ').');
   }
-  $('rSave').disabled = true;
+  haptic.tick(); $('rSave').disabled = true;
   try {
     const rows = R.rows.map(x => ({ id: x.id, materialId: x.materialId, qty: num(x.qty), price: num(x.price) }));
     const at = new Date(R.day + 'T12:00:00').toISOString(), keep = rows.filter(x => x.id).map(x => x.id);
@@ -4060,7 +4080,7 @@ function syncBar(t, retry) {
 // Zolang de kopie getoond wordt, werken alleen Start, Stop en de keuze van klant en project.
 ['click', 'change', 'input', 'keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, e => {
   if (!STALE) return;
-  const t = e.target, ok = t && t.closest && t.closest('#startb,#stopb,#cli,#proj,#loc,#syncBar');
+  const t = e.target, ok = t && t.closest && t.closest('#startb,#stopb,#cli,#proj,#loc,#syncBar,#hapt');
   const pick = t && t.closest && t.closest('#cli,#proj'), bad = pick && (running() || (ev == 'change' && t.value == '__new'));
   if (ok && !bad) return;
   if (ev == 'keydown' && e.key == 'Tab') return;
