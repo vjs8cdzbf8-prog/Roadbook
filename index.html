@@ -623,8 +623,8 @@ select.dvcat.alt{background:var(--accentbg);border-color:var(--sig);color:var(--
 #title[data-v="10"]{--ti:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2217%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%209h18M8%202v4M16%202v4M7.5%2013h.01M12%2013h.01M16.5%2013h.01M7.5%2017h.01M12%2017h.01%22%20stroke-width%3D%222.6%22/%3E%3C/svg%3E")}
 .dvtop{display:flex;gap:8px;margin:0 0 10px;align-items:center}
 /* landenlijst: venster met zoekveld en tabel, categorie 1 in de kijker */
-.land .lhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.land .lhd h3{margin:0}
+.lhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.lhd h3{margin:0}
 .land .lsrc{margin:2px 0 10px}
 .land select{margin:0 0 8px}
 .land input[type=search]{margin:0}
@@ -651,6 +651,26 @@ select.dvcat.alt{background:var(--accentbg);border-color:var(--sig);color:var(--
 .lset .row2>*{flex:1;margin:0}
 label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}
 .lset b{font-size:15px}
+.dbxpick{display:flex;gap:6px;align-items:center}
+.dbxpick input{flex:1;min-width:0}
+.dbxpick button{width:auto;flex:none;margin:4px 0}
+.dbxcrumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:6px 0 8px;font-size:14px}
+.dbxcrumbs span{color:var(--muted)}
+.dbxcr{width:auto;margin:0;padding:3px 6px;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px}
+.dbxcr:last-child{color:var(--text)}
+.dbxlist{border:1px solid var(--line);border-radius:10px;max-height:min(46vh,380px);overflow:auto;padding:4px}
+.dbxlist>p{margin:8px}
+.dbxf{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;border-radius:8px;background:none;text-align:left;padding:9px 10px}
+.dbxf:hover{background:var(--accentbg)}
+.dbxf svg{color:var(--sig);flex:none}
+.dbxf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbxf b{color:var(--muted);font-size:18px}
+.dbxf.up{color:var(--muted)}
+.dbxnew{display:flex;gap:6px;margin-top:8px}
+.dbxnew input{flex:1;min-width:0}
+.dbxnew button{width:auto;flex:none}
+.dbxsel{margin:8px 0 4px;word-break:break-all}
+.dbxok{background:var(--sig);border-color:var(--sig);color:#fff;font-weight:600}
 .setgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 2px 8px}
 #v6>.setgh:first-child{margin-top:4px}
 .lold{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
@@ -1362,8 +1382,9 @@ main{overflow-x:clip}
   <div class="card" id="dbxCard">
   <h3>Dropbox</h3>
   <p class="sm">De app zet de PDF van een goedgekeurde maand in deze map in je Dropbox: meteen na het goedkeuren, of later met Exporteren. Exporteer je dezelfde maand opnieuw, dan wordt de PDF daar vervangen.</p>
-  <label class="l">Map in Dropbox<input id="dbxFolder" placeholder="/Boekhouding/Dagvergoedingen/{jaar}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
-  <p class="sm">Schrijf {jaar} in de map om per jaar een submap te krijgen, bv. /Boekhouding/Dagvergoedingen/2026. Bestaat de map nog niet, dan maakt Dropbox hem aan.</p>
+  <label class="l" for="dbxFolder">Map in Dropbox</label>
+  <div class="dbxpick"><input id="dbxFolder" placeholder="/Boekhouding/Dagvergoedingen/{jaar}" autocapitalize="off" autocomplete="off" spellcheck="false"><button type="button" onclick="dbxBrowse()">Bladeren…</button></div>
+  <p class="sm">Met Bladeren kies je een map in je Dropbox (eerst koppelen). Je mag de map ook gewoon intypen: bestaat ze nog niet, dan maakt Dropbox ze aan bij de eerste PDF. Schrijf {jaar} in de map om per jaar een submap te krijgen, bv. /Boekhouding/Dagvergoedingen/2026.</p>
   <label class="l">App key van je Dropbox-app<input id="dbxKey" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
   <button onclick="dbxSave()">Opslaan</button>
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="dbxAuto" onchange="act('setDbxAuto', this.checked)"> Na het goedkeuren van een maand de PDF meteen naar Dropbox zetten</label>
@@ -1373,7 +1394,7 @@ main{overflow-x:clip}
     <li>Ga op je computer naar dropbox.com/developers/apps en kies <b>Create app</b>.</li>
     <li>Kies <b>Scoped access</b> en <b>Full Dropbox</b>, zodat de app in je bestaande mappen kan. (Met <b>App folder</b> komen de PDF's in Apps/&lt;naam van de app&gt;.)</li>
     <li>Geef de app een naam, bv. Roadbook PointSource.</li>
-    <li>Open het tabblad <b>Permissions</b>, vink <b>files.content.write</b> aan en klik onderaan op <b>Submit</b>.</li>
+    <li>Open het tabblad <b>Permissions</b>, vink <b>files.content.write</b> en <b>files.metadata.read</b> aan en klik onderaan op <b>Submit</b>. (Pas je dit aan nadat je al gekoppeld was? Ontkoppel en koppel dan opnieuw.)</li>
     <li>Kopieer op het tabblad <b>Settings</b> de <b>App key</b> en plak hem hierboven. Het App secret heb je niet nodig.</li>
    </ol></details>
  </div>
@@ -1488,7 +1509,7 @@ const err = (id, m) => { $(id).textContent = m || ''; };
 const mark = (n, q) => { n = String(n); const i = n.toLowerCase().indexOf(q.toLowerCase());
   return !q || i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
 
-const READS = ['getData', 'getReceipt', 'locCountries', 'kmFor', 'placeFromCoords', 'dbxStart'];
+const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'kmFor', 'placeFromCoords', 'dbxStart'];
 let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ = 0, DIRTY = false;
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
@@ -4196,6 +4217,58 @@ function renderDbx() {
       <label class="l">2. Plak hier de code van Dropbox<input id="dbxCode" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
       <button onclick="dbxLink()">Koppeling bevestigen</button>`
     : '<button onclick="dbxBegin()">Koppelen met Dropbox</button>'}`;
+}
+/* ---- mappenkiezer: bladeren door je Dropbox ---- */
+const FOLDER_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+async function dbxBrowse(path) {
+  if (!D.dbxLinked) { toast('Koppel eerst Dropbox (knop hieronder), dan kan je bladeren'); return; }
+  if (path == null) {  /* begin bij de map die er al staat (zonder {jaar}), of bovenaan */
+    path = ($('dbxFolder').value || D.dbxFolder || '').replace(/\/?\{(jaar|maand)\}.*$/i, '');
+    const cur = $('dbxFolder').value || D.dbxFolder || '';
+    S.dbxYear = !cur || /\{jaar\}/i.test(cur);  /* nieuwe map: standaard per jaar */
+  }
+  S.dbxPath = path;
+  dbxPick(null);
+  try {
+    const r = await call('dbxFolders', path);
+    if (S.dbxPath != path) return;
+    dbxPick(r);
+  } catch (e) {
+    if (path) return dbxBrowse('');  /* map bestaat niet meer: begin bovenaan */
+    dbxPick({ path, folders: [], err: e.message });
+  }
+}
+function dbxPick(r) {
+  const path = S.dbxPath || '', parts = path.split('/').filter(Boolean);
+  const crumbs = ['<button class="dbxcr" onclick="dbxBrowse(\'\')">Dropbox</button>'].concat(parts.map((n, i) =>
+    `<span>/</span><button class="dbxcr" onclick="dbxBrowse('${esc('/' + parts.slice(0, i + 1).join('/')).replace(/'/g, '&#39;')}')">${esc(n)}</button>`)).join('');
+  const list = !r ? '<p class="sm">Mappen laden…</p>' : r.err ? `<p class="err">${esc(r.err)}</p>`
+    : (r.folders.length ? r.folders.map(f => `<button class="dbxf" onclick="dbxBrowse('${esc(f.path).replace(/'/g, '&#39;')}')">${FOLDER_SVG}<span>${esc(f.name)}</span><b aria-hidden="true">›</b></button>`).join('')
+      : '<p class="sm">Geen submappen in deze map.</p>');
+  const show = (path || '') + (S.dbxYear ? '/{jaar}' : '');
+  showModal(`<div class="modal card dbxmod" role="dialog" aria-label="Map kiezen in Dropbox">
+    <div class="lhd"><h3>Map kiezen in Dropbox</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <div class="dbxcrumbs">${crumbs}</div>
+    <div class="dbxlist">${path ? `<button class="dbxf up" onclick="dbxBrowse('${esc('/' + parts.slice(0, -1).join('/')).replace(/'/g, '&#39;').replace(/^\/$/, '')}')"><b aria-hidden="true">‹</b><span>Map hoger</span></button>` : ''}${list}</div>
+    <div class="dbxnew"><input id="dbxNew" placeholder="Nieuwe map hierin, bv. Dagvergoedingen" autocomplete="off"><button onclick="dbxNewDir()">Maken</button></div>
+    <label class="chk"><input type="checkbox" id="dbxYr" ${S.dbxYear ? 'checked' : ''} onchange="S.dbxYear=this.checked;dbxPickTxt()"> Per jaar een submap (bv. …/${new Date().getFullYear()})</label>
+    <p class="sm dbxsel">PDF's gaan naar: <b id="dbxSelTxt">${esc(show || '/')}</b></p>
+    <div class="row2"><button class="dbxok" onclick="dbxChoose()">Deze map kiezen</button><button onclick="closeModal()">Annuleren</button></div>
+  </div>`);
+}
+function dbxPickTxt() { const t = (S.dbxPath || '') + (S.dbxYear ? '/{jaar}' : ''); if ($('dbxSelTxt')) $('dbxSelTxt').textContent = t || '/'; }
+async function dbxNewDir() {
+  const n = $('dbxNew').value.trim();
+  if (!n) { toast('Geef de nieuwe map een naam'); return; }
+  if (/[\/:?*"<>|]/.test(n)) { toast('Deze tekens mogen niet in een mapnaam: / : ? * " < > |'); return; }
+  try { const r = await call('dbxMkdir', (S.dbxPath || '') + '/' + n); toast('Map gemaakt'); dbxBrowse(r.path); }
+  catch (e) { toast(e.message); }
+}
+async function dbxChoose() {
+  const f = (S.dbxPath || '') + (S.dbxYear ? '/{jaar}' : '');
+  if (!f) { toast('Kies een map (niet de hoofdmap van je Dropbox)'); return; }
+  closeModal(); $('dbxFolder').value = f;
+  await dbxSave();
 }
 async function dbxSave() { await act('saveDbx', $('dbxKey').value, $('dbxFolder').value); S.dbxUrl = ''; renderDbx(); toast('Opgeslagen'); }
 async function dbxBegin() {
