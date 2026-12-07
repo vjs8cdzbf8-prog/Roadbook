@@ -1030,6 +1030,10 @@ main{overflow-x:clip}
 .modal.wide{max-width:780px}
 .pdfv{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .pdfv iframe{display:block;width:100%;height:min(62vh,720px);border:0;background:#fff}
+/* eigen PDF-weergave (pdf.js): werkt ook in Safari, dat de Google Drive-viewer blokkeert */
+.pdfv.pdfjs{height:min(62vh,720px);overflow:auto;background:#e9ebee;-webkit-overflow-scrolling:touch}
+.pdfv.pdfjs canvas{display:block;width:calc(100% - 16px);height:auto;margin:8px auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pdfv.pdfjs .pdfmsg{color:#5d636b;font-size:13px;text-align:center;padding:40px 16px}
 .acts2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .acts2>button{width:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:8px 6px;
   font-size:14px;line-height:1.2;white-space:nowrap}
@@ -2198,15 +2202,52 @@ function archPdf(ym) {
   const st = S.dbxMsg && S.dbxMsg.ym == ym ? `<p class="sm pdfst">${esc(S.dbxMsg.t)}${D.dbxLinked && D.dbxFolder ? '' : ' <button class="lnk" onclick="closeModal(); openSettings()">Naar Settings</button>'}</p>`
     : ex ? `<p class="sm pdfst ok">In Dropbox gezet op ${when(ex.at)}: ${esc(ex.path)}</p>` : '';
   showModal(`<div class="modal card wide" role="dialog" aria-label="PDF ${name}">${archHead('PDF · ' + name)}
-    ${id ? `<div class="pdfv"><iframe src="${pdfFrame(id)}" title="Voorbeeld van de PDF, ${name}"></iframe></div>
+    ${id ? `<div class="pdfv pdfjs" id="pdfView" role="document" aria-label="Voorbeeld van de PDF, ${name}"><p class="pdfmsg">PDF laden…</p></div>
       <div class="acts2">
-        <button class="dvapprove" onclick="window.open(dl('${id}'), '_blank', 'noopener')"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg><span>Downloaden</span></button>
+        <button class="dvapprove" onclick="pdfDownload('${id}', '${ym}')"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg><span>Downloaden</span></button>
         <button class="dvsec" onclick="archExport('${ym}')"${xb ? ' disabled' : ''}><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1 0 8"/><path d="M12 20v-8M9 14.5l3-3 3 3"/></svg><span>${xb ? 'Bezig…' : 'Exporteren'}</span></button>
       </div>${st}
       <p class="sm pdfst">${busy ? 'PDF wordt opnieuw gemaakt…' : `Gemaakt bij het goedkeuren, bewaard in je Google Drive. <button class="lnk" onclick="archMakePdf('${ym}')">Opnieuw maken</button>`}</p>`
     : `<p class="sm">${busy ? 'De PDF wordt gemaakt…' : 'Voor deze maand is nog geen PDF gemaakt.'}</p>
       <div class="dvacts"><button class="dvapprove" onclick="archMakePdf('${ym}')"${busy ? ' disabled' : ''}>${busy ? 'PDF wordt gemaakt…' : 'PDF maken'}</button></div>`}
   </div>`);
+  if (id) pdfShow(id);
+}
+/* PDF via de eigen server ophalen (geen Google-cookies nodig) en met pdf.js tekenen */
+S.pdfData = S.pdfData || {};
+async function pdfBytes(id) {
+  if (!S.pdfData[id]) S.pdfData[id] = call('getReceipt', id).then(u => {
+    const bin = atob(String(u).split(',')[1] || '');
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+  }).catch(e => { delete S.pdfData[id]; throw e; });
+  return S.pdfData[id];
+}
+async function pdfShow(id) {
+  const box = () => { const b = $('pdfView'); return b && b.isConnected ? b : null; };
+  try {
+    const [bytes, lib] = await Promise.all([pdfBytes(id), pdfLib()]);
+    const doc = await lib.getDocument({ data: bytes.slice() }).promise;
+    const b = box(); if (!b) return;
+    const w = Math.max(300, b.clientWidth - 16), dpr = Math.min(window.devicePixelRatio || 1, 2), list = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: w / v1.width * dpr });
+      const c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      list.push(c);
+    }
+    const b2 = box(); if (b2) b2.replaceChildren(...list);
+  } catch (e) {
+    const b = box(); if (b) b.innerHTML = '<p class="pdfmsg">Het voorbeeld kon niet geladen worden. Downloaden werkt wel.</p>';
+  }
+}
+async function pdfDownload(id, ym) {
+  try {
+    const bytes = await pdfBytes(id), m = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][+ym.slice(5, 7) - 1] || '';
+    const u = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), a = document.createElement('a');
+    a.href = u; a.download = 'Dagvergoedingen ' + ym + (m ? ' ' + m : '') + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+  } catch (e) { window.open(dl(id), '_blank', 'noopener'); }
 }
 async function archExport(ym) {
   S.dbxMsg = null;
