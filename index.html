@@ -117,6 +117,7 @@ button:disabled{opacity:.5}
 .exp a{text-decoration:none}
 .modal-bg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);display:flex;padding:24px 12px;overflow-y:auto}
 .modal{width:100%;max-width:560px;margin:auto}
+.modal-bg>.modal{margin:auto}  /* altijd midden in het scherm (de algemene .card-marge mag dit niet verschuiven) */
 .rcprev img{display:block;max-width:100%;max-height:340px;margin:6px auto;border-radius:8px}
 a.btn{flex:1;display:block;text-align:center;padding:9px 10px;margin:4px 0;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;font-size:15px}
 .stl{display:flex;align-items:center;gap:6px}
@@ -2297,7 +2298,11 @@ function dvBedBtn(r) {
 async function dvBedToggle(k) {
   const o = dvOv(k), on = !dvBed(o);
   if (on && dvBeNight(k) == null) { toast('Stel eerst het bedrag voor een overnachting in België in, bij Settings → Dagvergoedingen'); return; }
-  await act('saveAllowance', k, { mode: o.mode || 'auto', country: o.country || '', rate: o.rate == null ? '' : o.rate, note: o.note || '', cat: on ? 'L' : '' });
+  const v = { mode: o.mode || 'auto', country: o.country || '', rate: o.rate == null ? '' : o.rate, note: o.note || '', cat: on ? 'L' : '' }, before = D;
+  /* meteen oranje (of weer uit) en het bedrag bijwerken; de server bewaart op de achtergrond */
+  D = Object.assign({}, D, { allowances: (D.allowances || []).filter(a => a.day != k).concat([Object.assign({}, o, v, { day: k })]) });
+  renderDV();
+  try { await act('saveAllowance', k, v); } catch (e) { D = before; renderDV(); return; }
   toast(on ? 'Overnachting toegevoegd' : 'Overnachting verwijderd');
 }
 /* op gsm: "overnachting" als bedje, zodat het tabje smal blijft */
