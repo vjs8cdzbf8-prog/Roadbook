@@ -343,8 +343,9 @@ nav button.on{color:var(--accent);background:var(--accentbg);border-color:var(--
  #cCard{grid-column:2;grid-row:1;position:sticky;top:16px}  /* blijft in beeld bij een lange lijst */
  #cCard>p.sm{margin-top:14px}
  main:has(>#v3:not([hidden])){max-width:none}  /* Klanten gebruikt de volledige schermbreedte */
- /* Settings: thuisadres en demomodus naast elkaar */
- #v6{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
+ /* Settings: Dagvergoedingen in twee vaste kolommen, Algemeen in drie kleine blokken naast elkaar */
+ .setdv{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
+ .setgen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;align-items:start}
  /* Statistieken: vier tegels naast elkaar, taartdiagrammen naast elkaar */
  #v4{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
  #v4>*{grid-column:1/-1}
@@ -581,6 +582,14 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
  .dvsum{grid-template-columns:repeat(3,minmax(0,1fr))}
  .dvsum>.dvf.dvland{display:none}
 }
+.dvbed{display:inline-flex;align-items:center;gap:5px;font-weight:600;background:var(--bg)}
+.dvbed svg{flex:none}
+.dvbed.on{background:var(--accentbg);border-color:var(--sig);color:var(--accent)}
+@media (max-width:899px){.dvbed span{display:none}.dvbed{padding:5px 9px}}
+.berow{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:8px}
+.berow .l{margin:0}
+@media (max-width:520px){.berow{grid-template-columns:1fr 1fr}.berow .l:first-child{grid-column:1/-1}}
+.behist summary{cursor:pointer;margin:8px 0 4px}
 select.dvcat{width:auto;margin:0;padding:5px 8px;font-size:13px;font-weight:600;background:var(--bg)}
 select.dvcat.alt{background:var(--accentbg);border-color:var(--sig);color:var(--accent)}
 .dvfnote{margin:8px 0 0} .dvfnote a{color:var(--accent);font-weight:600}
@@ -642,6 +651,8 @@ select.dvcat.alt{background:var(--accentbg);border-color:var(--sig);color:var(--
 .lset .row2>*{flex:1;margin:0}
 label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}
 .lset b{font-size:15px}
+.setgh{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 2px 8px}
+#v6>.setgh:first-child{margin-top:4px}
 .lold{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .lold button{width:auto;margin:0}
 @media (max-width:520px){.ltbl th .lg{display:none}.ltbl th .sh{display:inline}.ltbl{font-size:14px}.ltbl td,.ltbl th{padding-left:4px;padding-right:4px}.ltbl td.c1{font-size:15px}}
@@ -749,8 +760,7 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
  #v4>select,#v4>#sCustom,#v4>#sTotals{grid-column:1/-1}
  #sTotals .sgrid{grid-template-columns:repeat(6,1fr)}
  .yax,.plot{height:200px}
- /* Settings in drie kolommen */
- #v6{grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* Settings: brede schermen houden dezelfde indeling */
 }
 @media (min-width:2700px){
  main{max-width:2500px}
@@ -1296,7 +1306,7 @@ main{overflow-x:clip}
  </div>
  <div id="dvList"></div>
  <div id="dvHist" class="card dvhist"></div>
- <p class="sm dvinfo">Een dag telt automatisch mee als je die dag 6 uur of meer gewerkt hebt. Was je verplaatsing langer dan je gewerkte uren, of was je in het buitenland? Pas de dag dan aan. Tarief België: €&nbsp;22,08 per dag sinds 1 september 2026 (€&nbsp;21,64 sinds 1 maart 2026). Buitenland: een locatie buiten België wordt automatisch herkend, met het bedrag uit de landenlijst voor dat land (of het algemeen forfait van €&nbsp;37,18, te kiezen in Settings), en komt bovenop het maximum van 16 dagen. Laat je boekhouder bevestigen wat voor jou geldt.</p>
+ <p class="sm dvinfo">Een dag telt automatisch mee als je die dag 6 uur of meer gewerkt hebt. Was je verplaatsing langer dan je gewerkte uren, of was je in het buitenland? Pas de dag dan aan. <span id="dvBeInfo"></span> Buitenland: een locatie buiten België wordt automatisch herkend, met het bedrag uit de landenlijst voor dat land (of het algemeen forfait van €&nbsp;37,18, te kiezen in Settings), en komt bovenop het maximum van 16 dagen. Laat je boekhouder bevestigen wat voor jou geldt.</p>
 </section>
 <!-- 8. ARCHIEF (dagvergoedingen per maand) -->
 <section id="v9" hidden>
@@ -1316,35 +1326,40 @@ main{overflow-x:clip}
 </section>
 <!-- 6. SETTINGS -->
 <section id="v6" hidden>
- <div class="card">
-  <h3>Thuisadres</h3>
-  <p class="sm">Vanaf dit adres berekent de app de kilometers heen en terug.</p>
-  <input id="home" placeholder="Straat, nummer, gemeente">
-  <button onclick="saveHomeAddr()">Opslaan</button>
-  <div id="homeMsg" class="sm"></div>
- </div>
- <div class="card">
-  <h3>Dagvergoedingen</h3>
+ <h2 class="setgh">Dagvergoedingen</h2>
+ <div class="setgrp setdv">
+  <div class="setcol">
+   <div class="card">
+    <h3>België</h3>
   <label class="chk"><input type="checkbox" id="dvCap" onchange="act('setDvCap', this.checked)"> Maximaal 16 dagen per maand in België</label>
   <p class="sm">Dagen boven de 16 worden dan getoond maar niet meegeteld. Dagen in het buitenland komen er altijd bovenop.</p>
+    <div id="dvBeSet"></div>
+   </div>
+   <div class="card">
+    <h3>Buitenland</h3>
   <label class="l">Tarief buitenland
    <select id="dvAbroad" onchange="act('setDvAbroad', this.value)">
     <option value="list">Landenlijst (bedrag per land)</option>
     <option value="flat">Algemeen forfait (€ 37,18)</option>
    </select></label>
-  <div id="dvLandSet"></div>
+    <div id="dvLandSet"></div>
+   </div>
+  </div>
+  <div class="setcol">
+   <div class="card">
+    <h3>PDF en betaling</h3>
+  <h4>Op de PDF</h4>
+  <label class="l">Naam (voor op de PDF)<input id="dvName" placeholder="bv. Jan Peeters"></label>
+  <label class="l">Vennootschap (voor op de PDF)<input id="dvCompany" placeholder="bv. Voorbeeld BV"></label>
+  <button onclick="act('saveDvInfo', $('dvName').value, $('dvCompany').value).then(() => toast('Opgeslagen'))">Opslaan</button>
   <h4>Rekening voor de overschrijving (QR-code)</h4>
   <p class="sm">Het rekeningnummer waarop je vennootschap de dagvergoedingen stort. Na het goedkeuren van een maand maakt de app een QR-code die je met je bankapp scant.</p>
   <label class="l">Naam rekeninghouder<input id="dvPayee" maxlength="70" autocomplete="name"></label>
   <label class="l">IBAN<input id="dvIban" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="BE.. .... .... ...."></label>
   <label class="l">BIC (optioneel)<input id="dvBic" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
   <button onclick="act('saveDvBank', $('dvPayee').value, $('dvIban').value, $('dvBic').value).then(() => toast('Rekening opgeslagen'))">Rekening opslaan</button>
-  <h4>Op de PDF</h4>
-  <label class="l">Naam (voor op de PDF)<input id="dvName" placeholder="bv. Jan Peeters"></label>
-  <label class="l">Vennootschap (voor op de PDF)<input id="dvCompany" placeholder="bv. Voorbeeld BV"></label>
-  <button onclick="act('saveDvInfo', $('dvName').value, $('dvCompany').value).then(() => toast('Opgeslagen'))">Opslaan</button>
- </div>
- <div class="card" id="dbxCard">
+   </div>
+  <div class="card" id="dbxCard">
   <h3>Dropbox</h3>
   <p class="sm">De app zet de PDF van een goedgekeurde maand in deze map in je Dropbox: meteen na het goedkeuren, of later met Exporteren. Exporteer je dezelfde maand opnieuw, dan wordt de PDF daar vervangen.</p>
   <label class="l">Map in Dropbox<input id="dbxFolder" placeholder="/Boekhouding/Dagvergoedingen/{jaar}" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
@@ -1362,6 +1377,17 @@ main{overflow-x:clip}
     <li>Kopieer op het tabblad <b>Settings</b> de <b>App key</b> en plak hem hierboven. Het App secret heb je niet nodig.</li>
    </ol></details>
  </div>
+  </div>
+ </div>
+ <h2 class="setgh">Algemeen</h2>
+ <div class="setgrp setgen">
+ <div class="card">
+  <h3>Thuisadres</h3>
+  <p class="sm">Vanaf dit adres berekent de app de kilometers heen en terug.</p>
+  <input id="home" placeholder="Straat, nummer, gemeente">
+  <button onclick="saveHomeAddr()">Opslaan</button>
+  <div id="homeMsg" class="sm"></div>
+ </div>
  <div class="card">
   <h3>Koppeling met Google</h3>
   <p class="sm">Dit toestel is gekoppeld met je Google Sheet via een Google-link en een toegangscode. Ontkoppel om een andere link of code in te vullen.</p>
@@ -1372,6 +1398,7 @@ main{overflow-x:clip}
   <p class="sm" id="demoTxt"></p>
   <button id="demoBtn" onclick="toggleDemo(!D.demo)"></button>
   <button id="demoReset" onclick="resetDemoData()" hidden>Demo opnieuw beginnen</button>
+ </div>
  </div>
 </section>
 
@@ -1599,7 +1626,7 @@ function render() {
   $('dvCap').checked = D.dvCap !== false;
   renderArch();
   if (document.activeElement !== $('dvAbroad')) $('dvAbroad').value = D.dvAbroad || 'list';
-  renderLandSet();
+  renderLandSet(); renderBeSet();
   ['dvName', 'dvCompany', 'dvPayee', 'dvBic'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = D[id] || ''; });
   if (document.activeElement !== $('dvIban')) $('dvIban').value = ibanFmt(D.dvIban);
   $('dbxAuto').checked = D.dbxAuto !== false;
@@ -1814,12 +1841,52 @@ function landRows() {
   $('landCount').textContent = q ? it.length + (it.length == 1 ? ' land gevonden' : ' landen gevonden') : it.length + ' landen';
 }
 
+/* ---- Settings: tarieven België (dagvergoeding en overnachting), elk vanaf een datum ---- */
+function renderBeSet() {
+  if (!$('dvBeSet')) return;
+  const today = ymd(new Date()), cur = k => dvBeList(k).filter(([d]) => d <= today).pop();
+  const d = cur('day'), n = cur('night');
+  const line = (k, x) => `<div class="lold sm"><span>${k == 'day' ? 'Dagvergoeding' : 'Overnachting'} ${eur(x[1])} vanaf ${dDate(x[0])}${x[2] ? '' : ' · ingebouwd'}</span>${x[2] ? `<button class="ico" onclick="beDel('${k}','${x[0]}')">Verwijderen</button>` : ''}</div>`;
+  const hist = ['day', 'night'].flatMap(k => dvBeList(k).map(x => [k, x])).sort((a, b) => b[1][0].localeCompare(a[1][0]));
+  if (document.activeElement && $('dvBeSet').contains(document.activeElement)) return;
+  $('dvBeSet').innerHTML = `<h4>Tarieven</h4>
+    <div class="lset"><b>Dagvergoeding: ${d ? eur(d[1]) + ' per dag' : '–'}</b><span class="sm">${d ? 'Sinds ' + dDate(d[0]) + (d[2] ? ' · eigen tarief' : ' · ingebouwd') : ''}</span></div>
+    <div class="lset"><b>Overnachting: ${n ? eur(n[1]) + ' per nacht' : 'nog niet ingesteld'}</b><span class="sm">${n ? 'Sinds ' + dDate(n[0]) + '. Zet het bedje aan bij een dag in België om dit bedrag erbij te tellen.' : 'Vul hieronder een bedrag in om het bedje bij een dag in België te kunnen gebruiken.'}</span></div>
+    <div class="berow">
+      <label class="l">Soort<select id="beK"><option value="day">Dagvergoeding</option><option value="night"${n ? '' : ' selected'}>Overnachting</option></select></label>
+      <label class="l">Bedrag (€)<input id="beR" inputmode="decimal" placeholder="22,50"></label>
+      <label class="l">Vanaf<input id="beF" type="date" value="${today.slice(0, 8)}01"></label>
+    </div>
+    <button onclick="beAdd()">Tarief toevoegen</button>
+    <details class="behist"><summary class="sm">Alle tarieven België (${hist.length})</summary>${hist.map(([k, x]) => line(k, x)).join('')}</details>
+    <p class="sm">Een nieuw tarief geldt vanaf de gekozen datum; dagen daarvoor houden hun oude tarief. Laat je boekhouder bevestigen welk bedrag voor een overnachting in België voor jou geldt.</p>`;
+  if ($('dvBeInfo')) $('dvBeInfo').textContent = 'Tarief België: ' + (d ? eur(d[1]) + ' per dag sinds ' + dDate(d[0]) : '–') + (n ? ', overnachting ' + eur(n[1]) + ' per nacht' : '') + ' (aan te passen in Settings).';
+}
+async function beAdd() {
+  const k = $('beK').value, r = $('beR').value.trim(), f = $('beF').value;
+  if (!(num(r) >= 0) || r === '') { toast('Geef een geldig bedrag in'); return; }
+  if (!f) { toast('Kies vanaf welke datum het tarief geldt'); return; }
+  const b = document.activeElement; if (b) b.blur();
+  await act('saveBeRate', k, f, num(r));
+  toast((k == 'day' ? 'Dagvergoeding' : 'Overnachting') + ' ' + eur(num(r)) + ' vanaf ' + dDate(f));
+}
+async function beDel(k, f) {
+  if (!confirm('Dit tarief verwijderen? Dagen vanaf ' + dDate(f) + ' gebruiken dan weer het vorige tarief.')) return;
+  await act('deleteBeRate', k, f); toast('Tarief verwijderd');
+}
+/* voetnoot op de PDF: de tarieven die in die maand golden */
+function dvFoot(ym) {
+  const end = ym + '-31', d = dvBeRate(end), n = dvBeNight(end);
+  return 'Forfaitaire dagvergoeding binnenlandse dienstreizen (minstens 6 uur): ' + eur(d) + ' per dag' + (n != null ? '; overnachting in België: ' + eur(n) + ' per nacht' : '')
+    + '. Buitenland: bedrag uit de landenlijst (' + (dvListFor(end).title || 'landenlijst') + ', categorie 1 tenzij anders vermeld) of het algemeen forfait van ' + eur(DV_ABROAD) + ' per dag.';
+}
+
 /* ---- Settings: welke lijst geldt, PDF uploaden ---- */
 function renderLandSet() {
   if (!$('dvLandSet')) return;
   const A = dvListsAll(), L = A[A.length - 1], up = D.dvLists || [];
   const info = l => `${esc(l.title || 'Landenlijst')} · van kracht sinds ${dDate(l.from)} · ${l.rows.filter(r => !/^AVERAGE /.test(r[0])).length} landen`;
-  $('dvLandSet').innerHTML = `<h4>Landenlijst buitenland</h4>
+  $('dvLandSet').innerHTML = `<h4>Landenlijst</h4>
     <div class="lset"><b>${info(L)}</b><span class="sm">${up.some(l => l.from == L.from) ? 'Geüpload op ' + new Date(up.find(l => l.from == L.from).saved).toLocaleDateString('nl-BE') : 'Ingebouwd in de app'}</span>
       <div class="row2"><button onclick="openLand()">Lijst bekijken</button><label class="btn">PDF uploaden<input type="file" accept="application/pdf,.pdf" hidden onchange="dvUpload(this)"></label></div></div>
     <div id="dvUpMsg" class="sm"></div>
@@ -1900,7 +1967,15 @@ function dvParsePdf(items) {
   const t = all.match(/(\d{1,2} [A-Za-z]+ \d{4})\. - Ministerieel besluit/);
   return { from: m ? m[3] + '-' + m[2] + '-' + m[1] : '', title: t ? 'MB ' + t[1].toLowerCase() : '', rows };
 }
-const dvBeRate = day => (DV_BE.filter(([d]) => d <= day).pop() || DV_BE[0])[1];
+/* tarieven België: ingebouwd (DV_BE) aangevuld met eigen tarieven uit Settings; kind 'day' = dagvergoeding, 'night' = overnachting */
+function dvBeList(kind) {
+  const own = ((D.dvBeRates || {})[kind] || []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x[0])).map(x => [x[0], +x[1], true]);
+  const base = kind == 'day' ? DV_BE.filter(([d]) => !own.some(o => o[0] == d)).map(x => [x[0], x[1], false]) : [];
+  return base.concat(own).sort((a, b) => a[0].localeCompare(b[0]));
+}
+const dvBeRate = day => { const L = dvBeList('day'); return (L.filter(([d]) => d <= day).pop() || L[0])[1]; };
+const dvBeNight = day => { const x = dvBeList('night').filter(([d]) => d <= day).pop(); return x ? x[1] : null; };
+const dvBed = o => /L$/.test(String(o.cat || ''));
 const dvMonthLabel = ym => cap(new Date(ym + '-15T12:00:00').toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }));
 const uniq = a => [...new Set(a)];
 S.cc = S.cc || {};  // land per locatie
@@ -1919,7 +1994,7 @@ function dvRows(ym) {
     const own = String(o.rate == null ? '' : o.rate) !== '' && num(o.rate) >= 0;
     const country = kind == 'abroad' ? (mode == 'abroad' ? o.country || '' : foreign ? foreign.name : '') : '';
     const code = kind == 'abroad' ? (mode == 'abroad' ? dvCode(o.country) : foreign ? foreign.code : '') : '';
-    const rate = kind == 'abroad' ? (own ? num(o.rate) : dvAbroadRate(code, country, r.k, o.cat)) : (own ? num(o.rate) : dvBeRate(r.k));
+    const rate = kind == 'abroad' ? (own ? num(o.rate) : dvAbroadRate(code, country, r.k, o.cat)) : (own ? num(o.rate) : dvBeRate(r.k) + (dvBed(o) ? dvBeNight(r.k) || 0 : 0));
     if (kind == 'be' && ++n > 16 && D.dvCap !== false) kind = 'over';  // het maximum geldt enkel voor België
     return Object.assign(r, { m, o, mode, kind, rate, country, code, autoAbroad: mode == 'auto' && !!foreign, amt: kind == 'be' || kind == 'abroad' ? rate : 0,
       projects: uniq(r.E.map(e => pLabel(e.projectId))), locs });
@@ -1975,7 +2050,7 @@ function renderDV() {
   const shown = !F ? rows : rows.filter(r => F == 'be' ? r.kind == 'be' || r.kind == 'over' : r.kind == 'abroad');
   box.innerHTML = shown.map(r => {
     const dt = cap(new Date(r.k + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: '2-digit', month: '2-digit' }));
-    const tag = DV_TAG[r.kind] + (r.country ? ' · ' + esc(r.country) : '') + (r.kind == 'abroad' && !String(r.o.rate || '') ? (D.dvAbroad != 'flat' && dvItem(r.code, r.country, r.k) ? ' <span class="sm">(landenlijst)</span>' : ' <span class="sm">(algemeen forfait)</span>') : '') + (r.mode != 'auto' ? ' <span class="sm">(aangepast)</span>' : r.autoAbroad ? ' <span class="sm">(herkend aan de locatie)</span>' : '');
+    const tag = DV_TAG[r.kind] + (r.kind == 'be' && dvCatLbl(r) ? ' · met overnachting' : '') + (r.country ? ' · ' + esc(r.country) : '') + (r.kind == 'abroad' && !String(r.o.rate || '') ? (D.dvAbroad != 'flat' && dvItem(r.code, r.country, r.k) ? ' <span class="sm">(landenlijst)</span>' : ' <span class="sm">(algemeen forfait)</span>') : '') + (r.mode != 'auto' ? ' <span class="sm">(aangepast)</span>' : r.autoAbroad ? ' <span class="sm">(herkend aan de locatie)</span>' : '');
     const ed = S.dvEdit == r.k ? dvEditor(r) : '';
     return `<div class="dvday k-${r.kind}${ed ? ' editing' : ''}">
       <div class="hd"><b>${dt}</b><b class="dvamt">${r.amt ? eur(r.amt) : '–'}</b></div>
@@ -1985,7 +2060,7 @@ function renderDV() {
         <dt>Locatie</dt><dd>${r.locs.length ? r.locs.map(esc).join(', ') : '–'}</dd>
         ${r.o.note ? `<dt>Notitie</dt><dd>${esc(r.o.note)}</dd>` : ''}
       </dl>
-      <div class="hd dvfoot"><span class="dvtag">${tag}</span>${ed ? '' : dvApproved(ym) ? (dvCatLbl(r) ? `<span class="sm">${dvCatLbl(r)}</span>` : '') : `<span class="dvbtns">${dvCatSel(r)}<button class="ico" onclick="dvEdit('${r.k}')">Aanpassen</button></span>`}</div>
+      <div class="hd dvfoot"><span class="dvtag">${tag}</span>${ed ? '' : dvApproved(ym) ? (dvCatLbl(r) ? `<span class="sm">${dvCatLbl(r)}</span>` : '') : `<span class="dvbtns">${dvCatSel(r)}${dvBedBtn(r)}<button class="ico" onclick="dvEdit('${r.k}')">Aanpassen</button></span>`}</div>
       ${ed}</div>`;
   }).join('') || `<p class="sm">${F ? 'Geen dagen ' + (F == 'be' ? 'in België' : 'in het buitenland') : 'Geen gewerkte dagen'} in ${dvMonthLabel(ym).toLowerCase()}.</p>`;
   renderDVHist();
@@ -2041,8 +2116,8 @@ async function dvPdf(ym = S.dvMonth, quiet) {
   const skip = rows.filter(r => !r.amt).length;
   const p = { ym, label: dvMonthLabel(ym).toLowerCase(), approved: new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     rows: rows.filter(r => r.amt).map(r => ({ date: r.k.split('-').reverse().join('/'), hours: hm(r.m), pairs: dvPairs(r), locs: r.locs.join(', '),
-      group: r.kind == 'abroad' ? 'ab' : 'be', land: r.kind == 'abroad' ? (r.country || 'Buitenland') + (dvCatLbl(r) ? ' (' + dvCatLbl(r).toLowerCase() + ')' : '') : 'België', note: r.o.note || '', amt: r.amt })),
-    be: x.be, beAmt: x.beAmt, ab: x.ab, abAmt: x.abAmt, tot: x.tot,
+      group: r.kind == 'abroad' ? 'ab' : 'be', land: r.kind == 'abroad' ? (r.country || 'Buitenland') + (dvCatLbl(r) ? ' (' + dvCatLbl(r).toLowerCase() + ')' : '') : 'België' + (dvCatLbl(r) ? ' (overnachting)' : ''), note: r.o.note || '', amt: r.amt })),
+    be: x.be, beAmt: x.beAmt, ab: x.ab, abAmt: x.abAmt, tot: x.tot, foot: dvFoot(ym),
     skipped: skip ? `${skip} ${skip == 1 ? 'andere gewerkte dag telt' : 'andere gewerkte dagen tellen'} niet mee (korter dan 6 uur, zelf uitgesloten of boven het maximum van 16 dagen).` : '' };
   S.dvPdfBusy = true; renderDV();
   try { const r = await call('makeDvPdf', p); S.dvPdf = Object.assign({ ym }, r); ap.country = r.id; if (!quiet) toast('PDF gemaakt'); }
@@ -2131,7 +2206,21 @@ function dvEditor(r) {
 /* keuze per dag in het buitenland: categorie 1 of 2, met of zonder overnachting (niet bij een eigen tarief) */
 const dvOv = k => (D.allowances || []).find(a => a.day == k) || {};
 const dvOwnRate = r => String(r.o.rate == null ? '' : r.o.rate) !== '';
-const dvCatLbl = r => r.kind == 'abroad' && !dvOwnRate(r) && String(r.o.cat || '') ? (DV_CATS.find(c => c[0] == String(r.o.cat)) || ['', ''])[1] : '';
+const dvCatLbl = r => dvOwnRate(r) ? '' : r.kind == 'abroad' && String(r.o.cat || '') ? (DV_CATS.find(c => c[0] == String(r.o.cat)) || ['', ''])[1]
+  : (r.kind == 'be' || r.kind == 'over') && dvBed(r.o) ? 'Met overnachting' : '';
+const BED_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6v13M3 15h18M21 19v-6a3 3 0 0 0-3-3h-8v5"/><circle cx="6.5" cy="11.5" r="1.8"/></svg>';
+/* België: bedje aan of uit (overnachting) */
+function dvBedBtn(r) {
+  if (r.kind != 'be' || dvOwnRate(r)) return '';
+  const on = dvBed(r.o), n = dvBeNight(r.k);
+  return `<button class="ico dvbed${on ? ' on' : ''}" aria-pressed="${on}" onclick="dvBedToggle('${r.k}')" title="${on ? 'Met overnachting' + (n != null ? ' (+ ' + eur(n) + ')' : '') + ': tik om uit te zetten' : 'Overnachting toevoegen' + (n != null ? ' (+ ' + eur(n) + ')' : '')}">${BED_SVG}<span>Overnachting</span></button>`;
+}
+async function dvBedToggle(k) {
+  const o = dvOv(k), on = !dvBed(o);
+  if (on && dvBeNight(k) == null) { toast('Stel eerst het bedrag voor een overnachting in België in, bij Settings → Dagvergoedingen'); return; }
+  await act('saveAllowance', k, { mode: o.mode || 'auto', country: o.country || '', rate: o.rate == null ? '' : o.rate, note: o.note || '', cat: on ? 'L' : '' });
+  toast(on ? 'Overnachting toegevoegd' : 'Overnachting verwijderd');
+}
 /* op gsm: "overnachting" als bedje, zodat het tabje smal blijft */
 const dvSmall = () => matchMedia('(max-width:899px)').matches;
 addEventListener('resize', () => { if (dvSmall() != dvSmall.was) { dvSmall.was = dvSmall(); if (!$('v7').hidden) renderDV(); } });
@@ -2157,7 +2246,7 @@ function dvModeChange(k) {
 async function dvSave(k) {
   const mode = $('dvm').value, rate = $('dvr').value.trim();
   if (rate && !(num(rate) >= 0)) { toast('Geef een geldig tarief in'); return; }
-  const a = { mode, country: mode == 'abroad' ? $('dvc').value.trim() : '', rate: mode == 'be' || mode == 'abroad' ? rate : '', note: $('dvn').value.trim(), cat: mode == 'abroad' || mode == 'auto' ? dvOv(k).cat || '' : '' };
+  const a = { mode, country: mode == 'abroad' ? $('dvc').value.trim() : '', rate: mode == 'be' || mode == 'abroad' ? rate : '', note: $('dvn').value.trim(), cat: mode == 'no' ? '' : dvOv(k).cat || '' };
   S.dvEdit = null; const f = document.activeElement; if (f) f.blur();
   await act('saveAllowance', k, a);
   toast('Dag aangepast');
