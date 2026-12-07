@@ -4481,7 +4481,9 @@ function loadErr(e) {
   const p = document.createElement('p'); p.textContent = m; p.style.cssText = 'color:#b00020;padding:16px;text-align:center';
   if (sp) { sp.querySelectorAll('.loadErr').forEach(o => o.remove()); p.className = 'loadErr'; sp.appendChild(p);
     const b = document.createElement('button'); b.className = 'loadErr'; b.textContent = 'Opnieuw proberen'; b.style.cssText = 'width:auto;padding:8px 18px';
-    b.onclick = () => { sp.querySelectorAll('.loadErr').forEach(o => o.remove()); load(); }; sp.appendChild(b); } else toast(m);
+    b.onclick = () => { sp.querySelectorAll('.loadErr').forEach(o => o.remove()); load(); }; sp.appendChild(b);
+    const k = document.createElement('button'); k.className = 'loadErr'; k.textContent = 'Opnieuw koppelen'; k.style.cssText = 'width:auto;padding:8px 18px;margin-left:8px';
+    k.onclick = () => { sp.querySelectorAll('.loadErr').forEach(o => o.remove()); showConnect(); }; sp.appendChild(k); } else toast(m);
 }
 function splashOff() { const sp = $('splash'); if (sp) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 400); } }
 const SYNC_MS = 120000;
@@ -4522,6 +4524,10 @@ async function sync() {
   for (;;) {
     while (PEND) await new Promise(f => setTimeout(f, 200));
     const m = MUT, d = await call('getData');
+    if (!d || typeof d != 'object' || !Array.isArray(d.entries)) {  /* antwoord zonder gegevens: meestal een verkeerde of oude Google-link */
+      const c = conn(), id = c ? (c.url.match(/s\/([\w-]+)\/exec/) || [])[1] || '' : '';
+      throw new Error('De server stuurde geen gegevens terug (' + (d === undefined ? 'leeg antwoord' : typeof d) + ', link …' + id.slice(-6) + '). Koppel opnieuw met de juiste Google-link.');
+    }
     // intussen iets gewijzigd: dit antwoord kan ouder zijn, dus opnieuw ophalen
     if (m != MUT || PEND) continue;
     const first = STALE || !lastSync, keep = !first && D.draft;
