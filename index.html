@@ -539,7 +539,16 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
 
 .dvacts{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .dvapprove{width:auto;margin:0;padding:9px 16px;background:var(--sig);border-color:var(--sig);color:#fff;font-weight:600}
-.dvok{margin-top:10px;font-size:13px;font-weight:600;color:var(--ok);background:var(--okbg);border-radius:8px;padding:6px 10px;display:inline-block}
+.dvok{margin-top:10px;font-size:13px;font-weight:600;color:var(--ok);background:var(--okbg);border-radius:8px;padding:6px 10px;display:inline-flex;align-items:center;gap:6px}
+.dvok svg{flex:none}
+/* net goedgekeurd: het label springt op en het vinkje tekent zich */
+.dvok.pop{animation:dvpop .5s cubic-bezier(.2,1.6,.4,1)}
+.dvok.pop svg path{stroke-dasharray:14;stroke-dashoffset:14;animation:dvtick .35s .2s ease-out forwards}
+.dvok.pop svg circle{animation:dvring .6s ease-out}
+@keyframes dvpop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes dvtick{to{stroke-dashoffset:0}}
+@keyframes dvring{0%{opacity:0;transform:scale(.4);transform-origin:center}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dvok.pop,.dvok.pop svg path,.dvok.pop svg circle{animation:none;stroke-dashoffset:0}}
 .dvpdf{margin:8px 0 0} .dvpdf a{color:var(--accent);font-weight:600}
 
 /* ---------- PointSource-logo ---------- */
@@ -2093,7 +2102,8 @@ function dvActions(ym) {
     <button class="dvsec" onclick="show(8)"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg><span>Archief</span></button></div>`;
   const when = new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const now = dvTotals(dvRows(ym)).tot, was = dvApprovedTot(ym);
-  return `<div class="dvok">Goedgekeurd op ${when}: ${eur(was)}</div>
+  const pop = S.dvPop == ym; S.dvPop = '';
+  return `<div class="dvok${pop ? ' pop' : ''}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>Goedgekeurd op ${when}: ${eur(was)}</div>
     ${Math.abs(now - was) > 0.004 ? `<p class="sm dvwarn">Het totaal is sinds de goedkeuring veranderd naar ${eur(now)} (bv. omdat uren in het overzicht aangepast zijn). De QR-code gebruikt het goedgekeurde bedrag. Trek de goedkeuring in en keur opnieuw goed om het nieuwe bedrag te gebruiken.</p>` : ''}
     <div class="dvacts"><button class="dvapprove" onclick="archPdf('${ym}')"${S.dvPdfBusy ? ' disabled' : ''}><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>${S.dvPdfBusy ? 'PDF wordt gemaakt…' : 'PDF'}</span></button>
       <button class="dvsec" onclick="S.dvQr = S.dvQr == '${ym}' ? '' : '${ym}'; renderDV()"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg><span>${S.dvQr == ym ? 'QR verbergen' : 'QR-code'}</span></button>
@@ -2123,8 +2133,14 @@ function dvQrPanel(ym) {
   </div>`;
 }
 async function dvApprove(on) {
-  S.dvEdit = null; const ym = S.dvMonth;
-  await act('approveMonth', ym, on, dvTotals(dvRows(ym)).tot);
+  S.dvEdit = null; const ym = S.dvMonth, tot = dvTotals(dvRows(ym)).tot, before = D;
+  /* meteen tonen, de server bewaart op de achtergrond; mislukt het, dan gaat het terug */
+  const rest = (D.allowances || []).filter(a => a.day != ym || a.mode != 'approved');
+  D = Object.assign({}, D, { allowances: on ? rest.concat([{ day: ym, mode: 'approved', country: '', rate: tot, note: new Date().toISOString() }]) : rest });
+  if (on) S.dvPop = ym;
+  renderDV();
+  try { await act('approveMonth', ym, on, tot); }
+  catch (e) { D = before; S.dvPop = ''; renderDV(); return; }
   if (!on) return toast('Goedkeuring ingetrokken');
   toast('Maand goedgekeurd, de PDF wordt gemaakt…');
   try { await dvPdf(ym, true); } catch (e) { return; }  // lukt de PDF niet, dan kan het later via de PDF-knop
