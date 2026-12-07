@@ -691,14 +691,20 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
 .lold button{width:auto;margin:0}
 @media (max-width:520px){.ltbl th .lg{display:none}.ltbl th .sh{display:inline}.ltbl{font-size:14px}.ltbl td,.ltbl th{padding-left:4px;padding-right:4px}.ltbl td.c1{font-size:15px}}
 .arch{display:flex;flex-direction:column;gap:6px}
-.arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto auto;gap:6px;align-items:center;background:var(--card);
+.arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto auto auto;gap:6px;align-items:center;background:var(--card);
   border:1px solid var(--line);border-left:4px solid var(--sig);border-radius:10px;padding:6px 8px 6px 12px;min-height:50px}
 .arow.ok{border-left-color:var(--ok)}
 .arow .am{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .arow .aamt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:4px}
 .ast{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;border-radius:999px;padding:3px 8px}
 .ast i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-.arow.ok .ast{color:var(--ok);background:var(--okbg)}
+.arow.ok .ast{color:var(--sig);background:var(--accentbg)}  /* goedgekeurd, nog te betalen */
+.arow.ok{border-left-color:var(--sig)}
+.arow.paid .ast{color:var(--ok);background:var(--okbg)}
+.arow.paid{border-left-color:var(--ok)}
+.aib.apay[aria-pressed="true"]{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
+.dvqr .qrpaid{grid-column:1/-1;justify-self:start;width:auto;margin:0}
+.dvqr .qrpaid.on{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
 .arow.open .ast{color:var(--red);background:var(--redbg)}
 .arow.open{border-left-color:var(--red)}  /* niet goedgekeurd: rood */
 .aib{width:auto;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;min-width:36px;padding:0 10px;
@@ -2125,7 +2131,7 @@ const ibanFmt = s => String(s || '').replace(/\s/g, '').toUpperCase().replace(/(
 /* Europese betaal-QR (EPC069-12): je bankapp vult de overschrijving in, jij bevestigt ze daar */
 /* goedgekeurd bedrag (bewaard bij het goedkeuren), anders het huidige totaal */
 const dvApprovedTot = ym => { const a = dvApproved(ym); return a && String(a.rate) !== '' && num(a.rate) >= 0 ? num(a.rate) : dvTotals(dvRows(ym)).tot; };
-function dvQrPanel(ym) {
+function dvQrPanel(ym, payBtn) {
   const x = { tot: dvApprovedTot(ym) }, msg = 'Dagvergoedingen ' + dvMonthLabel(ym).toLowerCase();
   if (!D.dvIban) return `<div class="dvqr"><p class="sm">Vul eerst in Settings het rekeningnummer in waarop de dagvergoedingen gestort worden.</p>
     <button class="ico" onclick="openSettings()">Naar Settings</button></div>`;
@@ -2140,6 +2146,8 @@ function dvQrPanel(ym) {
       <dt>Mededeling</dt><dd>${esc(msg)}</dd>
     </dl>
     <p class="sm">Scan de code met de bankapp van je vennootschap. Controleer bedrag en rekening en bevestig de overschrijving daar zelf.</p>
+    ${payBtn ? (() => { const ap = dvApproved(ym), p = ap && ap.paid ? new Date(String(ap.paid).replace(/^'/, '')).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+      return `<button class="ico qrpaid${p ? ' on' : ''}" onclick="setPaid('${ym}', ${!p})">${A_PAID} ${p ? 'Uitbetaald op ' + p + ' · ongedaan maken' : 'Overschrijving gedaan? Markeer als uitbetaald'}</button>`; })() : ''}
   </div>`;
 }
 async function dvApprove(on) {
@@ -2188,6 +2196,15 @@ function dvPreview() {
 function renderDVHist() { $('dvHist').hidden = true; }  /* goedgekeurde maanden staan nu in het Archief */
 
 // ---------- Archief: elke maand met dagvergoedingen in één smalle balk ----------
+const A_PAID = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8.5 12.2l2.2 2.2 4.8-4.8"/></svg>';
+/* maand als uitbetaald markeren: meteen tonen, server bewaart op de achtergrond */
+async function setPaid(ym, on) {
+  const before = D, at = new Date().toISOString();
+  D = Object.assign({}, D, { allowances: (D.allowances || []).map(a => a.day == ym && a.mode == 'approved' ? Object.assign({}, a, { paid: on ? at : '' }) : a) });
+  render(); if (!$('xModal').hidden && S.qrOpen == ym) archQr(ym);
+  try { await act('setPaid', ym, on); toast(on ? dvMonthLabel(ym) + ' staat als uitbetaald' : dvMonthLabel(ym) + ' staat weer op te betalen'); }
+  catch (e) { D = before; render(); if (!$('xModal').hidden && S.qrOpen == ym) archQr(ym); }
+}
 const A_PDF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>', A_QR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>', A_EDIT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>';
 function dvArchMonths() {
   const ms = new Set((D.entries || []).filter(e => e.end).map(e => ymd(e.start).slice(0, 7)));
@@ -2201,10 +2218,12 @@ function renderArch() {
     const ap = dvApproved(ym), name = dvMonthLabel(ym), tot = ap ? dvApprovedTot(ym) : dvTotals(dvRows(ym)).tot;
     const when = ap ? new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
     const off = ap ? '' : ' disabled title="Keur de maand eerst goed"';
-    return `<div class="arow ${ap ? 'ok' : 'open'}">
+    const paid = ap && ap.paid ? new Date(String(ap.paid).replace(/^'/, '')).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    return `<div class="arow ${paid ? 'paid' : ap ? 'ok' : 'open'}">
       <b class="am">${name}</b>
       <span class="aamt">${eur(tot)}</span>
-      <span class="ast" title="${ap ? 'Goedgekeurd op ' + when : 'Nog niet goedgekeurd'}"><i></i><span class="astt">${ap ? 'Goedgekeurd' : 'Open'}</span></span>
+      <span class="ast" title="${paid ? 'Uitbetaald op ' + paid : ap ? 'Goedgekeurd op ' + when + ', nog niet uitbetaald' : 'Nog niet goedgekeurd'}"><i></i><span class="astt">${paid ? 'Uitbetaald' : ap ? 'Te betalen' : 'Open'}</span></span>
+      <button class="aib apay" onclick="setPaid('${ym}', ${!paid})" aria-pressed="${!!paid}" aria-label="${name}: ${paid ? 'uitbetaald, tik om terug op te betalen te zetten' : 'markeren als uitbetaald'}" title="${paid ? 'Uitbetaald op ' + paid + '. Tik om terug op Te betalen te zetten.' : 'Markeren als uitbetaald'}"${off}>${A_PAID}<span>${paid ? 'Betaald' : 'Betalen'}</span></button>
       <button class="aib" onclick="archPdf('${ym}')" aria-label="PDF ${name}"${off}>${A_PDF}<span>PDF</span></button>
       <button class="aib" onclick="archQr('${ym}')" aria-label="QR-code ${name}"${off}>${A_QR}<span>QR</span></button>
       <button class="aib" onclick="archEdit('${ym}')" aria-label="${name} bewerken">${A_EDIT}<span>Bewerken</span></button>
@@ -2280,7 +2299,8 @@ async function archExport(ym) {
 async function archMakePdf(ym) { S.dvPdfBusy = true; archPdf(ym); try { await dvPdf(ym); } finally { S.dvPdfBusy = false; if (!$('xModal').hidden) archPdf(ym); renderArch(); } }
 function archQr(ym) {
   if (!dvApproved(ym)) return;
-  showModal(`<div class="modal card" role="dialog" aria-label="QR-code ${dvMonthLabel(ym)}">${archHead('QR-code · ' + dvMonthLabel(ym))}${dvQrPanel(ym)}</div>`);
+  S.qrOpen = ym;
+  showModal(`<div class="modal card" role="dialog" aria-label="QR-code ${dvMonthLabel(ym)}">${archHead('QR-code · ' + dvMonthLabel(ym))}${dvQrPanel(ym, true)}</div>`);
 }
 function archEdit(ym) { closeModal(); S.dvMonth = ym; S.dvEdit = null; S.dvF = ''; show(7); renderDV(); subTitle(); window.scrollTo(0, 0); }
 
@@ -2374,7 +2394,8 @@ function subTitle() {
   if (v == 9 && d.tariffs) { const n = d.tariffs.length, k = new Set(d.tariffs.filter(x => x.clientId).map(x => x.clientId)).size;
     t = n ? `${n} ${n == 1 ? 'tarief' : 'tarieven'}${k ? ` · ${k} ${k == 1 ? 'klant' : 'klanten'} met eigen tarieven` : ''}` : 'Nog geen tarieven'; }
   if (v == 8 && d.entries) { const L = dvArchMonths(), ok = L.filter(dvApproved).length;
-    t = `${ok} goedgekeurd · ${L.length - ok} open`; }
+    const pay = L.filter(m => { const a = dvApproved(m); return a && !a.paid; }).length;
+    t = `${ok} goedgekeurd${pay ? ` · ${pay} te betalen` : ''} · ${L.length - ok} open`; }
   if (v == 7 && d.entries) { const x = dvTotals(dvRows(S.dvMonth || ymd(new Date()).slice(0, 7)));
     t = `${dvMonthLabel(S.dvMonth || ymd(new Date()).slice(0, 7))} · ${eur(x.tot)}`; }
   $('tsub').textContent = t;
