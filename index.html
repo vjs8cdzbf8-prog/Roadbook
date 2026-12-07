@@ -1995,7 +1995,8 @@ function dvBeList(kind) {
   return base.concat(own).sort((a, b) => a[0].localeCompare(b[0]));
 }
 const dvBeRate = day => { const L = dvBeList('day'); return (L.filter(([d]) => d <= day).pop() || L[0])[1]; };
-const dvBeNight = day => { const x = dvBeList('night').filter(([d]) => d <= day).pop(); return x ? x[1] : null; };
+/* geen bedrag dat al gold op die dag: dan het vroegste bedrag (net als bij de dagvergoeding) */
+const dvBeNight = day => { const L = dvBeList('night'), x = L.filter(([d]) => d <= day).pop() || L[0]; return x ? x[1] : null; };
 const dvBed = o => /L$/.test(String(o.cat || ''));
 const dvMonthLabel = ym => cap(new Date(ym + '-15T12:00:00').toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }));
 const uniq = a => [...new Set(a)];
