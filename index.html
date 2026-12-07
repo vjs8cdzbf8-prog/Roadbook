@@ -15,8 +15,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#eceef0;--card:#fff;--line:#dcdfe3;--text:#1c1f23;--muted:#5d636b;--accent:#b8460b;--accentbg:#fdeee3;--sig:#e8590c;--graf:#2a2e33;--ok:#2f6b10;--okbg:#eaf3de;--warn:#7a4c00;--warnbg:#faeeda;--danger:#b3261e;--dangerbg:#fbe9e7;--red:#e5161d;--redbg:#fde4e4}
-@media (prefers-color-scheme:dark){:root{--bg:#141618;--card:#1f2226;--line:#33373d;--text:#eef0f2;--muted:#9aa1a9;--accent:#ff8a45;--accentbg:#3a2314;--sig:#f0641a;--graf:#3a3f46;--ok:#a7d36a;--okbg:#22380d;--warn:#f2b552;--warnbg:#402c06;--danger:#f09595;--dangerbg:#4a1d1a;--red:#ff4d4d;--redbg:#4d1515}}
+:root{--bg:#eceef0;--card:#fff;--line:#dcdfe3;--text:#1c1f23;--muted:#5d636b;--accent:#b8460b;--accentbg:#fdeee3;--sig:#e8590c;--graf:#2a2e33;--ok:#2f6b10;--okbg:#eaf3de;--warn:#7a4c00;--warnbg:#faeeda;--danger:#b3261e;--dangerbg:#fbe9e7;--red:#e5161d;--redbg:#fde4e4;--paid:#1d5fbf;--paidbg:#e3eefc}
+@media (prefers-color-scheme:dark){:root{--bg:#141618;--card:#1f2226;--line:#33373d;--text:#eef0f2;--muted:#9aa1a9;--accent:#ff8a45;--accentbg:#3a2314;--sig:#f0641a;--graf:#3a3f46;--ok:#a7d36a;--okbg:#22380d;--warn:#f2b552;--warnbg:#402c06;--danger:#f09595;--dangerbg:#4a1d1a;--red:#ff4d4d;--redbg:#4d1515;--paid:#7fb2ff;--paidbg:#16294a}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font-family:-apple-system,system-ui,Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
@@ -698,13 +698,15 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
 .arow .aamt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-right:4px}
 .ast{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;border-radius:999px;padding:3px 8px}
 .ast i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-.arow.ok .ast{color:var(--sig);background:var(--accentbg)}  /* goedgekeurd, nog te betalen */
-.arow.ok{border-left-color:var(--sig)}
-.arow.paid .ast{color:var(--ok);background:var(--okbg)}
-.arow.paid{border-left-color:var(--ok)}
-.aib.apay[aria-pressed="true"]{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
+.arow.ok .ast{color:var(--ok);background:var(--okbg)}  /* goedgekeurd: groen */
+.arow.paid .ast{color:var(--paid);background:var(--paidbg)}  /* uitbetaald: blauw */
+.arow.paid{border-left-color:var(--paid)}
+.aib.apay[aria-pressed="true"]{color:var(--paid);border-color:var(--paid);background:var(--paidbg)}
+.archh{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.archh:first-child{margin-top:0}
+.archh .n{font-weight:600;background:var(--line);color:var(--text);border-radius:999px;padding:0 7px;font-size:12px;letter-spacing:0}
 .dvqr .qrpaid{grid-column:1/-1;justify-self:start;width:auto;margin:0}
-.dvqr .qrpaid.on{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
+.dvqr .qrpaid.on{color:var(--paid);border-color:var(--paid);background:var(--paidbg)}
 .arow.open .ast{color:var(--red);background:var(--redbg)}
 .arow.open{border-left-color:var(--red)}  /* niet goedgekeurd: rood */
 .aib{width:auto;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;min-width:36px;padding:0 10px;
@@ -2214,7 +2216,7 @@ function dvArchMonths() {
 function renderArch() {
   if (!D.entries || $('v8').hidden) return;
   const L = dvArchMonths(); dvNeed(L);
-  $('archList').innerHTML = L.map(ym => {
+  const row = ym => {
     const ap = dvApproved(ym), name = dvMonthLabel(ym), tot = ap ? dvApprovedTot(ym) : dvTotals(dvRows(ym)).tot;
     const when = ap ? new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
     const off = ap ? '' : ' disabled title="Keur de maand eerst goed"';
@@ -2222,13 +2224,19 @@ function renderArch() {
     return `<div class="arow ${paid ? 'paid' : ap ? 'ok' : 'open'}">
       <b class="am">${name}</b>
       <span class="aamt">${eur(tot)}</span>
-      <span class="ast" title="${paid ? 'Uitbetaald op ' + paid : ap ? 'Goedgekeurd op ' + when + ', nog niet uitbetaald' : 'Nog niet goedgekeurd'}"><i></i><span class="astt">${paid ? 'Uitbetaald' : ap ? 'Te betalen' : 'Open'}</span></span>
+      <span class="ast" title="${paid ? 'Uitbetaald op ' + paid : ap ? 'Goedgekeurd op ' + when + ', nog niet uitbetaald' : 'Nog niet goedgekeurd'}"><i></i><span class="astt">${paid ? 'Uitbetaald' : ap ? 'Goedgekeurd' : 'Open'}</span></span>
       <button class="aib apay" onclick="setPaid('${ym}', ${!paid})" aria-pressed="${!!paid}" aria-label="${name}: ${paid ? 'uitbetaald, tik om terug op te betalen te zetten' : 'markeren als uitbetaald'}" title="${paid ? 'Uitbetaald op ' + paid + '. Tik om terug op Te betalen te zetten.' : 'Markeren als uitbetaald'}"${off}>${A_PAID}<span>${paid ? 'Betaald' : 'Betalen'}</span></button>
       <button class="aib" onclick="archPdf('${ym}')" aria-label="PDF ${name}"${off}>${A_PDF}<span>PDF</span></button>
       <button class="aib" onclick="archQr('${ym}')" aria-label="QR-code ${name}"${off}>${A_QR}<span>QR</span></button>
       <button class="aib" onclick="archEdit('${ym}')" aria-label="${name} bewerken">${A_EDIT}<span>Bewerken</span></button>
     </div>`;
-  }).join('') || '<p class="sm">Nog geen maanden met dagvergoedingen.</p>';
+  };
+  /* twee groepen: wat nog moet gebeuren (goedkeuren of uitbetalen) en wat afgehandeld is */
+  const isPaid = ym => { const a = dvApproved(ym); return !!(a && a.paid); };
+  const todo = L.filter(ym => !isPaid(ym)), done = L.filter(isPaid);
+  const grp = (t, list, empty) => `<h3 class="archh">${t}<span class="n">${list.length}</span></h3>` + (list.length ? list.map(row).join('') : `<p class="sm" style="margin:0">${empty}</p>`);
+  $('archList').innerHTML = !L.length ? '<p class="sm">Nog geen maanden met dagvergoedingen.</p>'
+    : grp('Actie vereist', todo, 'Niets te doen: alles is goedgekeurd en uitbetaald.') + grp('Uitbetaald', done, 'Nog geen maanden als uitbetaald gemarkeerd.');
 }
 const archHead = t => `<div class="hd"><h3 style="margin:0">${t}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>`;
 /* PDF bekijken of downloaden; bestaat hij nog niet, dan kan je hem hier maken */
