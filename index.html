@@ -534,7 +534,7 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
  .dvday .dvgrid{margin:0}
  .dvday .dvfoot{flex-direction:column;align-items:flex-end;gap:6px}
  .dvday .dved{grid-column:1/-1}
- .dvsum{grid-template-columns:repeat(3,minmax(0,200px)) minmax(0,1fr)}
+ .dvsum{grid-template-columns:repeat(3,minmax(0,200px)) minmax(0,1fr) auto}
  .dvsum>.dvf.dvland{justify-self:end;min-width:96px}
 }
 
@@ -586,7 +586,10 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
 .dvfoot .dvbtns{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}
 @media (max-width:899px){.dvfoot{flex-wrap:wrap}.dvfoot .dvtag{flex:1 1 180px;min-width:0}}
 /* gsm/tablet: Landenlijst rechtsboven naast Overzicht, niet als tegel */
-.landtop{margin-left:auto}
+.prevtop{margin-left:auto}
+.prevtop svg{color:var(--sig)}
+.landtop{margin-left:6px}
+@media (min-width:900px){.prevtop{display:none}}
 .landtop svg{color:var(--sig)}
 @media (max-width:899px){
  .dvsum{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -632,6 +635,7 @@ select.dvcat.alt{background:var(--accentbg);border-color:var(--sig);color:var(--
 #title[data-v="8"]{--ti:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%225%22%20rx%3D%221%22/%3E%3Cpath%20d%3D%22M5%209v10a1%201%200%200%200%201%201h12a1%201%200%200%200%201-1V9%22/%3E%3Cpath%20d%3D%22M10%2013h4%22/%3E%3C/svg%3E")}
 #title[data-v="10"]{--ti:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2217%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%209h18M8%202v4M16%202v4M7.5%2013h.01M12%2013h.01M16.5%2013h.01M7.5%2017h.01M12%2017h.01%22%20stroke-width%3D%222.6%22/%3E%3C/svg%3E")}
 .dvtop{display:flex;gap:8px;margin:0 0 10px;align-items:center}
+.dvtop .dvback{margin:0}
 /* landenlijst: venster met zoekveld en tabel, categorie 1 in de kijker */
 .lhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .lhd h3{margin:0}
@@ -1329,7 +1333,7 @@ main{overflow-x:clip}
 </section>
 <!-- 7. DAGVERGOEDINGEN -->
 <section id="v7" hidden>
- <div class="dvtop"><button class="ico backb dvback" onclick="show(2)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Overzicht</button><button class="ico backb landtop" onclick="openLand()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Landenlijst</button></div>
+ <div class="dvtop"><button class="ico backb dvback" onclick="show(2)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Overzicht</button><button class="ico backb prevtop" onclick="dvPreview()" aria-label="Voorbeeld PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.5 16.5l2 2"/></svg>PDF</button><button class="ico backb landtop" onclick="openLand()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Landenlijst</button></div>
  <div class="card">
   <div class="dvmon">
    <button class="ico" onclick="dvShift(-1)" aria-label="Vorige maand">‹</button>
@@ -2079,6 +2083,7 @@ function renderDV() {
       <button class="dvf${on('be')}" aria-pressed="${pr('be')}" onclick="dvFilt('be')"><span class="sm">België</span><b>${x.be} ${x.be == 1 ? 'dag' : 'dagen'}</b><span class="sm">${eur(x.beAmt)}</span></button>
       <button class="dvf${on('ab')}" aria-pressed="${pr('ab')}" onclick="dvFilt('ab')"><span class="sm">Buitenland</span><b>${x.ab} ${x.ab == 1 ? 'dag' : 'dagen'}</b><span class="sm">${eur(x.abAmt)}</span></button>
       <button class="dvf dvtot" onclick="dvFilt('')"><span class="sm">Totaal</span><b>${eur(x.tot)}</b></button>
+      <button class="dvf dvland dvprev" onclick="dvPreview()" title="Voorbeeld van de PDF van deze maand"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.5 16.5l2 2"/></svg><span>Voorbeeld PDF</span></button>
       <button class="dvf dvland" onclick="openLand()" title="Landenlijst buitenland raadplegen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span>Landenlijst</span></button></div>
     ${F ? `<p class="sm dvfnote">Je ziet enkel de dagen ${F == 'be' ? 'in België' : 'in het buitenland'}. <a href="#" onclick="dvFilt('');return false">Toon alle dagen</a></p>` : ''}
     ${x.over ? `<p class="sm dvwarn">${x.over} ${x.over == 1 ? 'dag valt' : 'dagen vallen'} boven het maximum van 16 dagen en ${x.over == 1 ? 'telt' : 'tellen'} niet mee.</p>` : ''}
@@ -2155,16 +2160,29 @@ async function dvApprove(on) {
   catch (e) { S.dbxMsg = { ym, t: String(e.message || e) }; toast('Goedgekeurd, maar Dropbox lukte niet. Probeer via PDF → Exporteren.'); }
 }
 async function dvPdf(ym = S.dvMonth, quiet) {
+  const ap = dvApproved(ym), p = dvPdfPayload(ym);
+  S.dvPdfBusy = true; renderDV();
+  try { const r = await call('makeDvPdf', p); S.dvPdf = Object.assign({ ym }, r); ap.country = r.id; if (!quiet) toast('PDF gemaakt'); }
+  finally { S.dvPdfBusy = false; renderDV(); }
+}
+function dvPdfPayload(ym, preview) {
   const rows = dvRows(ym), x = dvTotals(rows), ap = dvApproved(ym);
   const skip = rows.filter(r => !r.amt).length;
-  const p = { ym, label: dvMonthLabel(ym).toLowerCase(), approved: new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+  const p = { ym, preview: !!preview, label: dvMonthLabel(ym).toLowerCase(), approved: ap && !preview ? new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '',
     rows: rows.filter(r => r.amt).map(r => ({ date: r.k.split('-').reverse().join('/'), hours: hm(r.m), pairs: dvPairs(r), locs: r.locs.join(', '),
       group: r.kind == 'abroad' ? 'ab' : 'be', land: r.kind == 'abroad' ? (r.country || 'Buitenland') + (dvCatLbl(r) ? ' (' + dvCatLbl(r).toLowerCase() + ')' : '') : 'België' + (dvCatLbl(r) ? ' (overnachting)' : ''), note: r.o.note || '', amt: r.amt })),
     be: x.be, beAmt: x.beAmt, ab: x.ab, abAmt: x.abAmt, tot: x.tot, foot: dvFoot(ym),
     skipped: skip ? `${skip} ${skip == 1 ? 'andere gewerkte dag telt' : 'andere gewerkte dagen tellen'} niet mee (korter dan 6 uur, zelf uitgesloten of boven het maximum van 16 dagen).` : '' };
-  S.dvPdfBusy = true; renderDV();
-  try { const r = await call('makeDvPdf', p); S.dvPdf = Object.assign({ ym }, r); ap.country = r.id; if (!quiet) toast('PDF gemaakt'); }
-  finally { S.dvPdfBusy = false; renderDV(); }
+  return p;
+}
+/* voorbeeld van de PDF zoals hij nu zou zijn, ook voor een maand die nog niet goedgekeurd is (wordt nergens bewaard) */
+function dvPreview() {
+  const ym = S.dvMonth, name = dvMonthLabel(ym);
+  if (!dvTotals(dvRows(ym)).tot) return toast('Er zijn deze maand nog geen dagen met een dagvergoeding');
+  showModal(`<div class="modal card wide" role="dialog" aria-label="Voorbeeld PDF ${name}">${archHead('Voorbeeld PDF · ' + name)}
+    <div class="pdfv pdfjs" id="pdfView" role="document" aria-label="Voorbeeld van de PDF, ${name}"><p class="pdfmsg">Voorbeeld wordt gemaakt…</p></div>
+    <p class="sm pdfst">${dvApproved(ym) ? 'Voorbeeld met de gegevens van nu. De bewaarde PDF van deze maand verandert hierdoor niet.' : 'Zo ziet de PDF er nu uit. Hij wordt pas bewaard (en naar Dropbox gezet) als je de maand goedkeurt.'}</p></div>`);
+  pdfRender(call('makeDvPdf', dvPdfPayload(ym, true)).then(r => Uint8Array.from(atob(r.data), c => c.charCodeAt(0))));
 }
 /* alle goedgekeurde maanden, nieuwste eerst, met QR-code en PDF */
 function renderDVHist() { $('dvHist').hidden = true; }  /* goedgekeurde maanden staan nu in het Archief */
@@ -2223,10 +2241,11 @@ async function pdfBytes(id) {
   }).catch(e => { delete S.pdfData[id]; throw e; });
   return S.pdfData[id];
 }
-async function pdfShow(id) {
+const pdfShow = id => pdfRender(pdfBytes(id));
+async function pdfRender(bytesP) {
   const box = () => { const b = $('pdfView'); return b && b.isConnected ? b : null; };
   try {
-    const [bytes, lib] = await Promise.all([pdfBytes(id), pdfLib()]);
+    const [bytes, lib] = await Promise.all([bytesP, pdfLib()]);
     const doc = await lib.getDocument({ data: bytes.slice() }).promise;
     const b = box(); if (!b) return;
     const w = Math.max(300, b.clientWidth - 16), dpr = Math.min(window.devicePixelRatio || 1, 2), list = [];
