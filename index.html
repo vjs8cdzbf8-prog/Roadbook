@@ -115,7 +115,7 @@ button:disabled{opacity:.5}
 .xlink{cursor:pointer}
 .xlink:hover{text-decoration:underline}
 .exp a{text-decoration:none}
-.modal-bg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;padding:24px 12px;overflow-y:auto}
+.modal-bg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);display:flex;padding:24px 12px;overflow-y:auto}
 .modal{width:100%;max-width:560px;margin:auto}
 .rcprev img{display:block;max-width:100%;max-height:340px;margin:6px auto;border-radius:8px}
 a.btn{flex:1;display:block;text-align:center;padding:9px 10px;margin:4px 0;border:1px solid var(--line);border-radius:8px;color:var(--text);text-decoration:none;font-size:15px}
@@ -179,7 +179,7 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);b
 nav{gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:13px;font-weight:500;padding:10px 0}
 nav button.on{color:var(--accent);background:var(--accentbg);border-color:var(--accent);font-weight:600}
-#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;max-width:90%}
+#toast{position:fixed;z-index:46;left:50%;bottom:76px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;max-width:90%}
 
 /* ---------- weekkaart bovenaan het overzicht ---------- */
 .week{padding:10px 12px;margin-bottom:10px}
@@ -477,6 +477,10 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
 .cmj:hover{background:color-mix(in srgb,var(--cc) 30%,var(--card))}
 .cmj.inv{opacity:.6}
 .cmj small{color:var(--muted);font-size:11px}
+.caldv{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.caldv button{width:auto;margin:0;padding:6px 12px;border-radius:10px;font-size:13px;display:flex;gap:6px;align-items:baseline;border-left:4px solid var(--sig)}
+.caldv button.ab{border-left-color:var(--graf)}
+.caldv b{font-size:15px;font-variant-numeric:tabular-nums}
 .cmore{margin:0;padding:1px 5px;border:0;background:none;font-size:11px;color:var(--muted);text-align:left}
 #calEd .modal>.day{border:0;padding:0;margin:0;background:none}
 @media (max-width:899px){
@@ -496,7 +500,7 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
 .dvmon{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
 .dvmon input{margin:0;text-align:center}
 .dvmon .ico{height:42px;width:42px;font-size:20px;padding:0}
-.dvsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.dvsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;margin-top:10px}
 .dvsum>div{background:var(--bg);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;min-width:0}
 .dvmon .dvmw{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--line);border-radius:10px}
 .dvmon .dvmw b{font-size:16px;white-space:nowrap}
@@ -528,7 +532,8 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
  .dvday .dvgrid{margin:0}
  .dvday .dvfoot{flex-direction:column;align-items:flex-end;gap:6px}
  .dvday .dved{grid-column:1/-1}
- .dvsum{max-width:640px}
+ .dvsum{grid-template-columns:repeat(3,minmax(0,200px)) minmax(0,1fr)}
+ .dvsum>.dvf.dvland{justify-self:end;min-width:96px}
 }
 
 .dvacts{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -563,6 +568,21 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
   background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-width:0}
 .dvsum>.dvf.on{border-color:var(--sig);background:var(--accentbg)}
 .dvsum>.dvf.dvtot{background:var(--sig);color:#fff}
+.dvsum>.dvf.dvland{background:var(--card);border:1px solid var(--line);align-items:center;justify-content:center;gap:3px;padding:6px 10px;font-size:12px;font-weight:600;color:var(--text)}
+.dvsum>.dvf.dvland svg{color:var(--sig)}
+.dvsum>.dvf.dvland:hover{border-color:var(--sig)}
+/* categorie per dag in het buitenland, links van Aanpassen */
+.dvfoot .dvbtns{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}
+@media (max-width:899px){.dvfoot{flex-wrap:wrap}.dvfoot .dvtag{flex:1 1 180px;min-width:0}}
+/* gsm/tablet: Landenlijst rechtsboven naast Overzicht, niet als tegel */
+.landtop{margin-left:auto}
+.landtop svg{color:var(--sig)}
+@media (max-width:899px){
+ .dvsum{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .dvsum>.dvf.dvland{display:none}
+}
+select.dvcat{width:auto;margin:0;padding:5px 8px;font-size:13px;font-weight:600;background:var(--bg)}
+select.dvcat.alt{background:var(--accentbg);border-color:var(--sig);color:var(--accent)}
 .dvfnote{margin:8px 0 0} .dvfnote a{color:var(--accent);font-weight:600}
 
 .dvqr{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px 16px;grid-template-columns:auto minmax(0,1fr);align-items:start}
@@ -593,6 +613,38 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
 #title[data-v="8"]{--ti:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%225%22%20rx%3D%221%22/%3E%3Cpath%20d%3D%22M5%209v10a1%201%200%200%200%201%201h12a1%201%200%200%200%201-1V9%22/%3E%3Cpath%20d%3D%22M10%2013h4%22/%3E%3C/svg%3E")}
 #title[data-v="10"]{--ti:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2217%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%209h18M8%202v4M16%202v4M7.5%2013h.01M12%2013h.01M16.5%2013h.01M7.5%2017h.01M12%2017h.01%22%20stroke-width%3D%222.6%22/%3E%3C/svg%3E")}
 .dvtop{display:flex;gap:8px;margin:0 0 10px;align-items:center}
+/* landenlijst: venster met zoekveld en tabel, categorie 1 in de kijker */
+.land .lhd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.land .lhd h3{margin:0}
+.land .lsrc{margin:2px 0 10px}
+.land select{margin:0 0 8px}
+.land input[type=search]{margin:0}
+.lmine{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px}
+.lmine button{width:auto;margin:0;padding:3px 10px;font-size:13px;border-radius:14px;background:var(--accentbg);border-color:transparent;color:var(--accent)}
+.lcount{margin:8px 0 4px}
+.ltbl{width:100%;border-collapse:collapse;font-size:15px}
+.ltbl th{position:sticky;top:-24px;z-index:1;background:var(--card);text-align:right;font-size:12px;font-weight:600;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line);line-height:1.2;vertical-align:bottom}
+.ltbl th:first-child,.ltbl td:first-child{text-align:left;padding-left:2px}
+.ltbl th small{display:block;font-weight:400}
+.ltbl th i{font-style:normal}.ltbl th .sh{display:none}
+.ltbl th.c1{color:var(--accent)}
+.ltbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.ltbl td:first-child{white-space:normal;color:var(--text)}
+.ltbl td:first-child span{display:block;font-size:12px;color:var(--muted)}
+.ltbl td.c1{background:color-mix(in srgb,var(--sig) 9%,transparent);color:var(--text);font-weight:700;font-size:16px}
+.ltbl tr.mine td:first-child b::after{content:"jouw land";margin-left:6px;font-size:11px;font-weight:600;color:var(--accent);background:var(--accentbg);border-radius:8px;padding:1px 6px;vertical-align:1px}
+.ltbl tr.grp td{background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;text-align:left;padding:6px}
+.lnote{margin-top:10px}
+.lok{color:var(--ok);font-weight:600}
+.lset{background:var(--bg);border-radius:10px;padding:10px 12px;margin:6px 0}
+.lset b{display:block}
+.lset .row2{margin-top:8px}
+.lset .row2>*{flex:1;margin:0}
+label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}
+.lset b{font-size:15px}
+.lold{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.lold button{width:auto;margin:0}
+@media (max-width:520px){.ltbl th .lg{display:none}.ltbl th .sh{display:inline}.ltbl{font-size:14px}.ltbl td,.ltbl th{padding-left:4px;padding-right:4px}.ltbl td.c1{font-size:15px}}
 .arch{display:flex;flex-direction:column;gap:6px}
 .arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto auto;gap:6px;align-items:center;background:var(--card);
   border:1px solid var(--line);border-left:4px solid var(--sig);border-radius:10px;padding:6px 8px 6px 12px;min-height:50px}
@@ -618,7 +670,7 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
  .ast i{width:10px;height:10px}
  .arow .am{font-size:14px}
 }
-@media (min-width:900px){ nav .nsub{padding-left:40px !important;font-size:14px !important} .dvtop{display:none} }
+@media (min-width:900px){ nav .nsub{padding-left:40px !important;font-size:14px !important} .dvtop:not(.archtop){display:none} }  /* Archief houdt zijn terugknop: Dagvergoedingen staat niet altijd zichtbaar in de zijbalk */
 
 /* Archief-knop even groot als 'Maand goedkeuren', maar rustig (wit met rand) */
 .dvsec{width:auto;margin:0;padding:9px 16px;font-weight:600;background:var(--card);color:var(--text);border:1px solid var(--line)}
@@ -1233,7 +1285,7 @@ main{overflow-x:clip}
 </section>
 <!-- 7. DAGVERGOEDINGEN -->
 <section id="v7" hidden>
- <div class="dvtop"><button class="ico backb dvback" onclick="show(2)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Overzicht</button></div>
+ <div class="dvtop"><button class="ico backb dvback" onclick="show(2)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Overzicht</button><button class="ico backb landtop" onclick="openLand()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Landenlijst</button></div>
  <div class="card">
   <div class="dvmon">
    <button class="ico" onclick="dvShift(-1)" aria-label="Vorige maand">‹</button>
@@ -1258,7 +1310,7 @@ main{overflow-x:clip}
  <div class="card" id="tarFormCard"><div id="tarForm"></div></div>
 </section>
 <section id="v8" hidden>
- <div class="dvtop"><button class="ico backb" onclick="show(7)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Dagvergoedingen</button></div>
+ <div class="dvtop archtop"><button class="ico backb" onclick="show(7)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Dagvergoedingen</button></div>
  <div id="archList" class="arch"></div>
  <p class="sm dvinfo">Elke maand met dagvergoedingen. PDF en QR-code worden beschikbaar zodra een maand goedgekeurd is. Met Bewerken open je de maand in Dagvergoedingen.</p>
 </section>
@@ -1280,7 +1332,7 @@ main{overflow-x:clip}
     <option value="list">Landenlijst (bedrag per land)</option>
     <option value="flat">Algemeen forfait (€ 37,18)</option>
    </select></label>
-  <p class="sm">Landenlijst (categorie 1, sinds 1 augustus 2025): Nederland € 103, Frankrijk € 95, Duitsland € 92, Luxemburg € 107, Verenigd Koninkrijk € 110, Spanje € 76, Portugal € 71, Italië € 87, Zwitserland € 110, Verenigde Staten € 110. Een ander land krijgt het algemeen forfait van € 37,18, tenzij je zelf een bedrag invult.</p>
+  <div id="dvLandSet"></div>
   <h4>Rekening voor de overschrijving (QR-code)</h4>
   <p class="sm">Het rekeningnummer waarop je vennootschap de dagvergoedingen stort. Na het goedkeuren van een maand maakt de app een QR-code die je met je bankapp scant.</p>
   <label class="l">Naam rekeninghouder<input id="dvPayee" maxlength="70" autocomplete="name"></label>
@@ -1331,6 +1383,7 @@ main{overflow-x:clip}
   <div class="calmode" role="group" aria-label="Weergave"><button id="cmW" onclick="calMode('w')">Week</button><button id="cmM" onclick="calMode('m')">Maand</button></div>
   <button class="calnew" onclick="calNew()">+ Job</button>
  </div>
+ <div id="calDv" class="caldv"></div>
  <div id="cal"></div>
  <p class="sm">Klik op een job om de dagkaart te bewerken, of op een leeg vak om een job toe te voegen.</p>
 </section>
@@ -1546,6 +1599,7 @@ function render() {
   $('dvCap').checked = D.dvCap !== false;
   renderArch();
   if (document.activeElement !== $('dvAbroad')) $('dvAbroad').value = D.dvAbroad || 'list';
+  renderLandSet();
   ['dvName', 'dvCompany', 'dvPayee', 'dvBic'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = D[id] || ''; });
   if (document.activeElement !== $('dvIban')) $('dvIban').value = ibanFmt(D.dvIban);
   $('dbxAuto').checked = D.dbxAuto !== false;
@@ -1669,15 +1723,182 @@ const QR = (() => {
 // België: forfait per dag (geïndexeerd), vanaf de datum in de eerste kolom. Buitenland: algemeen forfait.
 const DV_BE = [['2023-12-01', 20.39], ['2024-06-01', 20.80], ['2025-03-01', 21.22], ['2026-03-01', 21.64], ['2026-09-01', 22.08]];
 const DV_ABROAD = 37.18;  // algemeen forfait buitenland, ongeacht het land
-/* landenlijst FOD Buitenlandse Zaken, categorie 1 (korte dienstreizen tot 30 dagen), sinds 1 augustus 2025, in euro per dag */
-const DV_LIST = { NL: ['Nederland', 103], FR: ['Frankrijk', 95], DE: ['Duitsland', 92], LU: ['Luxemburg', 107], GB: ['Verenigd Koninkrijk', 110],
-  ES: ['Spanje', 76], PT: ['Portugal', 71], IT: ['Italië', 87], CH: ['Zwitserland', 110], US: ['Verenigde Staten', 110] };
-const dvCode = name => { const n = String(name || '').trim().toLowerCase(); return Object.keys(DV_LIST).find(k => DV_LIST[k][0].toLowerCase() == n) || ''; };
-/* tarief voor een land (code of naam): landenlijst als dat land erin staat, anders het algemeen forfait */
-function dvAbroadRate(code, name) {
-  if (D.dvAbroad == 'flat') return DV_ABROAD;
-  const c = (code && DV_LIST[code]) ? code : dvCode(name);
-  return c ? DV_LIST[c][1] : DV_ABROAD;
+/* Landenlijst FOD Buitenlandse Zaken (ministerieel besluit, bijlage): per land [code of naam, max. logement, categorie 1, categorie 2] in euro per dag.
+   Ingebouwd: de lijst van kracht sinds 1 augustus 2025. Een nieuwere lijst upload je als PDF in Settings; elke dag gebruikt de lijst die toen gold. */
+const DV_DEFAULT = {"from":"2025-08-01","title":"MB 14 juli 2025","rows":[["AVERAGE AFRICA",null,79,47],["AVERAGE AMERICA",null,87,52],["AVERAGE ASIA",null,75,45],["AVERAGE EUROPE",null,84,50],["AVERAGE OCEANIA",null,77,46],["AF",130,55,33],["AL",130,65,39],["DZ",150,80,48],["AS",240,79,47],["AD",190,76,45],["AO",210,84,50],["AI",460,110,66],["AG",190,95,57],["AR",230,86,51],["AM",140,92,55],["AW",210,99,59],["AU",250,101,61],["AT",150,98,59],["AZ",130,81,48],["BS",390,110,66],["BH",200,83,50],["BD",230,81,49],["BB",300,107,64],["BY",150,83,50],["BZ",190,65,39],["BJ",220,77,46],["BM",660,89,53],["BT",290,26,15],["BO",130,77,46],["BQ",240,90,54],["BA",90,61,36],["BW",110,58,35],["BR",180,52,31],["VG",250,102,61],["BN",140,48,29],["BG",150,59,35],["BF",180,92,55],["BI",140,78,47],["KH",100,86,52],["CM",200,92,55],["CA",240,98,59],["IC",170,76,45],["CV",120,68,41],["KY",440,99,59],["CF",170,92,55],["TD",170,78,47],["CL",160,79,47],["CN",180,82,49],["HK",300,88,53],["MO",130,37,22],["CO",210,37,22],["KM",170,87,52],["CD",190,110,66],["CG",210,101,61],["CK",230,89,53],["CR",110,95,57],["CI",170,87,52],["HR",150,74,45],["CU",170,73,44],["CW",180,91,54],["CY",150,77,46],["CZ",150,74,44],["DK",180,110,66],["DJ",390,104,62],["DM",330,98,59],["DO",140,77,46],["EC",150,84,50],["EG",190,84,50],["SV",140,78,47],["GQ",170,62,37],["ER",130,92,55],["EE",140,94,56],["ET",140,95,57],["SZ",100,60,36],["FJ",270,74,45],["FI",180,110,66],["FR",220,95,57],["GF",270,106,63],["PF",260,105,63],["GA",170,110,66],["GM",150,70,42],["GE",130,63,38],["DE",180,92,55],["GH",160,73,44],["GI",120,76,45],["GR",150,81,49],["GL",230,110,66],["GD",280,77,46],["GP",250,98,59],["GU",160,80,48],["GT",140,98,59],["GN",180,86,51],["GW",180,69,42],["GY",230,78,47],["HT",170,86,51],["HN",150,65,39],["HU",130,70,42],["IS",270,104,62],["IN",250,68,41],["ID",150,71,42],["IR",120,71,43],["IQ",250,71,42],["IE",170,108,65],["IL",250,104,63],["IT",220,87,52],["JM",260,91,54],["JP",220,86,52],["JO",170,81,48],["KZ",170,77,46],["KE",240,84,50],["KI",100,32,19],["KP",180,49,29],["KR",170,86,51],["XK",100,56,34],["KW",180,96,58],["KG",100,63,38],["LA",140,69,41],["LV",120,83,50],["LB",170,98,59],["LS",160,47,28],["LR",160,110,66],["LY",120,53,32],["LI",270,110,66],["LT",120,77,46],["LU",230,107,64],["MG",150,82,49],["MW",210,66,39],["MY",110,64,38],["MV",380,62,37],["ML",130,96,58],["MT",210,82,49],["MH",160,66,40],["MQ",250,101,61],["MR",120,63,38],["MU",270,74,44],["YT",260,104,62],["MX",290,79,47],["FM",130,78,47],["MD",120,60,36],["MC",280,95,57],["MN",170,72,43],["ME",140,58,35],["MS",130,64,38],["MA",140,80,48],["MZ",130,83,50],["MM",140,61,36],["NA",130,58,35],["NR",120,53,32],["NP",220,71,42],["NL",190,103,62],["NC",270,95,57],["NZ",220,97,58],["NI",120,66,39],["NE",130,73,44],["NG",210,59,36],["NU",200,61,36],["MK",110,53,32],["MP",180,80,48],["NO",220,110,66],["OM",210,83,50],["PK",130,48,29],["PW",250,77,46],["PA",130,90,54],["PG",260,98,59],["PY",130,68,41],["PE",160,94,56],["PH",150,99,60],["PL",170,71,43],["PT",160,71,43],["PR",250,79,47],["QA",160,110,66],["RE",240,94,56],["RO",160,66,40],["RU",160,86,52],["RW",160,81,48],["WS",250,60,36],["SM",160,87,52],["KN",180,92,55],["LC",270,110,66],["VC",180,83,50],["ST",110,76,46],["SA",270,98,59],["SX",200,103,62],["SN",180,86,52],["RS",160,68,41],["SC",310,95,57],["SL",140,89,53],["SG",250,110,66],["SK",150,78,47],["SI",130,81,49],["SB",310,105,63],["SO",170,25,15],["ZA",180,56,34],["SS",110,72,43],["ES",220,76,45],["LK",110,62,37],["SD",140,89,53],["SR",140,55,33],["SE",210,101,61],["CH",250,110,66],["SY",170,67,40],["TW",160,77,46],["TJ",130,61,37],["TZ",180,75,45],["TH",120,74,44],["TL",140,63,38],["TG",180,98,59],["TO",230,59,36],["TT",260,101,60],["TN",120,62,37],["TR",170,50,30],["TM",180,110,66],["TC",180,95,57],["TV",130,46,28],["UG",180,72,43],["UA",140,80,48],["AE",250,106,63],["GB",320,110,66],["US",400,110,66],["UY",180,68,41],["UZ",130,71,42],["NH",200,89,53],["VE",210,95,57],["VN",160,61,37],["VI",240,93,56],["WF",170,74,45],["PS",140,93,56],["YD",200,60,36],["ZM",150,77,46],["RH",170,71,42]]};
+const DV_CONT = { AFRICA: 'Afrika', AMERICA: 'Amerika', ASIA: 'Azië', EUROPE: 'Europa', OCEANIA: 'Oceanië' };
+const dvNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const DN_NL = (() => { try { return new Intl.DisplayNames(['nl'], { type: 'region' }); } catch (e) { return null; } })();
+const DN_EN = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+const dvRegion = (dn, c) => { try { return dn && dn.of(c) || c; } catch (e) { return c; } };
+/* een lijst klaarmaken: Nederlandse en Engelse naam per land, en opzoeken op code */
+function dvPrep(L) {
+  if (L._by) return L;
+  L._by = {}; L._name = {};
+  L.items = L.rows.map(([k, lodge, c1, c2]) => {
+    const avg = /^AVERAGE /.test(k), code = /^[A-Z]{2}$/.test(k) ? k : '';
+    const nl = code ? dvRegion(DN_NL, code) : avg ? 'Gemiddelde ' + (DV_CONT[k.slice(8)] || k.slice(8).toLowerCase()) : k;
+    const en = code ? dvRegion(DN_EN, code) : k;
+    const it = { code, nl, en, lodge, c1, c2, avg, q: dvNorm([nl, en, code].join(' ')) };
+    if (code) L._by[code] = it;
+    if (!avg) { L._name[dvNorm(nl)] = it; L._name[dvNorm(en)] = it; }
+    return it;
+  });
+  return L;
+}
+/* alle lijsten, oudste eerst; de ingebouwde telt mee tenzij er een geüploade lijst met dezelfde datum is */
+function dvListsAll() {
+  const up = (D.dvLists || []).filter(l => l && l.from && Array.isArray(l.rows));
+  const key = up.map(l => l.from + l.saved).join() + '|' + up.length;
+  if (dvListsAll.k !== key) {
+    dvListsAll.k = key;
+    dvListsAll.v = [DV_DEFAULT].filter(d => !up.some(l => l.from == d.from)).concat(up).sort((a, b) => a.from.localeCompare(b.from)).map(dvPrep);
+  }
+  return dvListsAll.v;
+}
+/* de lijst die gold op een dag (jjjj-mm-dd); zonder dag: de nieuwste */
+const dvListFor = day => { const A = dvListsAll(); return (day ? A.filter(l => l.from <= day).pop() : A[A.length - 1]) || A[0]; };
+/* landcode bij een naam (Nederlands of Engels, zoals je hem bij een dag intypt) */
+const dvCode = name => { const it = dvListFor()._name[dvNorm(name)]; return it ? it.code : ''; };
+/* land in de lijst van die dag, op code of op naam */
+const dvItem = (code, name, day) => { const L = dvListFor(day); return (code && L._by[code]) || L._name[dvNorm(name)] || null; };
+/* tarief voor een land (code of naam): categorie 1 uit de landenlijst als dat land erin staat, anders het algemeen forfait */
+/* cat: '' = categorie 1 (standaard), '2' = categorie 2 (opdracht van meer dan 30 dagen); met L erachter komt het max. logement erbij (overnachting) */
+const DV_CATS = [['', 'Cat. 1'], ['2', 'Cat. 2 (+30 dagen)'], ['1L', 'Cat. 1 + overnachting'], ['2L', 'Cat. 2 + overnachting']];
+function dvAbroadRate(code, name, day, cat) {
+  cat = String(cat || '');
+  const it = dvItem(code, name, day), lodge = cat.endsWith('L') && it ? it.lodge || 0 : 0;
+  if (D.dvAbroad == 'flat') return DV_ABROAD + lodge;
+  return it ? (cat[0] == '2' && it.c2 != null ? it.c2 : it.c1) + lodge : DV_ABROAD;
+}
+/* ---- landenlijst raadplegen: venster met zoekveld ---- */
+const dDate = d => new Date(d + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' });
+const eur0 = n => n == null ? '–' : '€ ' + String(n).replace('.', ',');
+/* landen waar je gewerkt hebt (herkend aan de locatie of zelf ingevuld bij een dag) */
+function landMine() {
+  const c = Object.values(S.cc || {}).filter(x => x && x.code && x.code != 'BE').map(x => x.code);
+  (D.allowances || []).forEach(a => { if (a.mode == 'abroad' && a.country) { const k = dvCode(a.country); if (k) c.push(k); } });
+  return uniq(c);
+}
+function openLand(from) {
+  const A = dvListsAll(), L = A.find(l => l.from == from) || dvListFor(ymd(new Date()));
+  S.landF = L.from;
+  if (D.entries) dvNeed(uniq(D.entries.filter(e => e.end).map(e => ymd(e.start).slice(0, 7))).slice(-6));
+  showModal(`<div class="modal card wide land" role="dialog" aria-label="Landenlijst buitenland">
+    <div class="lhd"><h3>Landenlijst buitenland</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <p class="sm lsrc" id="landSrc"></p>
+    ${A.length > 1 ? `<select id="landSel" aria-label="Lijst kiezen" onchange="S.landF=this.value;landRows()">${A.slice().reverse().map(l => `<option value="${l.from}"${l.from == L.from ? ' selected' : ''}>${esc(l.title || 'Landenlijst')} · sinds ${dDate(l.from)}</option>`).join('')}</select>` : ''}
+    <input type="search" id="landQ" placeholder="Zoek een land, bv. Duitsland, Germany of DE" autocomplete="off" oninput="landRows()" aria-label="Zoek een land">
+    <div class="lmine" id="landMine"></div>
+    <p class="sm lcount" id="landCount"></p>
+    <table class="ltbl"><thead><tr><th>Land</th><th class="c1"><i class="lg">Categorie</i><i class="sh">Cat.</i>&nbsp;1<small>per dag</small></th><th><i class="lg">Categorie</i><i class="sh">Cat.</i>&nbsp;2<small>per dag</small></th><th>Logement<small>max. per nacht</small></th></tr></thead><tbody id="landBody"></tbody></table>
+    <p class="sm lnote">De app rekent met <b>categorie 1</b>. Een land dat niet in de lijst staat, krijgt het algemeen forfait van ${eur0(DV_ABROAD)}. Logement is een maximum per nacht, enkel tegen bewijsstukken (hotel met ontbijt), en komt los van de dagvergoeding.</p>
+  </div>`);
+  landRows();
+  if (matchMedia('(hover:hover)').matches) $('landQ').focus();
+}
+function landQ(v) { $('landQ').value = v; landRows(); }
+function landRows() {
+  if (!$('landBody')) return;
+  const L = dvListsAll().find(l => l.from == S.landF) || dvListFor(), q = dvNorm($('landQ').value), mine = landMine();
+  $('landSrc').textContent = (L.title || 'Landenlijst') + ' · van kracht sinds ' + dDate(L.from) + ' · bedragen in euro' + (L === DV_DEFAULT ? '' : ' · geüpload');
+  $('landMine').innerHTML = mine.length ? '<span class="sm">Jouw landen:</span>' + mine.map(c => L._by[c]).filter(Boolean).map(i => `<button onclick="landQ('${i.code}')">${esc(i.nl)}</button>`).join('') : '';
+  const coll = new Intl.Collator('nl');
+  let it = L.items.filter(i => !i.avg && (!q || i.q.includes(q)));
+  const rank = i => !q ? 0 : dvNorm(i.code) == q ? 0 : dvNorm(i.nl).startsWith(q) || dvNorm(i.en).startsWith(q) ? 1 : 2;
+  it.sort((a, b) => rank(a) - rank(b) || coll.compare(a.nl, b.nl));
+  const avg = L.items.filter(i => i.avg && (!q || i.q.includes(q)));
+  const row = i => `<tr class="${mine.includes(i.code) ? 'mine' : ''}"><td><b>${esc(i.nl)}</b>${i.code ? `<span>${esc(i.en)} · ${i.code}</span>` : ''}</td><td class="c1">${eur0(i.c1)}</td><td>${eur0(i.c2)}</td><td>${eur0(i.lodge)}</td></tr>`;
+  $('landBody').innerHTML = it.map(row).join('') + (avg.length ? `<tr class="grp"><td colspan="4">Gemiddelden per werelddeel</td></tr>` + avg.map(row).join('') : '')
+    || `<tr><td colspan="4" class="sm">Geen land gevonden voor “${esc($('landQ').value)}”. Dan geldt het algemeen forfait van ${eur0(DV_ABROAD)}.</td></tr>`;
+  $('landCount').textContent = q ? it.length + (it.length == 1 ? ' land gevonden' : ' landen gevonden') : it.length + ' landen';
+}
+
+/* ---- Settings: welke lijst geldt, PDF uploaden ---- */
+function renderLandSet() {
+  if (!$('dvLandSet')) return;
+  const A = dvListsAll(), L = A[A.length - 1], up = D.dvLists || [];
+  const info = l => `${esc(l.title || 'Landenlijst')} · van kracht sinds ${dDate(l.from)} · ${l.rows.filter(r => !/^AVERAGE /.test(r[0])).length} landen`;
+  $('dvLandSet').innerHTML = `<h4>Landenlijst buitenland</h4>
+    <div class="lset"><b>${info(L)}</b><span class="sm">${up.some(l => l.from == L.from) ? 'Geüpload op ' + new Date(up.find(l => l.from == L.from).saved).toLocaleDateString('nl-BE') : 'Ingebouwd in de app'}</span>
+      <div class="row2"><button onclick="openLand()">Lijst bekijken</button><label class="btn">PDF uploaden<input type="file" accept="application/pdf,.pdf" hidden onchange="dvUpload(this)"></label></div></div>
+    <div id="dvUpMsg" class="sm"></div>
+    ${A.length > 1 ? `<p class="sm" style="margin-bottom:0">Eerdere lijsten (voor dagen vóór de datum van de nieuwere lijst):</p>` + A.slice(0, -1).reverse().map(l => `<div class="lold sm"><span>${info(l)}</span>${up.some(u => u.from == l.from) ? `<button class="ico" onclick="dvDelList('${l.from}')">Verwijderen</button>` : '<span>ingebouwd</span>'}</div>`).join('') : ''}
+    ${up.some(l => l.from == L.from) ? `<div class="lold sm"><span>Nieuwste lijst weghalen</span><button class="ico" onclick="dvDelList('${L.from}')">Verwijderen</button></div>` : ''}
+    <p class="sm">De app rekent met categorie 1. Upload je de PDF van een nieuw ministerieel besluit (Justel, bijlage met de landen), dan leest de app de bedragen eruit. Elke dag gebruikt de lijst die op die dag van kracht was, dus oudere maanden veranderen niet.</p>`;
+}
+async function dvDelList(from) {
+  if (!confirm('Deze landenlijst verwijderen? Dagen vanaf ' + dDate(from) + ' gebruiken dan weer de vorige lijst.')) return;
+  await act('deleteDvList', from); toast('Landenlijst verwijderd');
+}
+/* pdf.js pas laden als je een PDF uploadt */
+async function pdfLib() {
+  const v = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const m = await import(v + 'pdf.min.mjs');
+  m.GlobalWorkerOptions.workerSrc = v + 'pdf.worker.min.mjs';
+  return m;
+}
+async function dvUpload(inp) {
+  const f = inp.files && inp.files[0]; inp.value = '';
+  if (!f) return;
+  const msg = t => { if ($('dvUpMsg')) $('dvUpMsg').innerHTML = t; };
+  msg('PDF lezen…');
+  try {
+    const pdfjs = await pdfLib();
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, items = [];
+    for (let p = 1; p <= doc.numPages; p++)
+      (await (await doc.getPage(p)).getTextContent()).items.forEach(i => { const s = String(i.str || '').trim(); if (s) items.push({ p, x: i.transform[4], y: i.transform[5], s }); });
+    const r = dvParsePdf(items), ok = r.rows.filter(x => x.code);
+    if (ok.length < 50) throw new Error('In deze PDF staat geen landenlijst die de app kan lezen (' + ok.length + ' landen gevonden).');
+    if (!r.from) throw new Error('De datum van inwerkingtreding staat niet in de PDF. Gebruik de versie van Justel (ejustice.just.fgov.be).');
+    const miss = r.rows.filter(x => !x.code && !/^AVERAGE /.test(x.name)).map(x => x.name);
+    const prev = dvListFor(r.from), ch = ok.filter(x => { const o = prev._by[x.code]; return !o || o.c1 != x.c1; });
+    msg('Opslaan…');
+    await act('saveDvList', { from: r.from, title: r.title, file: f.name, rows: r.rows.map(x => [x.code || x.name, x.lodge, x.c1, x.c2]) });
+    msg(`<span class="lok">Landenlijst bijgewerkt: ${esc(r.title || f.name)}, van kracht sinds ${dDate(r.from)}, ${ok.length} landen.</span> `
+      + (ch.length ? `${ch.length} ${ch.length == 1 ? 'bedrag' : 'bedragen'} in categorie 1 verschillen van de vorige lijst. ` : 'De bedragen in categorie 1 zijn dezelfde als in de vorige lijst. ')
+      + (miss.length ? `Niet herkend (zie de lijst): ${esc(miss.join(', '))}. ` : '')
+      + `<a href="#" onclick="openLand('${r.from}');return false">Bekijken</a>`);
+    toast('Landenlijst bijgewerkt');
+  } catch (e) {
+    msg(`<span class="err">${esc(e.message || String(e))}</span>`);
+  }
+}
+/* de tabel uit de PDF halen: elke regel met (max. logement,) categorie 1 en categorie 2, met de landnaam in hoofdletters links ervan */
+function dvParsePdf(items) {
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/&/g, ' AND ').replace(/[^A-Z]+/g, ' ').trim();
+  const byEn = {}, A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', OLD = 'AN BU CS DD EU EZ FX NT QO QU SU TP UN YU ZR ZZ';
+  for (const a of A) for (const b of A) {
+    const c = a + b; if (OLD.includes(c) || /^(X|Q[M-Z])/.test(c)) continue;
+    const n = dvRegion(DN_EN, c); if (n && n != c) byEn[norm(n)] = byEn[norm(n)] || c;
+  }
+  const ALIAS = { 'BONAIRE': 'BQ', 'BOSNIA HERZEGOVINA': 'BA', 'CHINA HONG KONG': 'HK', 'CHINA MACAU': 'MO', 'CONGO DEMOCRATIC REPUBLIC OF': 'CD', 'CONGO REPUBLIC OF': 'CG',
+    'CZECH REPUBLIC': 'CZ', 'KOREA REPUBLIC OF SOUTH': 'KR', 'KOREA DEMOCRATIC REPUBLIC OF NORTH': 'KP', 'MYANMAR': 'MM', 'SAINT KITTS AND NEVIS': 'KN', 'SAINT LUCIA': 'LC',
+    'SAINT VINCENT AND THE GRENADINES': 'VC', 'TURKEY': 'TR', 'UNITED STATES OF AMERICA': 'US', 'VIRGIN ISLANDS': 'VI', 'WEST BANK AND GAZA STRIP': 'PS', 'KOSOVO': 'XK',
+    'MICRONESIA FEDERATED STATES OF': 'FM', 'RUSSIAN FEDERATION': 'RU', 'IVORY COAST': 'CI', 'COTE D IVOIRE': 'CI', 'CAPE VERDE': 'CV', 'SWAZILAND': 'SZ', 'ESWATINI': 'SZ',
+    'TIMOR LESTE': 'TL', 'EAST TIMOR': 'TL', 'VATICAN': 'VA', 'HOLY SEE': 'VA', 'LAOS': 'LA', 'MACEDONIA': 'MK', 'NORTH MACEDONIA': 'MK', 'SYRIA': 'SY', 'IRAN': 'IR',
+    'VIETNAM': 'VN', 'TAIWAN': 'TW', 'PALESTINE': 'PS', 'BRUNEI': 'BN', 'CURACAO': 'CW', 'SAO TOME AND PRINCIPE': 'ST', 'GAMBIA': 'GM', 'BAHAMAS': 'BS' };
+  const isNum = s => /^(\d{1,4}([.,]\d{1,2})?|-)$/.test(s), rows = [], seen = new Set();
+  uniq(items.map(i => i.p)).forEach(p => {
+    const P = items.filter(i => i.p == p), used = new Set();
+    uniq(P.filter(i => isNum(i.s)).map(i => Math.round(i.y))).forEach(y => {
+      const nums = P.filter(i => isNum(i.s) && Math.abs(i.y - y) <= 2 && !used.has(i)).sort((a, b) => a.x - b.x);
+      if (nums.length < 2) return; nums.forEach(i => used.add(i));
+      /* naam: tekst in hoofdletters links, ook als die over twee regels loopt */
+      const nm = P.filter(i => i.x < nums[0].x * 0.6 && Math.abs(i.y - y) <= 9 && /\p{L}/u.test(i.s) && i.s == i.s.toUpperCase()).sort((a, b) => b.y - a.y || a.x - b.x);
+      if (!nm.length) return;
+      const name = nm.map(i => i.s).join(' ').replace(/\s+/g, ' ').trim(), v = nums.map(i => i.s == '-' ? null : +i.s.replace(',', '.'));
+      const [c1, c2] = v.slice(-2), lodge = v.length >= 3 ? v[v.length - 3] : null, n = norm(name);
+      if (c1 == null) return;
+      const code = /^AVERAGE /.test(n) ? '' : ALIAS[n] || byEn[n] || '';
+      if (code && seen.has(code)) return; if (code) seen.add(code);
+      rows.push({ name: /^AVERAGE /.test(n) ? n : name, code, lodge, c1, c2 });
+    });
+  });
+  const all = items.map(i => i.s).join(' ');
+  const m = all.match(/Inwerkingtreding\s*:?\s*(\d{2})-(\d{2})-(\d{4})/) || all.match(/[Ee]ntr[ée]e en vigueur\s*:?\s*(\d{2})-(\d{2})-(\d{4})/);
+  const t = all.match(/(\d{1,2} [A-Za-z]+ \d{4})\. - Ministerieel besluit/);
+  return { from: m ? m[3] + '-' + m[2] + '-' + m[1] : '', title: t ? 'MB ' + t[1].toLowerCase() : '', rows };
 }
 const dvBeRate = day => (DV_BE.filter(([d]) => d <= day).pop() || DV_BE[0])[1];
 const dvMonthLabel = ym => cap(new Date(ym + '-15T12:00:00').toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }));
@@ -1698,9 +1919,9 @@ function dvRows(ym) {
     const own = String(o.rate == null ? '' : o.rate) !== '' && num(o.rate) >= 0;
     const country = kind == 'abroad' ? (mode == 'abroad' ? o.country || '' : foreign ? foreign.name : '') : '';
     const code = kind == 'abroad' ? (mode == 'abroad' ? dvCode(o.country) : foreign ? foreign.code : '') : '';
-    const rate = kind == 'abroad' ? (own ? num(o.rate) : dvAbroadRate(code, country)) : (own ? num(o.rate) : dvBeRate(r.k));
+    const rate = kind == 'abroad' ? (own ? num(o.rate) : dvAbroadRate(code, country, r.k, o.cat)) : (own ? num(o.rate) : dvBeRate(r.k));
     if (kind == 'be' && ++n > 16 && D.dvCap !== false) kind = 'over';  // het maximum geldt enkel voor België
-    return Object.assign(r, { m, o, mode, kind, rate, country, autoAbroad: mode == 'auto' && !!foreign, amt: kind == 'be' || kind == 'abroad' ? rate : 0,
+    return Object.assign(r, { m, o, mode, kind, rate, country, code, autoAbroad: mode == 'auto' && !!foreign, amt: kind == 'be' || kind == 'abroad' ? rate : 0,
       projects: uniq(r.E.map(e => pLabel(e.projectId))), locs });
   });
 }
@@ -1712,7 +1933,7 @@ function dvNeed(yms) {
   S.ccBusy = true;
   call('locCountries', need).then(m => Object.assign(S.cc, m), () => {}).finally(() => {
     need.forEach(l => { if (!(l in S.cc)) S.cc[l] = null; });
-    S.ccBusy = false; renderDV(); renderArch(); subTitle();
+    S.ccBusy = false; renderDV(); renderArch(); renderCal(); subTitle();
   });
 }
 /* klant en project apart, per combinatie op die dag */
@@ -1746,14 +1967,15 @@ function renderDV() {
   $('dvSum').innerHTML = `<div class="dvsum">
       <button class="dvf${on('be')}" aria-pressed="${pr('be')}" onclick="dvFilt('be')"><span class="sm">België</span><b>${x.be} ${x.be == 1 ? 'dag' : 'dagen'}</b><span class="sm">${eur(x.beAmt)}</span></button>
       <button class="dvf${on('ab')}" aria-pressed="${pr('ab')}" onclick="dvFilt('ab')"><span class="sm">Buitenland</span><b>${x.ab} ${x.ab == 1 ? 'dag' : 'dagen'}</b><span class="sm">${eur(x.abAmt)}</span></button>
-      <button class="dvf dvtot" onclick="dvFilt('')"><span class="sm">Totaal</span><b>${eur(x.tot)}</b></button></div>
+      <button class="dvf dvtot" onclick="dvFilt('')"><span class="sm">Totaal</span><b>${eur(x.tot)}</b></button>
+      <button class="dvf dvland" onclick="openLand()" title="Landenlijst buitenland raadplegen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span>Landenlijst</span></button></div>
     ${F ? `<p class="sm dvfnote">Je ziet enkel de dagen ${F == 'be' ? 'in België' : 'in het buitenland'}. <a href="#" onclick="dvFilt('');return false">Toon alle dagen</a></p>` : ''}
     ${x.over ? `<p class="sm dvwarn">${x.over} ${x.over == 1 ? 'dag valt' : 'dagen vallen'} boven het maximum van 16 dagen en ${x.over == 1 ? 'telt' : 'tellen'} niet mee.</p>` : ''}
     ${rows.length ? dvActions(ym) : `<div class="dvacts"><button class="dvsec" onclick="show(8)"><svg class="bi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg><span>Archief</span></button></div>`}`;
   const shown = !F ? rows : rows.filter(r => F == 'be' ? r.kind == 'be' || r.kind == 'over' : r.kind == 'abroad');
   box.innerHTML = shown.map(r => {
     const dt = cap(new Date(r.k + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: '2-digit', month: '2-digit' }));
-    const tag = DV_TAG[r.kind] + (r.country ? ' · ' + esc(r.country) : '') + (r.kind == 'abroad' && !String(r.o.rate || '') ? (D.dvAbroad != 'flat' && dvAbroadRate(dvCode(r.country) || '', r.country) != DV_ABROAD ? ' <span class="sm">(landenlijst)</span>' : ' <span class="sm">(algemeen forfait)</span>') : '') + (r.mode != 'auto' ? ' <span class="sm">(aangepast)</span>' : r.autoAbroad ? ' <span class="sm">(herkend aan de locatie)</span>' : '');
+    const tag = DV_TAG[r.kind] + (r.country ? ' · ' + esc(r.country) : '') + (r.kind == 'abroad' && !String(r.o.rate || '') ? (D.dvAbroad != 'flat' && dvItem(r.code, r.country, r.k) ? ' <span class="sm">(landenlijst)</span>' : ' <span class="sm">(algemeen forfait)</span>') : '') + (r.mode != 'auto' ? ' <span class="sm">(aangepast)</span>' : r.autoAbroad ? ' <span class="sm">(herkend aan de locatie)</span>' : '');
     const ed = S.dvEdit == r.k ? dvEditor(r) : '';
     return `<div class="dvday k-${r.kind}${ed ? ' editing' : ''}">
       <div class="hd"><b>${dt}</b><b class="dvamt">${r.amt ? eur(r.amt) : '–'}</b></div>
@@ -1763,7 +1985,7 @@ function renderDV() {
         <dt>Locatie</dt><dd>${r.locs.length ? r.locs.map(esc).join(', ') : '–'}</dd>
         ${r.o.note ? `<dt>Notitie</dt><dd>${esc(r.o.note)}</dd>` : ''}
       </dl>
-      <div class="hd dvfoot"><span class="dvtag">${tag}</span>${ed || dvApproved(ym) ? '' : `<button class="ico" onclick="dvEdit('${r.k}')">Aanpassen</button>`}</div>
+      <div class="hd dvfoot"><span class="dvtag">${tag}</span>${ed ? '' : dvApproved(ym) ? (dvCatLbl(r) ? `<span class="sm">${dvCatLbl(r)}</span>` : '') : `<span class="dvbtns">${dvCatSel(r)}<button class="ico" onclick="dvEdit('${r.k}')">Aanpassen</button></span>`}</div>
       ${ed}</div>`;
   }).join('') || `<p class="sm">${F ? 'Geen dagen ' + (F == 'be' ? 'in België' : 'in het buitenland') : 'Geen gewerkte dagen'} in ${dvMonthLabel(ym).toLowerCase()}.</p>`;
   renderDVHist();
@@ -1819,7 +2041,7 @@ async function dvPdf(ym = S.dvMonth, quiet) {
   const skip = rows.filter(r => !r.amt).length;
   const p = { ym, label: dvMonthLabel(ym).toLowerCase(), approved: new Date(ap.note).toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
     rows: rows.filter(r => r.amt).map(r => ({ date: r.k.split('-').reverse().join('/'), hours: hm(r.m), pairs: dvPairs(r), locs: r.locs.join(', '),
-      group: r.kind == 'abroad' ? 'ab' : 'be', land: r.kind == 'abroad' ? r.country || 'Buitenland' : 'België', note: r.o.note || '', amt: r.amt })),
+      group: r.kind == 'abroad' ? 'ab' : 'be', land: r.kind == 'abroad' ? (r.country || 'Buitenland') + (dvCatLbl(r) ? ' (' + dvCatLbl(r).toLowerCase() + ')' : '') : 'België', note: r.o.note || '', amt: r.amt })),
     be: x.be, beAmt: x.beAmt, ab: x.ab, abAmt: x.abAmt, tot: x.tot,
     skipped: skip ? `${skip} ${skip == 1 ? 'andere gewerkte dag telt' : 'andere gewerkte dagen tellen'} niet mee (korter dan 6 uur, zelf uitgesloten of boven het maximum van 16 dagen).` : '' };
   S.dvPdfBusy = true; renderDV();
@@ -1889,7 +2111,7 @@ function archQr(ym) {
 function archEdit(ym) { closeModal(); S.dvMonth = ym; S.dvEdit = null; S.dvF = ''; show(7); renderDV(); subTitle(); window.scrollTo(0, 0); }
 
 function dvEditor(r) {
-  const o = r.o, def = m => m == 'abroad' ? dvAbroadRate('', o.country || r.country) : dvBeRate(r.k);
+  const o = r.o, def = m => m == 'abroad' ? dvAbroadRate('', o.country || r.country, r.k, o.cat) : dvBeRate(r.k);
   return `<div class="dved">
     <label class="l">Dagvergoeding
       <select id="dvm" onchange="dvModeChange('${r.k}')">
@@ -1899,24 +2121,43 @@ function dvEditor(r) {
         <option value="no"${r.mode == 'no' ? ' selected' : ''}>Niet meetellen</option>
       </select></label>
     <label class="l" id="dvcw"${r.mode == 'abroad' ? '' : ' hidden'}>Land<input id="dvc" list="dvlands" value="${esc(o.country || r.country || '')}" placeholder="bv. Frankrijk" oninput="dvModeChange('${r.k}')"></label>
-    <datalist id="dvlands">${Object.values(DV_LIST).map(([n]) => `<option value="${n}">`).join('')}</datalist>
+    <datalist id="dvlands">${dvListFor(r.k).items.filter(i => !i.avg).map(i => `<option value="${esc(i.nl)}">`).join('')}</datalist>
     <label class="l" id="dvrw"${r.mode == 'be' || r.mode == 'abroad' ? '' : ' hidden'}>Tarief per dag (€), leeg = standaard
       <input id="dvr" inputmode="decimal" value="${String(o.rate == null ? '' : o.rate) === '' ? '' : String(o.rate).replace('.', ',')}" placeholder="${String(def(r.mode)).replace('.', ',')}"></label>
     <label class="l">Notitie (optioneel)<input id="dvn" value="${esc(o.note || '')}" placeholder="bv. vertrek 6u, terug 19u"></label>
     <div class="row2"><button onclick="dvSave('${r.k}')">Opslaan</button><button onclick="dvEdit(null)">Annuleren</button></div>
   </div>`;
 }
+/* keuze per dag in het buitenland: categorie 1 of 2, met of zonder overnachting (niet bij een eigen tarief) */
+const dvOv = k => (D.allowances || []).find(a => a.day == k) || {};
+const dvOwnRate = r => String(r.o.rate == null ? '' : r.o.rate) !== '';
+const dvCatLbl = r => r.kind == 'abroad' && !dvOwnRate(r) && String(r.o.cat || '') ? (DV_CATS.find(c => c[0] == String(r.o.cat)) || ['', ''])[1] : '';
+/* op gsm: "overnachting" als bedje, zodat het tabje smal blijft */
+const dvSmall = () => matchMedia('(max-width:899px)').matches;
+addEventListener('resize', () => { if (dvSmall() != dvSmall.was) { dvSmall.was = dvSmall(); if (!$('v7').hidden) renderDV(); } });
+function dvCatSel(r) {
+  if (r.kind != 'abroad' || dvOwnRate(r)) return '';
+  const c = String(r.o.cat || '');
+  return `<select class="dvcat${c ? ' alt' : ''}" aria-label="Categorie" title="Standaard categorie 1. Categorie 2 bij een opdracht van meer dan 30 dagen. Met overnachting komt het maximum voor logement erbij (enkel met bewijsstuk)." onchange="dvCat('${r.k}', this.value, this)">`
+    + DV_CATS.map(([v, t]) => `<option value="${v}"${v == c ? ' selected' : ''}>${dvSmall() ? t.replace(' + overnachting', ' + 🛏️') : t}</option>`).join('') + '</select>';
+}
+async function dvCat(k, cat, el) {
+  if (el) el.blur();
+  const o = dvOv(k);
+  await act('saveAllowance', k, { mode: o.mode || 'auto', country: o.country || '', rate: o.rate == null ? '' : o.rate, note: o.note || '', cat });
+  toast(cat ? (DV_CATS.find(c => c[0] == cat) || ['', ''])[1] : 'Terug naar categorie 1');
+}
 function dvFilt(f) { S.dvF = S.dvF == f ? '' : f; S.dvEdit = null; renderDV(); }
 function dvEdit(k) { S.dvEdit = k; const f = document.activeElement; if (f) f.blur(); renderDV(); }
 function dvModeChange(k) {
   const m = $('dvm').value;
   $('dvcw').hidden = m != 'abroad'; $('dvrw').hidden = !(m == 'be' || m == 'abroad');
-  $('dvr').placeholder = String(m == 'abroad' ? dvAbroadRate('', $('dvc').value) : dvBeRate(k)).replace('.', ',');
+  $('dvr').placeholder = String(m == 'abroad' ? dvAbroadRate('', $('dvc').value, k, dvOv(k).cat) : dvBeRate(k)).replace('.', ',');
 }
 async function dvSave(k) {
   const mode = $('dvm').value, rate = $('dvr').value.trim();
   if (rate && !(num(rate) >= 0)) { toast('Geef een geldig tarief in'); return; }
-  const a = { mode, country: mode == 'abroad' ? $('dvc').value.trim() : '', rate: mode == 'be' || mode == 'abroad' ? rate : '', note: $('dvn').value.trim() };
+  const a = { mode, country: mode == 'abroad' ? $('dvc').value.trim() : '', rate: mode == 'be' || mode == 'abroad' ? rate : '', note: $('dvn').value.trim(), cat: mode == 'abroad' || mode == 'auto' ? dvOv(k).cat || '' : '' };
   S.dvEdit = null; const f = document.activeElement; if (f) f.blur();
   await act('saveAllowance', k, a);
   toast('Dag aangepast');
@@ -2977,6 +3218,16 @@ function renderCal() {
     $('calTitle').textContent = dvMonthLabel(S.calDay.slice(0, 7));
     $('cal').innerHTML = calMonth(days, all, today);
   }
+  calDv();
+}
+/* dagvergoedingen van de maand die je bekijkt (in de weekweergave: de maand van de donderdag van die week) */
+function calDv() {
+  const ym = (S.calMode == 'w' ? dAdd(monOf(S.calDay), 3) : S.calDay).slice(0, 7);
+  dvNeed(ym);
+  const t = dvTotals(dvRows(ym)), mon = dvMonthLabel(ym).split(' ')[0].toLowerCase();
+  const go = `onclick="S.dvMonth='${ym}';openDV()"`;
+  $('calDv').innerHTML = `<button ${go} title="Dagvergoedingen ${mon} openen">Dagvergoedingen België <b>${t.be}/16</b></button>`
+    + `<button class="ab" ${go} title="Dagvergoedingen ${mon} openen">Buitenland <b>${t.ab}</b></button>`;
 }
 
 function calWeek(days, all, today) {
