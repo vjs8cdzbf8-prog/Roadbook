@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl"><!-- versie 2026-12-09 carpool -->
+<html lang="nl"><!-- versie 2026-12-09 pickup -->
 <head>
 <base target="_top">
 <meta charset="utf-8">
@@ -26,6 +26,7 @@
 .cpchips button.sel{border-color:var(--sig);color:var(--accent);background:var(--accentbg)}
 .cpkm{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accentbg);border-radius:8px;padding:9px 11px;color:var(--accent);font-size:14px}
 .cpkm b{font-size:17px;white-space:nowrap}
+.cprow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cprow .cpb{margin-top:0}
 .cpic{display:inline-flex;vertical-align:-2px;color:var(--sig);margin-right:3px}
 @media (max-width:899px){#days .day:not(.editing)>.travel.cp::before{background:var(--sig)}#days .day:not(.editing)>.travel .cpd{display:none}}
 :root{--bg:#eceef0;--card:#fff;--line:#dcdfe3;--text:#1c1f23;--muted:#5d636b;--accent:#b8460b;--accentbg:#fdeee3;--sig:#e8590c;--graf:#2a2e33;--ok:#2f6b10;--okbg:#eaf3de;--warn:#7a4c00;--warnbg:#faeeda;--danger:#b3261e;--dangerbg:#fbe9e7;--red:#e5161d;--redbg:#fde4e4;--paid:#1d5fbf;--paidbg:#e3eefc}
@@ -2667,6 +2668,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { flu
 // de locatie blijft de werkplek, zodat de dagvergoeding (binnen- of buitenland) daarop gebaseerd blijft.
 const CAR_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h-1a1 1 0 0 1-1-1v-4l2-5h11l3 5h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M4 12h16"/></svg>';
 const carIco = (t, sz) => `<span class="cpic" title="${esc(t || 'Carpool')}" aria-label="${esc(t || 'Carpool')}">${CAR_ICO.replace(/18/g, sz || 15)}</span>`;
+/* Pickup: je wordt opgehaald en rijdt zelf niets (0 km). Bewaard als afspreekpunt '@pickup'. */
+const PICKUP = '@pickup', isPU = v => String(v || '').trim() == PICKUP;
+const PU_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="2.5"/><path d="M7 21v-5l-2-1 1.5-5h11l1.5 5-2 1v5"/><path d="M9.5 13.5h5"/></svg>';
+const puIco = (t, sz) => `<span class="cpic" title="${esc(t || 'Pickup')}" aria-label="${esc(t || 'Pickup')}">${PU_ICO.replace(/18/g, sz || 15)}</span>`;
+const cpLabel = c => isPU(c) ? 'Pickup: niet zelf gereden' : 'Carpool vanaf ' + c;
+const cpIcon = (c, sz) => isPU(c) ? puIco(cpLabel(c), sz) : carIco(cpLabel(c), sz);
 const cpCur = () => { const r = running(); return String((r ? r.carpool : draft().cp) || '').trim(); };
 S.kmc = S.kmc || {};
 // afstand thuis → plaats en terug (één keer per plaats opgevraagd)
@@ -2679,7 +2686,7 @@ function kmOfPlace(dest) {
 }
 function renderCarpool() {
   const w = $('cpWrap'); if (!w || STALE) return;
-  const cp = cpCur(), on = !!cp || !!S.cpOn, r = running(), spots = D.spots || [];
+  const raw = cpCur(), pu = isPU(raw), cp = pu ? '' : raw, on = !pu && (!!cp || !!S.cpOn), r = running(), spots = D.spots || [];
   const typed = $('cpIn') && document.activeElement === $('cpIn') ? $('cpIn').value : null;
   let box = '';
   if (on) {
@@ -2693,10 +2700,14 @@ function renderCarpool() {
         ${$('loc').value.trim() ? `<div class="sm" style="margin-top:6px">Zonder carpool: ${show(kmL)}</div>` : ''}`
         : '<p class="sm" style="margin:4px 0 0">Vul je thuisadres in om de kilometers te berekenen.</p>') : '<p class="sm" style="margin:4px 0 0">Kies of typ waar je instapt. De kilometers tellen dan enkel tot daar en terug.</p>'}</div>`;
   }
-  w.innerHTML = `<button class="cpb${on ? ' on' : ''}" onclick="cpToggle()" aria-pressed="${on}"><span class="cpi">${CAR_ICO}</span><span>Carpool</span><span class="sw"></span></button>${box}`;
+  if (pu) box = '<div class="cpbox"><div class="cpkm"><span>Je wordt opgehaald en rijdt zelf niet</span><b>0 km</b></div></div>';
+  w.innerHTML = `<div class="cprow"><button class="cpb${on ? ' on' : ''}" onclick="cpToggle()" aria-pressed="${on}"><span class="cpi">${CAR_ICO}</span><span>Carpool</span><span class="sw"></span></button>
+    <button class="cpb${pu ? ' on' : ''}" onclick="puToggle()" aria-pressed="${pu}"><span class="cpi">${PU_ICO}</span><span>Pickup</span><span class="sw"></span></button></div>${box}`;
   if (typed != null) { const i = $('cpIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 }
+function puToggle() { S.cpOn = false; cpSet(isPU(cpCur()) ? '' : PICKUP); }
 function cpToggle() {
+  if (isPU(cpCur())) { S.cpOn = true; cpSet(''); return; }
   if (cpCur()) { S.cpOn = false; cpSet(''); return; }
   S.cpOn = !S.cpOn; renderCarpool();
   if (S.cpOn) { const sp = D.spots || []; if (sp.length == 1) cpSet(sp[0]); else setTimeout(() => $('cpIn') && $('cpIn').focus()); }
@@ -2704,15 +2715,15 @@ function cpToggle() {
 async function cpSet(v) {
   v = String(v || '').trim(); const r = running();
   if (v == cpCur()) return renderCarpool();
-  if (v) S.cpOn = true;
+  if (v) S.cpOn = !isPU(v);
   if (!r) { const was = draft().cp || ''; renderCarpool(); try { await putDraft({ cp: v }); } catch (e) { D.draft = Object.assign({}, draft(), { cp: was }); } renderCarpool(); return; }
   if (String(r.id).includes('tmp_')) return toast('Even geduld, de timer wordt nog gestart');
   await flushLoc();
   const e = D.entries.find(x => x.id == r.id), was = [e.carpool, e.km];
-  e.carpool = v; e.km = ''; renderCarpool();
+  e.carpool = v; e.km = isPU(v) ? 0 : ''; renderCarpool();
   try { await call('setLocation', e.id, e.location || '', v); }
   catch (x) { e.carpool = was[0]; e.km = was[1]; renderCarpool(); return; }
-  getKm(e.id); renderTimer();
+  if (!isPU(v)) getKm(e.id); renderTimer();
 }
 async function cpSpot(add) {
   const cp = cpCur(), was = D.spots || [];
@@ -2799,7 +2810,7 @@ async function start() {
   err('tErr'); flushNote(); if (STALE) { locPend = null; clearTimeout(locTyped.h); } else flushLoc();
   const had = new Set(D.entries.map(x => x.id));
   // meteen tonen dat de timer loopt; de server bevestigt daarna (lukt het niet, dan gaat het terug)
-  const tmp = { id: 'tmp_' + Date.now(), projectId: p, start: new Date().toISOString(), end: '', location: $('loc').value.trim(), invoiced: false, km: '', carpool: cpCur() };
+  const tmp = { id: 'tmp_' + Date.now(), projectId: p, start: new Date().toISOString(), end: '', location: $('loc').value.trim(), invoiced: false, km: isPU(cpCur()) ? 0 : '', carpool: cpCur() };
   const before = { draft: D.draft, expenses: D.expenses, rentals: D.rentals, notes: D.notes };
   D.entries.push(tmp);
   const mine = L => (L || []).map(x => x.entryId == 'next' && !isInv(x.invoiced) ? Object.assign({}, x, { entryId: tmp.id, projectId: p }) : x);
@@ -2931,8 +2942,15 @@ async function saveHomeAddr() {
   await act('saveHome', $('home').value.trim());
   $('homeMsg').textContent = 'Opgeslagen. Nieuwe jobs krijgen nu automatisch hun kilometers.';
 }
+/* Pickup aan of uit in het bewerkvenster: aan = 0 km, uit = km opnieuw berekenen of zelf invullen */
+function puEdit(id, on) {
+  const tr = S.draft.trip[id]; tr.cp = on ? PICKUP : '';
+  if (on) tr.km = 0; else if (String(tr.km) === '0') tr.km = '';
+  render();
+}
 async function kmCalc(id) {
   const tr = S.draft.trip[id];
+  if (isPU(tr.cp)) { tr.km = 0; $('km-' + id).value = 0; return err('editErr'); }
   if (!D.home) return err('editErr', 'Vul eerst je thuisadres in onder Klanten.');
   if (!tr.loc.trim() && !tr.cp.trim()) return err('editErr', 'Vul eerst een locatie in.');
   const km = await call('kmFor', (tr.cp || tr.loc).trim());  // met carpool: tot het afspreekpunt
@@ -3131,7 +3149,10 @@ function statusSel(r, prefix = '', cls = '') {
       </select>`;
 }
 
-const cpOf = r => { const c = uniq(r.E.map(e => String(e.carpool || '').trim()).filter(Boolean)); return c.length ? 'Carpool vanaf ' + c.join(', ') : ''; };
+const cpOf = r => { const c = uniq(r.E.map(e => String(e.carpool || '').trim()).filter(Boolean)); if (!c.length) return '';
+  const pl = c.filter(x => !isPU(x)); return [pl.length ? 'Carpool vanaf ' + pl.join(', ') : '', c.some(isPU) ? 'Pickup: niet zelf gereden' : ''].filter(Boolean).join(' · '); };
+const cpOfIco = (r, sz) => { const c = r.E.map(e => e.carpool).filter(Boolean); return !c.length ? '' : c.every(isPU) ? puIco(cpOf(r), sz) : carIco(cpOf(r), sz); };
+const allPU = r => r.E.length > 0 && r.E.every(e => isPU(e.carpool));
 function cardHead(r) {
   const pr = project(r.p);
   const dt = cap(new Date(r.day + 'T12:00:00').toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }));
@@ -3140,8 +3161,8 @@ function cardHead(r) {
       <label class="stl"><span class="dk">Status:</span>${statusSel(r)}</label></div>
     <div class="client"><span class="dk lbl">Klant:</span> <span>${esc(client(pr.clientId).name)}</span></div>
     <div class="proj"><span class="dk lbl">Project:</span> <span>${esc(pr.name)}</span></div>
-    <div class="hours"><span><span class="mo">Totaal gewerkt</span><span class="dk">Totaal:</span>${r.km ? `<br class="mo"><small class="mo">${cpOf(r) ? carIco(cpOf(r), 13) : ''}${fmtKm(r.km)} km heen en terug</small>` : ''}</span><b>${hm(r.m)}</b></div>
-    ${r.km ? `<div class="travel dk${cpOf(r) ? ' cp" title="' + esc(cpOf(r)) : ''}">Travel: <b>${cpOf(r) ? `<span class="cpd">${carIco(cpOf(r))}</span>` : ''}${fmtKm(r.km)} km</b></div>` : ''}
+    <div class="hours"><span><span class="mo">Totaal gewerkt</span><span class="dk">Totaal:</span>${r.km ? `<br class="mo"><small class="mo">${cpOfIco(r, 13)}${fmtKm(r.km)} km heen en terug</small>` : allPU(r) ? `<br class="mo"><small class="mo">${cpOfIco(r, 13)}Pickup · 0 km</small>` : ''}</span><b>${hm(r.m)}</b></div>
+    ${r.km || allPU(r) ? `<div class="travel dk${cpOf(r) ? ' cp" title="' + esc(cpOf(r)) : ''}">Travel: <b>${cpOf(r) ? `<span class="cpd">${cpOfIco(r)}</span>` : ''}${r.km ? fmtKm(r.km) + ' km' : 'Pickup'}</b></div>` : ''}
     ${tariffRow(r)}`;
 }
 /* tarief op de dagkaart: tik op het label om een ander tarief te kiezen */
@@ -3207,7 +3228,7 @@ function cardInfo(k) {
     ${locs.length ? `<p style="margin:4px 0"><span class="sm">Locatie</span><br>${locs.map(esc).join('<br>')}</p>` : ''}
     <h4>Jobs</h4>
     ${r.E.map(e => row(`${hhmm(e.start)} – ${hhmm(e.end)}`, hm(mins(e)), [locs.length > 1 ? esc(e.location || '') : '', kmOf(e) ? fmtKm(kmOf(e)) + ' km heen en terug' : ''].filter(Boolean).join(' · ')
-      + (e.carpool ? `<br>${carIco('', 13)}Carpool vanaf ${esc(e.carpool)}${e.location && D.home ? ` · zonder carpool <span data-kmz="${esc(e.location)}">${kmz(e.location)}</span>` : ''}` : ''))).join('') || '<p class="sm">Geen jobs.</p>'}
+      + (isPU(e.carpool) ? `<br>${puIco('', 13)}Pickup: niet zelf gereden, 0 km` : e.carpool ? `<br>${carIco('', 13)}Carpool vanaf ${esc(e.carpool)}${e.location && D.home ? ` · zonder carpool <span data-kmz="${esc(e.location)}">${kmz(e.location)}</span>` : ''}` : ''))).join('') || '<p class="sm">Geen jobs.</p>'}
     ${r.E.length > 1 ? row('Totaal', hm(r.m)) : ''}
     ${r.X.length ? `<h4>Onkosten</h4>${r.X.map(x => row(esc(x.description || 'Onkost') + (x.receiptId ? ' 📎' : ''), eur(x.amount), x.receiptId ? 'met bonnetje' : 'geen bonnetje')).join('')}` : ''}
     ${r.R.length ? `<h4>Verhuur</h4>${r.R.map(x => row(esc(x.name || 'Materiaal'), eur(rentSum(x)), `${String(x.qty).replace('.', ',')} × ${eur(x.price)}`)).join('')}` : ''}
@@ -3229,7 +3250,7 @@ function dayCard(r) {
   const note = noteOf(r.k);
   return `<div class="day ${r.inv ? 'is-inv' : 'is-open'}" style="--cc:${colorOf(client(project(r.p).clientId))}" onclick="cardTap(event,'${r.k}')">${cardHead(r)}
     <div class="jobs">${r.E.map(e => `<label class="blk"><input type="checkbox"${S.sel.has(e.id) ? ' checked' : ''} onchange="tog('sel','${e.id}',this.checked)">
-      <span class="grow jrow"><span class="jt">${hhmm(e.start)} – ${hhmm(e.end)}</span><span class="jd sm">${hm(mins(e))}</span><span class="jl sm">${esc(e.location || '')}</span><span class="jk sm">${kmOf(e) ? (e.carpool ? carIco('Carpool vanaf ' + e.carpool, 13) : '') + fmtKm(kmOf(e)) + ' km' : ''}</span></span>
+      <span class="grow jrow"><span class="jt">${hhmm(e.start)} – ${hhmm(e.end)}</span><span class="jd sm">${hm(mins(e))}</span><span class="jl sm">${esc(e.location || '')}</span><span class="jk sm">${kmOf(e) ? (e.carpool ? cpIcon(e.carpool, 13) : '') + fmtKm(kmOf(e)) + ' km' : isPU(e.carpool) ? cpIcon(e.carpool, 13) + 'Pickup' : ''}</span></span>
       ${isInv(e.invoiced) ? '<span class="tag">gefactureerd</span>' : ''}</label>`).join('')}${r.E.length ? '' : `<label class="blk"><input type="checkbox"${S.selXDay.has(r.k) ? ' checked' : ''} onchange="tog('selXDay','${r.k}',this.checked)">
       <span class="grow jrow"><span class="jt">Dag selecteren</span></span></label>`}</div>
     ${r.X.length || r.R.length ? `<div class="minis">
@@ -3259,7 +3280,8 @@ function editCard(r) {
            <div class="tgrid" style="margin-top:6px">
              <label>Locatie<input value="${esc(d.trip[e.id].loc)}" oninput="S.draft.trip['${e.id}'].loc=this.value"></label>
              <label>Km heen en terug<input id="km-${e.id}" inputmode="decimal" value="${d.trip[e.id].km}" oninput="S.draft.trip['${e.id}'].km=this.value"></label></div>
-           <label class="l" style="margin-top:6px">${carIco('', 14)}Carpool vanaf <span class="sm">(leeg = zelf gereden)</span><input list="cpList" value="${esc(d.trip[e.id].cp)}" placeholder="Bv. carpoolparking Lummen" oninput="S.draft.trip['${e.id}'].cp=this.value"></label>
+           <label class="chk" style="margin-top:6px"><input type="checkbox"${isPU(d.trip[e.id].cp) ? ' checked' : ''} onchange="puEdit('${e.id}', this.checked)"> ${puIco('', 14)}Pickup <span class="sm">(opgehaald, niet zelf gereden: 0 km)</span></label>
+           <label class="l" style="margin-top:6px"${isPU(d.trip[e.id].cp) ? ' hidden' : ''}>${carIco('', 14)}Carpool vanaf <span class="sm">(leeg = zelf gereden)</span><input list="cpList" value="${esc(isPU(d.trip[e.id].cp) ? '' : d.trip[e.id].cp)}" placeholder="Bv. carpoolparking Lummen" oninput="S.draft.trip['${e.id}'].cp=this.value"></label>
            <datalist id="cpList">${(D.spots || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
            <div class="hd"><span class="sm">Duur: <b id="dur-${e.id}">${durTxt(t)}</b> <button class="ico" onclick="kmCalc('${e.id}')">Km berekenen</button></span>
            <button class="ico" onclick="dTog('delE','${e.id}')">Job verwijderen</button></div></div>`; }).join('') || '<p class="sm">Geen jobs.</p>'}
