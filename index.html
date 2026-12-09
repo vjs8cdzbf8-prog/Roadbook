@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl"><!-- versie 2026-12-07b -->
+<html lang="nl"><!-- versie 2026-12-09 carpool -->
 <head>
 <base target="_top">
 <meta charset="utf-8">
@@ -15,6 +15,19 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
+/* carpool: schakelaar onder de locatie, afspreekpunt en km */
+.cpb{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:11px 12px;text-align:left}
+.cpb .cpi{color:var(--sig);display:inline-flex}.cpb .sw{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;margin-left:auto;flex:none;transition:background .2s}
+.cpb .sw:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.cpb.on{border-color:var(--sig);background:var(--accentbg);color:var(--accent)}.cpb.on .sw{background:var(--sig)}.cpb.on .sw:after{left:19px}
+.cpbox{margin-top:8px;padding:12px;border:1px solid var(--sig);border-color:color-mix(in srgb,var(--sig) 40%,transparent);border-radius:10px;background:color-mix(in srgb,var(--accentbg) 45%,var(--card))}
+.cpchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.cpchips button{width:auto;margin:0;font-size:13px;padding:5px 11px;border-radius:999px}
+.cpchips button.sel{border-color:var(--sig);color:var(--accent);background:var(--accentbg)}
+.cpkm{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accentbg);border-radius:8px;padding:9px 11px;color:var(--accent);font-size:14px}
+.cpkm b{font-size:17px;white-space:nowrap}
+.cpic{display:inline-flex;vertical-align:-2px;color:var(--sig);margin-right:3px}
+@media (max-width:899px){#days .day:not(.editing)>.travel.cp::before{background:var(--sig)}#days .day:not(.editing)>.travel .cpd{display:none}}
 :root{--bg:#eceef0;--card:#fff;--line:#dcdfe3;--text:#1c1f23;--muted:#5d636b;--accent:#b8460b;--accentbg:#fdeee3;--sig:#e8590c;--graf:#2a2e33;--ok:#2f6b10;--okbg:#eaf3de;--warn:#7a4c00;--warnbg:#faeeda;--danger:#b3261e;--dangerbg:#fbe9e7;--red:#e5161d;--redbg:#fde4e4;--paid:#1d5fbf;--paidbg:#e3eefc}
 @media (prefers-color-scheme:dark){:root{--bg:#141618;--card:#1f2226;--line:#33373d;--text:#eef0f2;--muted:#9aa1a9;--accent:#ff8a45;--accentbg:#3a2314;--sig:#f0641a;--graf:#3a3f46;--ok:#a7d36a;--okbg:#22380d;--warn:#f2b552;--warnbg:#402c06;--danger:#f09595;--dangerbg:#4a1d1a;--red:#ff4d4d;--redbg:#4d1515;--paid:#7fb2ff;--paidbg:#16294a}}
 *{box-sizing:border-box}
@@ -1220,6 +1233,7 @@ main{overflow-x:clip}
   </div>
   <label class="l" for="loc">Locatie</label>
   <div class="row2"><input id="loc" oninput="locTyped()" onblur="flushLoc()" placeholder="Bv. Antwerpen"><button id="locBtn" class="ico" onclick="useLocation()"><svg class="oi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>Mijn locatie</span></button></div>
+  <div id="cpWrap"></div>
   <h3 class="tsh">Onkosten en verhuur</h3>
   <button id="expBtn" onclick="S.expOpen=!S.expOpen;render()" style="margin-top:10px">Onkosten</button>
   <div id="expPanel" class="box" hidden>
@@ -2519,7 +2533,8 @@ function resetTimerForm() {
   clearTimeout(locTyped.h); locPend = null; $('loc').value = '';
   clearTimeout(noteTyped.h); notePend = null; if (document.activeElement !== $('noteTxt')) $('noteTxt').value = '';
   const d = draft();
-  if (d.p || d.loc || d.tar || d.note) { D.draft = {}; if (!STALE) call('saveDraft', { p: '', loc: '', tar: '', note: '' }).catch(() => {}); }
+  S.cpOn = false;
+  if (d.p || d.loc || d.tar || d.note || d.cp) { D.draft = {}; if (!STALE) call('saveDraft', { p: '', loc: '', tar: '', note: '', cp: '' }).catch(() => {}); }
 }
 /* Startuur van de lopende timer aanpassen (bewaard kort na het kiezen, of bij het verlaten van het veld) */
 let startPend = null;
@@ -2612,7 +2627,7 @@ function renderLoc() {
   else if (!locPend && document.activeElement !== $('loc')) $('loc').value = val;
 }
 function locTyped() {
-  const r = running();
+  const r = running(); clearTimeout(locTyped.c); locTyped.c = setTimeout(renderCarpool, 900);
   locPend = { id: STALE || renderLoc.k == null ? (r ? r.id : '') : renderLoc.k, t: $('loc').value };
   clearTimeout(locTyped.h); locTyped.h = setTimeout(flushLoc, 900);
 }
@@ -2635,7 +2650,7 @@ async function flushLoc() {
 }
 /* kilometers op de achtergrond opzoeken en enkel die invullen */
 function getKm(id) {
-  call('fillKm', id).then(d => { const x = d && d.entries.find(x => x.id == id); if (x) { D.entries = patch(D.entries, [id], { km: x.km }); renderBg(); } }).catch(() => {});
+  call('fillKm', id).then(d => { const x = d && d.entries.find(x => x.id == id); if (x) { D.entries = patch(D.entries, [id], { km: x.km }); renderBg(); renderCarpool(); } }).catch(() => {});
 }
 /* Klant en project op het scherm volgen de lopende timer (bij het openen, of als die elders gestart of verhuisd is) */
 function followRunning() {
@@ -2647,8 +2662,66 @@ function followRunning() {
   if (p) { S.cli = p.clientId; S.proj[p.clientId] = p.id; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { flushNote(); flushLoc(); } });
+// ---------- carpool ----------
+// Afspreekpunt van de lopende job (of klaargezet voor de volgende). De km gaan dan naar het afspreekpunt en terug;
+// de locatie blijft de werkplek, zodat de dagvergoeding (binnen- of buitenland) daarop gebaseerd blijft.
+const CAR_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h-1a1 1 0 0 1-1-1v-4l2-5h11l3 5h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M4 12h16"/></svg>';
+const carIco = (t, sz) => `<span class="cpic" title="${esc(t || 'Carpool')}" aria-label="${esc(t || 'Carpool')}">${CAR_ICO.replace(/18/g, sz || 15)}</span>`;
+const cpCur = () => { const r = running(); return String((r ? r.carpool : draft().cp) || '').trim(); };
+S.kmc = S.kmc || {};
+// afstand thuis → plaats en terug (één keer per plaats opgevraagd)
+function kmOfPlace(dest) {
+  dest = String(dest || '').trim(); if (!dest || !D.home) return null;
+  if (dest in S.kmc) return S.kmc[dest];
+  S.kmc[dest] = undefined;
+  call('kmFor', dest).then(k => { S.kmc[dest] = k === '' ? '' : Number(k); renderCarpool(); }).catch(() => { delete S.kmc[dest]; });
+  return undefined;
+}
+function renderCarpool() {
+  const w = $('cpWrap'); if (!w || STALE) return;
+  const cp = cpCur(), on = !!cp || !!S.cpOn, r = running(), spots = D.spots || [];
+  const typed = $('cpIn') && document.activeElement === $('cpIn') ? $('cpIn').value : null;
+  let box = '';
+  if (on) {
+    const kmC = r && r.carpool ? (r.km === '' ? undefined : r.km) : kmOfPlace(cp), kmL = kmOfPlace($('loc').value);
+    const show = k => k === undefined ? 'berekenen…' : k === '' || k == null ? '–' : fmtKm(k) + ' km';
+    box = `<div class="cpbox"><label class="l" for="cpIn" style="margin-top:0">Afspreekpunt</label>
+      <input id="cpIn" placeholder="Bv. carpoolparking Lummen" value="${esc(typed != null ? typed : cp)}" onchange="cpSet(this.value)" onkeydown="if(event.key=='Enter')this.blur()">
+      <div class="cpchips">${spots.map(x => `<button class="${x == cp ? 'sel' : ''}" onclick="cpSet(${esc(JSON.stringify(x))})">${esc(x)}</button>`).join('')}
+        ${cp && !spots.includes(cp) ? '<button onclick="cpSpot(true)">+ Bewaren</button>' : ''}${cp && spots.includes(cp) ? '<button onclick="cpSpot(false)" title="Uit de lijst halen">Vergeten</button>' : ''}</div>
+      ${cp ? (D.home ? `<div class="cpkm"><span>Thuis → ${esc(cp)} en terug</span><b>${show(kmC)}</b></div>
+        ${$('loc').value.trim() ? `<div class="sm" style="margin-top:6px">Zonder carpool: ${show(kmL)}</div>` : ''}`
+        : '<p class="sm" style="margin:4px 0 0">Vul je thuisadres in om de kilometers te berekenen.</p>') : '<p class="sm" style="margin:4px 0 0">Kies of typ waar je instapt. De kilometers tellen dan enkel tot daar en terug.</p>'}</div>`;
+  }
+  w.innerHTML = `<button class="cpb${on ? ' on' : ''}" onclick="cpToggle()" aria-pressed="${on}"><span class="cpi">${CAR_ICO}</span><span>Carpool</span><span class="sw"></span></button>${box}`;
+  if (typed != null) { const i = $('cpIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+function cpToggle() {
+  if (cpCur()) { S.cpOn = false; cpSet(''); return; }
+  S.cpOn = !S.cpOn; renderCarpool();
+  if (S.cpOn) { const sp = D.spots || []; if (sp.length == 1) cpSet(sp[0]); else setTimeout(() => $('cpIn') && $('cpIn').focus()); }
+}
+async function cpSet(v) {
+  v = String(v || '').trim(); const r = running();
+  if (v == cpCur()) return renderCarpool();
+  if (v) S.cpOn = true;
+  if (!r) { const was = draft().cp || ''; renderCarpool(); try { await putDraft({ cp: v }); } catch (e) { D.draft = Object.assign({}, draft(), { cp: was }); } renderCarpool(); return; }
+  if (String(r.id).includes('tmp_')) return toast('Even geduld, de timer wordt nog gestart');
+  await flushLoc();
+  const e = D.entries.find(x => x.id == r.id), was = [e.carpool, e.km];
+  e.carpool = v; e.km = ''; renderCarpool();
+  try { await call('setLocation', e.id, e.location || '', v); }
+  catch (x) { e.carpool = was[0]; e.km = was[1]; renderCarpool(); return; }
+  getKm(e.id); renderTimer();
+}
+async function cpSpot(add) {
+  const cp = cpCur(), was = D.spots || [];
+  D.spots = add ? was.concat(cp) : was.filter(x => x != cp); renderCarpool();
+  try { setD(await call('saveSpots', D.spots)); } catch (e) { D.spots = was; }
+  renderCarpool();
+}
 function renderExpenses() {
-  renderLoc();
+  renderLoc(); renderCarpool();
   const p = curProj();
   const all = timerItems(D.expenses);
   const sum = all.reduce((s, x) => s + Number(x.amount), 0);
@@ -2726,7 +2799,7 @@ async function start() {
   err('tErr'); flushNote(); if (STALE) { locPend = null; clearTimeout(locTyped.h); } else flushLoc();
   const had = new Set(D.entries.map(x => x.id));
   // meteen tonen dat de timer loopt; de server bevestigt daarna (lukt het niet, dan gaat het terug)
-  const tmp = { id: 'tmp_' + Date.now(), projectId: p, start: new Date().toISOString(), end: '', location: $('loc').value.trim(), invoiced: false, km: '' };
+  const tmp = { id: 'tmp_' + Date.now(), projectId: p, start: new Date().toISOString(), end: '', location: $('loc').value.trim(), invoiced: false, km: '', carpool: cpCur() };
   const before = { draft: D.draft, expenses: D.expenses, rentals: D.rentals, notes: D.notes };
   D.entries.push(tmp);
   const mine = L => (L || []).map(x => x.entryId == 'next' && !isInv(x.invoiced) ? Object.assign({}, x, { entryId: tmp.id, projectId: p }) : x);
@@ -2735,7 +2808,7 @@ async function start() {
   D.draft = {};
   haptic.tick(); render(); bump($('timer'), 'go');
   let d;
-  try { d = await call('startTimer', p, tmp.location); }
+  try { d = await call('startTimer', p, tmp.location, tmp.carpool); }
   catch (e) { D.entries = D.entries.filter(x => x !== tmp); Object.assign(D, before); if (notePend && keyId(notePend.k) == tmp.id) notePend = null; if (locPend && locPend.id == tmp.id) locPend = null; render(); return; }
   const r = d.entries.find(x => !had.has(x.id) && x.projectId == p && !x.end);
   if (r) {
@@ -2746,7 +2819,7 @@ async function start() {
     if (mineOn && locPend && locPend.id === '') locPend = null;
   }
   setD(d); render(); flushNote(); await flushLoc();
-  if (r && r.location && r.km === '') getKm(r.id);
+  if (r && (r.location || r.carpool) && r.km === '') getKm(r.id);
 }
 async function stop() {
   if (!running()) { bump($('stopb'), 'shake'); return err('tErr', 'Start eerst de timer.'); }
@@ -2861,8 +2934,8 @@ async function saveHomeAddr() {
 async function kmCalc(id) {
   const tr = S.draft.trip[id];
   if (!D.home) return err('editErr', 'Vul eerst je thuisadres in onder Klanten.');
-  if (!tr.loc.trim()) return err('editErr', 'Vul eerst een locatie in.');
-  const km = await call('kmFor', tr.loc.trim());
+  if (!tr.loc.trim() && !tr.cp.trim()) return err('editErr', 'Vul eerst een locatie in.');
+  const km = await call('kmFor', (tr.cp || tr.loc).trim());  // met carpool: tot het afspreekpunt
   if (km === '') return err('editErr', 'Afstand niet gevonden. Vul de kilometers zelf in.');
   tr.km = km; $('km-' + id).value = km; err('editErr');
 }
@@ -3058,6 +3131,7 @@ function statusSel(r, prefix = '', cls = '') {
       </select>`;
 }
 
+const cpOf = r => { const c = uniq(r.E.map(e => String(e.carpool || '').trim()).filter(Boolean)); return c.length ? 'Carpool vanaf ' + c.join(', ') : ''; };
 function cardHead(r) {
   const pr = project(r.p);
   const dt = cap(new Date(r.day + 'T12:00:00').toLocaleDateString('nl-BE', { day: '2-digit', month: '2-digit', year: 'numeric' }));
@@ -3066,8 +3140,8 @@ function cardHead(r) {
       <label class="stl"><span class="dk">Status:</span>${statusSel(r)}</label></div>
     <div class="client"><span class="dk lbl">Klant:</span> <span>${esc(client(pr.clientId).name)}</span></div>
     <div class="proj"><span class="dk lbl">Project:</span> <span>${esc(pr.name)}</span></div>
-    <div class="hours"><span><span class="mo">Totaal gewerkt</span><span class="dk">Totaal:</span>${r.km ? `<br class="mo"><small class="mo">${fmtKm(r.km)} km heen en terug</small>` : ''}</span><b>${hm(r.m)}</b></div>
-    ${r.km ? `<div class="travel dk">Travel: <b>${fmtKm(r.km)} km</b></div>` : ''}
+    <div class="hours"><span><span class="mo">Totaal gewerkt</span><span class="dk">Totaal:</span>${r.km ? `<br class="mo"><small class="mo">${cpOf(r) ? carIco(cpOf(r), 13) : ''}${fmtKm(r.km)} km heen en terug</small>` : ''}</span><b>${hm(r.m)}</b></div>
+    ${r.km ? `<div class="travel dk${cpOf(r) ? ' cp" title="' + esc(cpOf(r)) : ''}">Travel: <b>${cpOf(r) ? `<span class="cpd">${carIco(cpOf(r))}</span>` : ''}${fmtKm(r.km)} km</b></div>` : ''}
     ${tariffRow(r)}`;
 }
 /* tarief op de dagkaart: tik op het label om een ander tarief te kiezen */
@@ -3132,7 +3206,8 @@ function cardInfo(k) {
       <span class="tag" style="font-size:12px;padding:3px 8px;${r.inv ? '' : 'background:var(--warnbg);color:var(--warn)'}">${r.inv ? 'Gefactureerd' : 'Open'}</span></div>
     ${locs.length ? `<p style="margin:4px 0"><span class="sm">Locatie</span><br>${locs.map(esc).join('<br>')}</p>` : ''}
     <h4>Jobs</h4>
-    ${r.E.map(e => row(`${hhmm(e.start)} – ${hhmm(e.end)}`, hm(mins(e)), [locs.length > 1 ? esc(e.location || '') : '', kmOf(e) ? fmtKm(kmOf(e)) + ' km heen en terug' : ''].filter(Boolean).join(' · '))).join('') || '<p class="sm">Geen jobs.</p>'}
+    ${r.E.map(e => row(`${hhmm(e.start)} – ${hhmm(e.end)}`, hm(mins(e)), [locs.length > 1 ? esc(e.location || '') : '', kmOf(e) ? fmtKm(kmOf(e)) + ' km heen en terug' : ''].filter(Boolean).join(' · ')
+      + (e.carpool ? `<br>${carIco('', 13)}Carpool vanaf ${esc(e.carpool)}${e.location && D.home ? ` · zonder carpool <span data-kmz="${esc(e.location)}">${kmz(e.location)}</span>` : ''}` : ''))).join('') || '<p class="sm">Geen jobs.</p>'}
     ${r.E.length > 1 ? row('Totaal', hm(r.m)) : ''}
     ${r.X.length ? `<h4>Onkosten</h4>${r.X.map(x => row(esc(x.description || 'Onkost') + (x.receiptId ? ' 📎' : ''), eur(x.amount), x.receiptId ? 'met bonnetje' : 'geen bonnetje')).join('')}` : ''}
     ${r.R.length ? `<h4>Verhuur</h4>${r.R.map(x => row(esc(x.name || 'Materiaal'), eur(rentSum(x)), `${String(x.qty).replace('.', ',')} × ${eur(x.price)}`)).join('')}` : ''}
@@ -3141,13 +3216,20 @@ function cardInfo(k) {
     ${note ? `<h4>Notities</h4><p style="white-space:pre-wrap;margin:4px 0">${esc(note)}</p>` : ''}
     <div class="row2" style="margin-top:10px"><button onclick="closeModal();startEdit('${k}')">Bewerken</button><button onclick="closeModal()">Sluiten</button></div></div>`);
 }
+// km zonder carpool (thuis → werkplek en terug) in het infovenster, opgevraagd als het nog niet gekend is
+function kmz(loc) {
+  const k = kmOfPlace(loc);
+  if (k === undefined) setTimeout(function w() { const v = S.kmc[loc]; if (v === undefined) return setTimeout(w, 400);
+    document.querySelectorAll('[data-kmz]').forEach(el => { if (el.dataset.kmz == loc) el.textContent = v === '' ? '–' : fmtKm(v) + ' km'; }); }, 400);
+  return k === undefined ? '…' : k === '' || k == null ? '–' : fmtKm(k) + ' km';
+}
 async function cardTariff(k, v) { await act('setCardTariff', k, v); }
 
 function dayCard(r) {
   const note = noteOf(r.k);
   return `<div class="day ${r.inv ? 'is-inv' : 'is-open'}" style="--cc:${colorOf(client(project(r.p).clientId))}" onclick="cardTap(event,'${r.k}')">${cardHead(r)}
     <div class="jobs">${r.E.map(e => `<label class="blk"><input type="checkbox"${S.sel.has(e.id) ? ' checked' : ''} onchange="tog('sel','${e.id}',this.checked)">
-      <span class="grow jrow"><span class="jt">${hhmm(e.start)} – ${hhmm(e.end)}</span><span class="jd sm">${hm(mins(e))}</span><span class="jl sm">${esc(e.location || '')}</span><span class="jk sm">${kmOf(e) ? fmtKm(kmOf(e)) + ' km' : ''}</span></span>
+      <span class="grow jrow"><span class="jt">${hhmm(e.start)} – ${hhmm(e.end)}</span><span class="jd sm">${hm(mins(e))}</span><span class="jl sm">${esc(e.location || '')}</span><span class="jk sm">${kmOf(e) ? (e.carpool ? carIco('Carpool vanaf ' + e.carpool, 13) : '') + fmtKm(kmOf(e)) + ' km' : ''}</span></span>
       ${isInv(e.invoiced) ? '<span class="tag">gefactureerd</span>' : ''}</label>`).join('')}${r.E.length ? '' : `<label class="blk"><input type="checkbox"${S.selXDay.has(r.k) ? ' checked' : ''} onchange="tog('selXDay','${r.k}',this.checked)">
       <span class="grow jrow"><span class="jt">Dag selecteren</span></span></label>`}</div>
     ${r.X.length || r.R.length ? `<div class="minis">
@@ -3177,6 +3259,8 @@ function editCard(r) {
            <div class="tgrid" style="margin-top:6px">
              <label>Locatie<input value="${esc(d.trip[e.id].loc)}" oninput="S.draft.trip['${e.id}'].loc=this.value"></label>
              <label>Km heen en terug<input id="km-${e.id}" inputmode="decimal" value="${d.trip[e.id].km}" oninput="S.draft.trip['${e.id}'].km=this.value"></label></div>
+           <label class="l" style="margin-top:6px">${carIco('', 14)}Carpool vanaf <span class="sm">(leeg = zelf gereden)</span><input list="cpList" value="${esc(d.trip[e.id].cp)}" placeholder="Bv. carpoolparking Lummen" oninput="S.draft.trip['${e.id}'].cp=this.value"></label>
+           <datalist id="cpList">${(D.spots || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
            <div class="hd"><span class="sm">Duur: <b id="dur-${e.id}">${durTxt(t)}</b> <button class="ico" onclick="kmCalc('${e.id}')">Km berekenen</button></span>
            <button class="ico" onclick="dTog('delE','${e.id}')">Job verwijderen</button></div></div>`; }).join('') || '<p class="sm">Geen jobs.</p>'}
     ${subRow('x')}
@@ -3228,7 +3312,7 @@ function startEdit(k) {
   if (!r || isTmp([r.E, r.X, r.R])) return toast('Deze dagkaart wordt nog opgeslagen, probeer zo meteen opnieuw');
   S.edit = k; S.calEd = curView == 10;  // vanuit de Kalender: bewerken in een venster
   S.draft = { day: r.day, cli: project(r.p).clientId, proj: r.p, times: Object.fromEntries(r.E.map(e => [e.id, [hhmm(e.start), hhmm(e.end)]])),
-              trip: Object.fromEntries(r.E.map(e => [e.id, { loc: e.location || '', km: e.km == null ? '' : e.km }])),
+              trip: Object.fromEntries(r.E.map(e => [e.id, { loc: e.location || '', km: e.km == null ? '' : e.km, cp: e.carpool || '' }])),
               X: r.X.map(x => ({ id: x.id, desc: x.description || '', amt: String(x.amount).replace('.', ','), receiptId: x.receiptId, file: null })),
               rent: r.R.map(x => ({ id: x.id, name: x.name, qty: String(x.qty).replace('.', ','), price: fmtP(x.price) })),
               delE: [], note: noteOf(k) };
@@ -3357,10 +3441,10 @@ async function saveEdit() {
     if (!t[0] || !t[1]) return err('editErr', 'Vul het begin- en einduur in.');
     if (t[0] == t[1]) return err('editErr', 'Begin- en einduur zijn gelijk.');
     const tr = d.trip[e.id];
-    if (newDay || t[0] != hhmm(e.start) || t[1] != hhmm(e.end) || tr.loc != (e.location || '') || String(tr.km) != String(e.km == null ? '' : e.km)) {
+    if (newDay || t[0] != hhmm(e.start) || t[1] != hhmm(e.end) || tr.loc != (e.location || '') || tr.cp.trim() != (e.carpool || '') || String(tr.km) != String(e.km == null ? '' : e.km)) {
       const s = new Date(d.day + 'T' + t[0] + ':00'), en = new Date(d.day + 'T' + t[1] + ':00');
       if (en <= s) en.setDate(en.getDate() + 1);  // over middernacht: einde op de volgende dag
-      times.push({ id: e.id, start: s.toISOString(), end: en.toISOString(), location: tr.loc.trim(), km: String(tr.km).replace(',', '.') });
+      times.push({ id: e.id, start: s.toISOString(), end: en.toISOString(), location: tr.loc.trim(), carpool: tr.cp.trim(), km: String(tr.km).replace(',', '.') });
     }
   }
   const liveX = d.X.filter(x => !x.del), delX = d.X.filter(x => x.del).map(x => x.id);
