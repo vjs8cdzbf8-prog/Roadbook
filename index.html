@@ -2503,12 +2503,44 @@ function dice(a, b) {
   let n = 0; const B2 = B.slice(); A.forEach(x => { const i = B2.indexOf(x); if (i >= 0) { n++; B2.splice(i, 1); } });
   return 2 * n / (A.length + B.length);
 }
+// titel als "Klant - Project @ Locatie (18h15)": tijd tussen haakjes en "@ locatie" achteraan eraf,
+// daarna splitsen op het eerste streepje (of : |) tussen spaties. core = "Klant - Project", zonder locatie en tijd.
+function calParse(title) {
+  let t = String(title || '').trim(), loc = '';
+  for (let k = 0; k < 3; k++) t = t.replace(/\s*\([^()]*\)\s*$/, '').trim();
+  const a = t.match(/^(.*?)\s+@\s*(.+)$/); if (a && a[1].trim()) { t = a[1].trim(); loc = a[2].replace(/\s*\([^()]*\)\s*$/, '').trim(); }
+  const s = t.match(/^(.+?)\s+[-–—:|]\s+(.+)$/);
+  return { core: t, loc, cli: s ? s[1].trim() : '', proj: s ? s[2].trim() : '' };
+}
+const calKey = ev => calNorm(calParse(ev.title).core);
 function calMatch(ev) {
   const m = { ev, cid: null, pid: null, kind: 'none' };
   if (!ev || !ev.title) return m;
-  const learned = (D.calMap || {})[calNorm(ev.title)], lp = learned && D.projects.find(p => p.id == learned);
+  const P = calParse(ev.title), map = D.calMap || {};
+  m.loc = ev.loc || P.loc;
+  const learned = map[calNorm(P.core)] || map[calNorm(ev.title)], lp = learned && D.projects.find(p => p.id == learned);
   if (lp) return Object.assign(m, { cid: lp.clientId, pid: lp.id, kind: 'learned' });
-  const T = calToks(ev.title), all = calToks([ev.title, ev.loc, ev.notes].join(' '));
+  // "Klant - Project": staat er links van het streepje precies een klantnaam, dan is rechts het project
+  if (P.cli && P.proj) {
+    const cn = calNorm(P.cli), c = D.clients.find(c => calNorm(c.name) == cn)
+      || D.clients.find(c => { const a = calNorm(c.name).replace(/ /g, ''), b = cn.replace(/ /g, ''); return a.length >= 4 && b.length >= 4 && lev(a, b) <= 1; });
+    if (c) {
+      m.cid = c.id;
+      const ps = D.projects.filter(p => p.clientId == c.id), pn = calNorm(P.proj), pk = calToks(P.proj);
+      const ex = ps.find(p => calNorm(p.name) == pn) || ps.find(p => { const pt = calToks(p.name); return pt.length && pk.length && pt.length == pk.length && pt.every(w => pk.includes(w)); });
+      if (ex) return Object.assign(m, { pid: ex.id, kind: 'exact' });
+      let sim = null;
+      for (const p of ps) {
+        const pt = calToks(p.name); if (!pt.length || !pk.length) continue;
+        const sc = Math.max(dice(pk.join(' '), pt.join(' ')), pt.filter(w => tokIn(w, pk, true)).length / Math.max(pt.length, pk.length));
+        if (!sim || sc > sim.sc) sim = { p, sc };
+      }
+      if (sim && sim.sc >= 0.6) return Object.assign(m, { pid: sim.p.id, kind: 'similar' });
+      const name = P.proj.replace(/\b(dag|day|deel|part)\s*\d+\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+      return Object.assign(m, name.length >= 2 ? { kind: 'new', name: name[0].toUpperCase() + name.slice(1) } : { kind: 'client' });
+    }
+  }
+  const T = calToks(P.core), all = calToks([P.core, ev.loc, ev.notes].join(' '));
   // klant: woorden uit de klantnaam die in de afspraak staan; woorden die in meerdere klantnamen voorkomen tellen minder
   const freq = {}; D.clients.forEach(c => new Set(calToks(c.name)).forEach(w => freq[w] = (freq[w] || 0) + 1));
   let best = null;
@@ -2537,7 +2569,7 @@ function calMatch(ev) {
   if (sim && sim.sc >= 0.5) return Object.assign(m, { pid: sim.p.id, kind: 'similar' });
   // nieuw project: titel zonder de klantnaam en zonder "dag 2" e.d.
   const cw = new Set(calToks(best.c.name));
-  let name = ev.title.split(/(\s+|[-–—:|,/()])/).filter(w => !cw.has(calNorm(w))).join('')
+  let name = P.core.split(/(\s+|[-–—:|,/()])/).filter(w => !cw.has(calNorm(w))).join('')
     .replace(/\b(dag|day|deel|part)\s*\d+\b/gi, '').replace(/^[\s\-–—:|,/()]+|[\s\-–—:|,/()]+$/g, '').replace(/\s{2,}/g, ' ').trim();
   if (name.length < 2) name = '';
   return Object.assign(m, { kind: name ? 'new' : 'client', name: name ? name[0].toUpperCase() + name.slice(1) : '' });
@@ -2572,7 +2604,8 @@ function calApply(m, auto) {
     clientPicked(m.cid);
     if (m.pid && (m.kind == 'exact' || m.kind == 'learned' || !auto)) { S.proj[m.cid] = m.pid; S.newP = false; projTariff(m.pid); }
   }
-  if (ev && ev.loc && (!auto || !$('loc').value.trim())) { $('loc').value = ev.loc; putDraft({ loc: ev.loc }).catch(() => {}); }
+  const loc = m.loc || (ev && ev.loc);
+  if (loc && (!auto || !$('loc').value.trim())) { $('loc').value = loc; putDraft({ loc }).catch(() => {}); }
   render(); pickedProj();
 }
 function calSel(i) { S.calI = i; S.calDone = null; S.cli = null; S.proj = {}; calAuto(); render(); }
@@ -2588,7 +2621,7 @@ function calLearnOnStart(p) {
   const ev = calOf(); if (!ev || !ev.title || !S.cal) return;
   const m = calMatch(ev); if (m.kind == 'learned' && m.pid == p) return;
   if (m.cid && project(p).clientId != m.cid && m.kind != 'none') return;  // duidelijk iets anders gestart dan de afspraak: niets leren
-  call('calLearn', calNorm(ev.title), p).then(setD).catch(() => {});
+  call('calLearn', calKey(ev), p).then(setD).catch(() => {});
 }
 function renderCalSug() {
   renderCalNotes();
@@ -2606,7 +2639,7 @@ function renderCalSug() {
   else if (m.kind == 'client') st = cur ? '' : `<div class="caq">Klant herkend: <b>${esc(client(m.cid).name)}</b>. Kies het project.</div>`;
   else st = `<div class="cam" style="margin-top:6px">Geen klant herkend in deze afspraak.</div>`;
   w.innerHTML = `<div class="calsug"><div class="cah"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Uit je agenda · ${t}</div>
-    <div class="cat">${esc(ev.title || '(geen titel)')}</div>${ev.loc ? `<div class="cam">${esc(ev.loc)}</div>` : ''}${st}
+    <div class="cat">${esc(ev.title || '(geen titel)')}</div>${m.loc ? `<div class="cam">${esc(m.loc)}</div>` : ''}${st}
     ${S.cal.length > 1 ? `<div class="caev">${S.cal.map((e, i) => `<button class="${i == S.calI ? 'sel' : ''}" onclick="calSel(${i})">${e.allDay ? 'Hele dag' : hhmm(e.start)} ${esc(String(e.title || '').slice(0, 24))}</button>`).join('')}</div>` : ''}</div>`;
 }
 // notities van de afspraak (bv. jobdetails): altijd volledig, in een eigen kaart onderaan het Timer-scherm
