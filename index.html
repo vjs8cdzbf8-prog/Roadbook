@@ -15,6 +15,23 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
+/* agenda-suggestie bovenaan het Timer-scherm */
+.calsug{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--card)}
+.calsug .cah{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.calsug .cat{font-weight:600;margin:3px 0 2px;overflow-wrap:anywhere}
+.calsug .cam{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.calsug .caok{font-size:14px;color:#1d7a4f;margin-top:6px}
+.calsug .caq{font-size:14px;margin-top:8px}
+.calsug .cab{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.calsug .cab button{width:auto;margin:0;padding:7px 14px}
+.calsug .cab input{flex:1;min-width:150px;margin:0}
+.calsug .caev{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.calsug .caev button{width:auto;margin:0;flex:none;font-size:12px;padding:4px 10px;border-radius:999px}
+#calNotes{grid-column:1/-1}
+#calNotes .cnhd{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:16px}#calNotes .cnhd svg{color:var(--sig);flex:none}
+#calNotes .cnh{margin-top:0!important}
+#calNotes .cnh{font-size:13px;color:var(--muted);margin:-4px 0 8px;overflow-wrap:anywhere}
+#calNotes .cnt{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.calsug .caev button.sel{border-color:var(--sig);color:var(--accent);background:var(--accentbg)}
 /* carpool: schakelaar onder de locatie, afspreekpunt en km */
 .cpb{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:11px 12px;text-align:left}
 .cpb .cpi{color:var(--sig);display:inline-flex}.cpb .sw{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;margin-left:auto;flex:none;transition:background .2s}
@@ -26,7 +43,14 @@
 .cpchips button.sel{border-color:var(--sig);color:var(--accent);background:var(--accentbg)}
 .cpkm{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accentbg);border-radius:8px;padding:9px 11px;color:var(--accent);font-size:14px}
 .cpkm b{font-size:17px;white-space:nowrap}
-.cprow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cprow .cpb{margin-top:0}
+.cprow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cprow .cpb{margin-top:0;justify-content:center;font-weight:600}
+/* Pickup in blauw (Carpool blijft oranje) */
+:root{--pu:#2f6fd6}
+.cprow .cpb:not(.on) .cpi{color:var(--muted)}
+.cpb.pu.on{border-color:var(--pu);background:color-mix(in srgb,var(--pu) 14%,var(--card));color:var(--pu)}
+.cpbox.pu{border-color:color-mix(in srgb,var(--pu) 40%,transparent);background:color-mix(in srgb,var(--pu) 7%,var(--card))}
+.cpbox.pu .cpkm{background:color-mix(in srgb,var(--pu) 14%,var(--card));color:var(--pu)}
+@media (prefers-color-scheme:dark){:root{--pu:#6ea2ff}}
 .cpic{display:inline-flex;vertical-align:-2px;color:var(--sig);margin-right:3px}
 @media (max-width:899px){#days .day:not(.editing)>.travel.cp::before{background:var(--sig)}#days .day:not(.editing)>.travel .cpd{display:none}}
 :root{--bg:#eceef0;--card:#fff;--line:#dcdfe3;--text:#1c1f23;--muted:#5d636b;--accent:#b8460b;--accentbg:#fdeee3;--sig:#e8590c;--graf:#2a2e33;--ok:#2f6b10;--okbg:#eaf3de;--warn:#7a4c00;--warnbg:#faeeda;--danger:#b3261e;--dangerbg:#fbe9e7;--red:#e5161d;--redbg:#fde4e4;--paid:#1d5fbf;--paidbg:#e3eefc}
@@ -1214,6 +1238,7 @@ main{overflow-x:clip}
  </div>
  <div class="card tform2">
   <h3 class="tsh tsh1">Job</h3>
+  <div id="calSug"></div>
   <label class="l" for="cli">Klant</label>
   <select id="cli"></select>
   <div id="newCForm" class="box" hidden>
@@ -1267,6 +1292,7 @@ main{overflow-x:clip}
    <textarea id="noteTxt" rows="3" maxlength="2000" placeholder="Typ hier je notitie…" oninput="noteTyped()" onblur="flushNote()"></textarea>
   </div>
  </div>
+ <div id="calNotes" class="card" hidden></div>
 </section>
 
 <!-- 2. OVERZICHT -->
@@ -1449,6 +1475,11 @@ main{overflow-x:clip}
   <input id="home" placeholder="Straat, nummer, gemeente">
   <button onclick="saveHomeAddr()">Opslaan</button>
   <div id="homeMsg" class="sm"></div>
+ </div>
+ <div class="card">
+  <h3>Agenda (iCloud)</h3>
+  <p class="sm">Met je agendalink zet de app op het Timer-scherm de klant, het project en de locatie van je afspraak van vandaag klaar.</p>
+  <div id="icsBox"></div>
  </div>
  <div class="card">
   <h3>Koppeling met Google</h3>
@@ -1679,6 +1710,7 @@ function render() {
   if (STALE) { renderTimer(); subTitle(); return; }
   renderTimer(); renderOverview(); renderCal(); renderClients(); renderStats(); renderInvView();
   if (document.activeElement !== $('home')) $('home').value = D.home || '';
+  renderIcs();
   $('demoTag').hidden = !D.demo;
   $('demoTxt').textContent = D.demo
     ? 'Staat aan. Je werkt met verzonnen klanten in een aparte demospreadsheet. Alles wat je nu doet, komt daarin terecht; je echte gegevens blijven onaangeroerd.'
@@ -2452,6 +2484,159 @@ async function resetDemoData() {
 // ---------- 1. timer ----------
 function curProj() { const v = $('proj').value; return v && v != '__new' ? v : null; }
 
+// ---------- agenda: klant, project en locatie van vandaag klaarzetten ----------
+// Afspraken komen van de server (iCloud-link). Een duidelijke match wordt meteen klaargezet; een gelijkaardig
+// of nieuw project wordt enkel voorgesteld. Wat je uiteindelijk start, onthoudt de app voor dezelfde titel.
+const CAL_STOP = new Set('de het een en van voor bij in op met te aan naar the and of for at to dag day deel part bv nv bvba vzw srl sa sprl'.split(' '));
+const calNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const calToks = t => calNorm(t).split(' ').filter(w => w && !CAL_STOP.has(w) && !/^\d{1,4}$/.test(w));
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] != b[j - 1])); p = c; }
+  return p[b.length];
+}
+const tokIn = (w, L, fuzzy) => L.includes(w) || (fuzzy && w.length >= 5 && L.some(x => x.length >= 4 && lev(w, x) <= 1));
+function dice(a, b) {
+  const g = s => { const o = []; for (let i = 0; i < s.length - 1; i++) o.push(s.slice(i, i + 2)); return o; };
+  const A = g(a.replace(/ /g, '')), B = g(b.replace(/ /g, '')); if (!A.length || !B.length) return 0;
+  let n = 0; const B2 = B.slice(); A.forEach(x => { const i = B2.indexOf(x); if (i >= 0) { n++; B2.splice(i, 1); } });
+  return 2 * n / (A.length + B.length);
+}
+function calMatch(ev) {
+  const m = { ev, cid: null, pid: null, kind: 'none' };
+  if (!ev || !ev.title) return m;
+  const learned = (D.calMap || {})[calNorm(ev.title)], lp = learned && D.projects.find(p => p.id == learned);
+  if (lp) return Object.assign(m, { cid: lp.clientId, pid: lp.id, kind: 'learned' });
+  const T = calToks(ev.title), all = calToks([ev.title, ev.loc, ev.notes].join(' '));
+  // klant: woorden uit de klantnaam die in de afspraak staan; woorden die in meerdere klantnamen voorkomen tellen minder
+  const freq = {}; D.clients.forEach(c => new Set(calToks(c.name)).forEach(w => freq[w] = (freq[w] || 0) + 1));
+  let best = null;
+  for (const c of D.clients) {
+    const ct = calToks(c.name); if (!ct.length) continue;
+    const hit = ct.filter(w => tokIn(w, all, true)), full = calNorm(all.join(' ')).includes(calNorm(ct.join(' ')));
+    const distinct = hit.some(w => freq[w] == 1 && w.length >= 4);
+    if (!full && !distinct) continue;
+    const sc = (full ? 2 : 0) + hit.reduce((a, w) => a + w.length / freq[w], 0);
+    if (!best || sc > best.sc) best = { c, sc, ct };
+  }
+  // project waarvan de volledige naam in de titel staat (ook bij een andere klant, als er geen klant herkend is)
+  const projHit = p => { const pt = calToks(p.name); return pt.length && pt.join('').length >= 4 && pt.every(w => T.includes(w)); };
+  if (!best) { const p = D.projects.filter(projHit).sort((a, b) => calToks(b.name).length - calToks(a.name).length)[0]; return p ? Object.assign(m, { cid: p.clientId, pid: p.id, kind: 'exact' }) : m; }
+  m.cid = best.c.id;
+  const ps = D.projects.filter(p => p.clientId == m.cid), ex = ps.filter(projHit).sort((a, b) => calToks(b.name).length - calToks(a.name).length)[0];
+  if (ex) return Object.assign(m, { pid: ex.id, kind: 'exact' });
+  const rest = T.filter(w => !tokIn(w, best.ct, true)), rj = rest.join(' ');
+  let sim = null;
+  for (const p of ps) {
+    const pt = calToks(p.name); if (!pt.length || !rest.length) continue;
+    const ov = pt.filter(w => tokIn(w, rest, true)).length / Math.max(pt.length, Math.min(rest.length, 3));
+    const sc = Math.max(dice(rj, pt.join(' ')), ov);
+    if (!sim || sc > sim.sc) sim = { p, sc };
+  }
+  if (sim && sim.sc >= 0.5) return Object.assign(m, { pid: sim.p.id, kind: 'similar' });
+  // nieuw project: titel zonder de klantnaam en zonder "dag 2" e.d.
+  const cw = new Set(calToks(best.c.name));
+  let name = ev.title.split(/(\s+|[-–—:|,/()])/).filter(w => !cw.has(calNorm(w))).join('')
+    .replace(/\b(dag|day|deel|part)\s*\d+\b/gi, '').replace(/^[\s\-–—:|,/()]+|[\s\-–—:|,/()]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+  if (name.length < 2) name = '';
+  return Object.assign(m, { kind: name ? 'new' : 'client', name: name ? name[0].toUpperCase() + name.slice(1) : '' });
+}
+const calOf = () => (S.cal || [])[S.calI] || null;
+function calDefault() {
+  const L = S.cal || [], now = Date.now(), timed = L.map((e, i) => [e, i]).filter(([e]) => !e.allDay);
+  const cur = timed.find(([e]) => new Date(e.start) <= now && new Date(e.end) > now) || timed.find(([e]) => new Date(e.start) > now);
+  return cur ? cur[1] : L.length ? L.findIndex(e => e.allDay) >= 0 ? L.findIndex(e => e.allDay) : L.length - 1 : -1;
+}
+async function calLoad(force) {
+  if (!D || !D.icsOn || STALE) { if (D && !D.icsOn) S.cal = null; return renderCalSug(); }
+  if (!force && S.calAt && Date.now() - S.calAt < 600000 && S.calDay == ymd(new Date())) { calAuto(); return renderCalSug(); }
+  if (calLoad.p) return;
+  calLoad.p = true;
+  try { S.cal = await call('calToday', !!force); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; }
+  catch (e) { S.calErr = e.message || String(e); }
+  calLoad.p = false; calAuto(); renderCalSug();
+}
+// duidelijke match: klant, project en locatie meteen klaarzetten, enkel als je zelf nog niets gekozen hebt
+function calAuto() {
+  const ev = calOf(); if (!ev || running() || STALE) return;
+  const key = S.calDay + '|' + ev.title + '|' + ev.start;
+  if (S.calDone == key) return;
+  if (S.cli || curProj()) { S.calDone = key; return; }
+  S.calDone = key;
+  calApply(calMatch(ev), true);
+}
+function calApply(m, auto) {
+  const ev = m.ev;
+  if (m.cid) {
+    clientPicked(m.cid);
+    if (m.pid && (m.kind == 'exact' || m.kind == 'learned' || !auto)) { S.proj[m.cid] = m.pid; S.newP = false; projTariff(m.pid); }
+  }
+  if (ev && ev.loc && (!auto || !$('loc').value.trim())) { $('loc').value = ev.loc; putDraft({ loc: ev.loc }).catch(() => {}); }
+  render(); pickedProj();
+}
+function calSel(i) { S.calI = i; S.calDone = null; S.cli = null; S.proj = {}; calAuto(); render(); }
+function calUse() { const m = calMatch(calOf()); calApply(Object.assign(m, { kind: 'exact' }), false); toast('Klaargezet: ' + pLabel(m.pid)); }
+async function calNewP() {
+  const m = calMatch(calOf()), n = ($('calPName') ? $('calPName').value : m.name).trim();
+  if (!n) return toast('Geef een projectnaam in');
+  const id = await act('addProject', m.cid, n);
+  if (!id) return;
+  calApply(Object.assign(m, { pid: id, kind: 'exact' }), false); toast('Project aangemaakt en klaargezet');
+}
+function calLearnOnStart(p) {
+  const ev = calOf(); if (!ev || !ev.title || !S.cal) return;
+  const m = calMatch(ev); if (m.kind == 'learned' && m.pid == p) return;
+  if (m.cid && project(p).clientId != m.cid && m.kind != 'none') return;  // duidelijk iets anders gestart dan de afspraak: niets leren
+  call('calLearn', calNorm(ev.title), p).then(setD).catch(() => {});
+}
+function renderCalSug() {
+  renderCalNotes();
+  const w = $('calSug'); if (!w) return;
+  const ev = calOf();
+  if (!D.icsOn || running() || STALE || !S.cal || !S.cal.length || !ev) { w.innerHTML = S.calErr && D.icsOn && !running() ? `<div class="calsug"><div class="cam">Agenda niet geladen: ${esc(S.calErr)}</div></div>` : ''; return; }
+  const m = calMatch(ev), t = ev.allDay ? 'Hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end), cur = curProj();
+  let st = '';
+  if ((m.kind == 'exact' || m.kind == 'learned') && cur == m.pid) st = `<div class="caok">✓ Klaargezet: ${esc(pLabel(m.pid))}</div>`;
+  else if (m.kind == 'exact' || m.kind == 'learned') st = `<div class="caq">Hoort bij ${esc(pLabel(m.pid))}</div><div class="cab"><button onclick="calUse()">Klaarzetten</button></div>`;
+  else if (m.kind == 'similar') st = cur == m.pid ? `<div class="caok">✓ Klaargezet: ${esc(pLabel(m.pid))}</div>`
+    : `<div class="caq">Bedoel je <b>${esc(project(m.pid).name)}</b>?</div><div class="cab"><button onclick="calUse()">Ja, klaarzetten</button></div>`;
+  else if (m.kind == 'new') st = cur && project(cur).clientId == m.cid ? '' : `<div class="caq">Nog geen project voor deze afspraak bij <b>${esc(client(m.cid).name)}</b>. Nieuw project aanmaken?</div>
+    <div class="cab"><input id="calPName" value="${esc(m.name)}" aria-label="Naam van het nieuwe project"><button onclick="calNewP()">Aanmaken</button></div>`;
+  else if (m.kind == 'client') st = cur ? '' : `<div class="caq">Klant herkend: <b>${esc(client(m.cid).name)}</b>. Kies het project.</div>`;
+  else st = `<div class="cam" style="margin-top:6px">Geen klant herkend in deze afspraak.</div>`;
+  w.innerHTML = `<div class="calsug"><div class="cah"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Uit je agenda · ${t}</div>
+    <div class="cat">${esc(ev.title || '(geen titel)')}</div>${ev.loc ? `<div class="cam">${esc(ev.loc)}</div>` : ''}${st}
+    ${S.cal.length > 1 ? `<div class="caev">${S.cal.map((e, i) => `<button class="${i == S.calI ? 'sel' : ''}" onclick="calSel(${i})">${e.allDay ? 'Hele dag' : hhmm(e.start)} ${esc(String(e.title || '').slice(0, 24))}</button>`).join('')}</div>` : ''}</div>`;
+}
+// notities van de afspraak (bv. jobdetails): altijd volledig, in een eigen kaart onderaan het Timer-scherm
+function renderCalNotes() {
+  const w = $('calNotes'); if (!w) return;
+  const ev = D.icsOn && !STALE ? calOf() : null, n = ev ? String(ev.notes || '').trim() : '';
+  w.hidden = !n; if (!n) { w.innerHTML = ''; return; }
+  const lnk = esc(n).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div><div class="cnt">${lnk}</div>`;
+}
+// ---------- agendalink in Settings ----------
+function renderIcs() {
+  const b = $('icsBox'); if (!b || document.activeElement === $('icsUrl')) return;
+  b.innerHTML = D.icsOn
+    ? `<p class="sm" style="color:#1d7a4f">✓ Gekoppeld${S.cal ? ' · vandaag ' + S.cal.length + (S.cal.length == 1 ? ' afspraak' : ' afspraken') : ''}</p>
+       <div class="row2"><button onclick="calLoad(true);toast('Agenda wordt opnieuw gelezen')">Nu vernieuwen</button><button onclick="saveIcs('')">Ontkoppelen</button></div>`
+    : `<input id="icsUrl" placeholder="webcal://p…-caldav.icloud.com/published/…" autocomplete="off">
+       <button onclick="saveIcs($('icsUrl').value)">Koppelen</button>
+       <details class="sm" style="margin-top:6px"><summary>Waar vind ik die link?</summary>
+       <p>Op je iPhone: open Agenda → tik onderaan op Agenda's → tik op (i) naast je werkagenda → zet Openbare agenda aan → Deel link → Kopieer, en plak hem hier.</p>
+       <p>Let op: iedereen die de link heeft, kan die agenda lezen. Gebruik daarom bij voorkeur een aparte agenda voor je werk.</p></details>`;
+  b.insertAdjacentHTML('beforeend', '<div id="icsErr" class="err"></div>');
+}
+async function saveIcs(u) {
+  u = String(u || '').trim();
+  if (u === '' && !confirm('Agenda ontkoppelen? De app zet dan niets meer klaar uit je agenda.')) return;
+  try { setD(await call('saveIcs', u)); } catch (e) { return err('icsErr', e.message || String(e)); }
+  S.cal = null; S.calAt = 0; S.calDone = null; render(); toast(u ? 'Agenda gekoppeld' : 'Agenda ontkoppeld');
+  if (u) calLoad(true);
+}
 function renderTimer() {
   /* geen lopende timer: niets vooraf gekozen, enkel wat je zelf kiest (zie resetTimerForm) */
   const cs = [...D.clients].sort(byName);
@@ -2486,6 +2671,7 @@ function renderTimer() {
     if (document.activeElement !== $('startAt') && !startPend) $('startAt').value = hhmm(r.start);
   } else { $('running').textContent = ''; $('timer').textContent = '00:00:00'; startPend = null; }
   $('startRow').hidden = !r;
+  renderCalSug();
   renderToday(); clearInterval(renderTimer.td); renderTimer.td = setInterval(renderToday, 30000);
   $('tlogo').classList.toggle('live', !!r);  /* bogen lichten op terwijl de timer loopt */
   $('startb').classList.toggle('dim', !!r);
@@ -2530,6 +2716,7 @@ function clientPicked(id) {
 }
 /* Timer-scherm leegmaken: bij het openen van de app (of na lange tijd weg) en na Stop, telkens enkel als er geen timer loopt */
 function resetTimerForm() {
+  S.calDone = null; setTimeout(() => calLoad(), 0);
   S.cli = null; S.proj = {}; S.newC = false; S.newP = false; S.expOpen = false; S.rentOpen = false; S.openR = null;
   clearTimeout(locTyped.h); locPend = null; $('loc').value = '';
   clearTimeout(noteTyped.h); notePend = null; if (document.activeElement !== $('noteTxt')) $('noteTxt').value = '';
@@ -2700,9 +2887,9 @@ function renderCarpool() {
         ${$('loc').value.trim() ? `<div class="sm" style="margin-top:6px">Zonder carpool: ${show(kmL)}</div>` : ''}`
         : '<p class="sm" style="margin:4px 0 0">Vul je thuisadres in om de kilometers te berekenen.</p>') : '<p class="sm" style="margin:4px 0 0">Kies of typ waar je instapt. De kilometers tellen dan enkel tot daar en terug.</p>'}</div>`;
   }
-  if (pu) box = '<div class="cpbox"><div class="cpkm"><span>Je wordt opgehaald en rijdt zelf niet</span><b>0 km</b></div></div>';
-  w.innerHTML = `<div class="cprow"><button class="cpb${on ? ' on' : ''}" onclick="cpToggle()" aria-pressed="${on}"><span class="cpi">${CAR_ICO}</span><span>Carpool</span><span class="sw"></span></button>
-    <button class="cpb${pu ? ' on' : ''}" onclick="puToggle()" aria-pressed="${pu}"><span class="cpi">${PU_ICO}</span><span>Pickup</span><span class="sw"></span></button></div>${box}`;
+  if (pu) box = '<div class="cpbox pu"><div class="cpkm"><span>Je wordt opgehaald en rijdt zelf niet</span><b>0 km</b></div></div>';
+  w.innerHTML = `<div class="cprow"><button class="cpb${on ? ' on' : ''}" onclick="cpToggle()" aria-pressed="${on}"><span class="cpi">${CAR_ICO}</span><span>Carpool</span></button>
+    <button class="cpb pu${pu ? ' on' : ''}" onclick="puToggle()" aria-pressed="${pu}"><span class="cpi">${PU_ICO}</span><span>Pickup</span></button></div>${box}`;
   if (typed != null) { const i = $('cpIn'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 }
 function puToggle() { S.cpOn = false; cpSet(isPU(cpCur()) ? '' : PICKUP); }
@@ -2807,6 +2994,7 @@ async function start() {
   if (running()) { bump($('startb'), 'shake'); return err('tErr', 'Er loopt al een timer.'); }
   const p = curProj();
   if (!p) { bump($('startb'), 'shake'); return err('tErr', 'Kies eerst een project.'); }
+  calLearnOnStart(p);
   err('tErr'); flushNote(); if (STALE) { locPend = null; clearTimeout(locTyped.h); } else flushLoc();
   const had = new Set(D.entries.map(x => x.id));
   // meteen tonen dat de timer loopt; de server bevestigt daarna (lukt het niet, dan gaat het terug)
@@ -4733,7 +4921,7 @@ async function sync() {
     const first = STALE || !lastSync, keep = !first && D.draft;
     D = d; STALE = false;
     if (keep) D.draft = keep;  /* wat je op dit toestel voor de volgende job kiest, niet laten overschrijven */
-    if (first && !running()) { followRunning.k = ''; resetTimerForm(); } lastSync = Date.now(); followRunning(); if (first) render(); else renderBg(); splashOff();
+    if (first && !running()) { followRunning.k = ''; resetTimerForm(); } else if (first) setTimeout(() => calLoad(), 0); lastSync = Date.now(); followRunning(); if (first) render(); else renderBg(); splashOff();
     return;
   }
 }
