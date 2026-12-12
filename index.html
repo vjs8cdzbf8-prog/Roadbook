@@ -1515,6 +1515,11 @@ main{overflow-x:clip}
   <div id="homeMsg" class="sm"></div>
  </div>
  <div class="card">
+  <h3>Projectmappen (Dropbox)</h3>
+  <p class="sm">Hier komen de mappen "maand_dag Klant - Project", bv. 12_07 Studio Lemaire - Festival opbouw. Los van de map voor je dagvergoedingen. Met {jaar} komt er per jaar een submap.</p>
+  <div id="pRootBox"></div>
+ </div>
+ <div class="card">
   <h3>Agenda (iCloud)</h3>
   <p class="sm">Met je agendalink zet de app op het Timer-scherm de klant, het project en de locatie van je afspraak van vandaag klaar.</p>
   <div id="icsBox"></div>
@@ -1619,7 +1624,7 @@ const err = (id, m) => { $(id).textContent = m || ''; };
 const mark = (n, q) => { n = String(n); const i = n.toLowerCase().indexOf(q.toLowerCase());
   return !q || i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
 
-const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'pfList', 'pfThumbs', 'pfLink', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
+const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
 let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ = 0, DIRTY = false;
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
@@ -1748,7 +1753,7 @@ function render() {
   if (STALE) { renderTimer(); subTitle(); return; }
   renderTimer(); renderOverview(); renderCal(); renderClients(); renderStats(); renderInvView();
   if (document.activeElement !== $('home')) $('home').value = D.home || '';
-  renderIcs();
+  renderIcs(); renderPRoot();
   $('demoTag').hidden = !D.demo;
   $('demoTxt').textContent = D.demo
     ? 'Staat aan. Je werkt met verzonnen klanten in een aparte demospreadsheet. Alles wat je nu doet, komt daarin terecht; je echte gegevens blijven onaangeroerd.'
@@ -2761,13 +2766,20 @@ function renderPf() {
   if (!D.dbxLinked || STALE) { w.hidden = true; return; }
   const { folder, p } = pfFolder();
   if (!folder && !p) { w.hidden = true; return; }
+  const fk = !folder && p && D.pRoot ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
+  if (fk && !fd) pfAuto(p, fk);
   w.hidden = false;
   let v = 'grid'; try { v = localStorage.getItem('pfView') || 'grid'; } catch (e) {}
   const st = folder ? S.pf[folder] : null;
   if (folder && (!st || Date.now() - st.at > 120000) && !(st && st.busy)) pfLoad(folder);
   const parts = folder.split('/').filter(Boolean);
   let body;
-  if (!folder) body = `<p class="sm" style="margin:0 0 8px">Nog geen Dropbox-map voor ${esc(pLabel(p))}.</p><button style="width:auto;margin:0" onclick="pfPick()">Map kiezen</button>`;
+  if (!folder && fk && (!fd || fd.busy)) body = '<p class="sm">Projectmap zoeken in Dropbox…</p>';
+  else if (!folder && fd && fd.err) body = `<p class="err">${esc(fd.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfPick()">Map kiezen</button>`;
+  else if (!folder && fd) body = `<p class="sm" style="margin:0 0 6px">Geen map gevonden in ${esc(fd.root || D.pRoot)}${fd.missing ? ' (die map bestaat nog niet)' : ''}.</p>
+    <p style="margin:0 0 8px;font-size:14px;overflow-wrap:anywhere">${FOLDER_SVG.replace('width="20" height="20"', 'width="16" height="16" style="vertical-align:-3px;color:var(--sig)"')} ${esc(fd.name || '')}</p>
+    <div class="row2"><button onclick='pfMakeNow(${esc(JSON.stringify(p))})'>Map aanmaken</button><button onclick="pfPick()">Andere map kiezen</button></div>`;
+  else if (!folder) body = `<p class="sm" style="margin:0 0 8px">Nog geen Dropbox-map voor ${esc(pLabel(p))}.</p><div class="row2"><button style="margin:0" onclick="pfPick()">Map kiezen</button>${D.dbxLinked ? '<button style="margin:0" onclick="show(6)">Hoofdmap instellen</button>' : ''}</div>`;
   else if (!st || (!st.files && !st.err)) body = '<p class="sm">Bestanden laden…</p>';
   else if (st.err) body = `<p class="err">${esc(st.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfLoad(${esc(JSON.stringify(folder))},true)">Opnieuw proberen</button>`;
   else {
@@ -2793,6 +2805,22 @@ function renderPf() {
   w.className = folder ? 'up' : '';
   w.innerHTML = `<div class="card pf" id="pfc">${head}${body}</div>${up}`;
 }
+function renderPRoot() {
+  const b = $('pRootBox'); if (!b || document.activeElement === $('pRoot')) return;
+  if (!D.dbxLinked) { b.innerHTML = '<p class="sm">Koppel eerst Dropbox (hierboven).</p>'; return; }
+  const ex = (D.pRoot || '/Werk/{jaar}').replace(/\{jaar\}/gi, ymd(new Date()).slice(0, 4)).replace(/\{maand\}/gi, ymd(new Date()).slice(5, 7));
+  b.innerHTML = `<input id="pRoot" value="${esc(D.pRoot || '')}" placeholder="/Werk/{jaar}" autocomplete="off">
+    <div class="row2"><button onclick="pfPick(null,'root')">Bladeren</button><button onclick="savePRoot($('pRoot').value)">Opslaan</button></div>
+    <p class="sm" style="margin-top:6px">${D.pRoot ? 'Nieuwe mappen komen in' : 'Bijvoorbeeld'}: ${esc(ex)}/${esc(ymd(new Date()).slice(5, 7) + '_' + ymd(new Date()).slice(8, 10))} Klant - Project</p><div id="pRootErr" class="err"></div>`;
+}
+async function savePRoot(v) {
+  try { setD(await call('pfRoot', String(v || '').trim())); } catch (e) { return err('pRootErr', e.message || String(e)); }
+  S.pfFind = {}; renderPRoot(); toast('Map voor projectmappen bewaard');
+}
+function pfRootPicked(path) {
+  const y = $('pRootYear') && $('pRootYear').checked; closeModal();
+  savePRoot(path.replace(/\/(19|20)\d\d$/, '') + (y ? '/{jaar}' : ''));
+}
 function pfView(v) { try { localStorage.setItem('pfView', v); } catch (e) {} renderPf(); }
 async function pfLoad(folder, force) {
   const st = S.pf[folder] = S.pf[folder] || {}; if (st.busy) return; st.busy = true; if (force) st.err = '';
@@ -2803,6 +2831,21 @@ async function pfLoad(folder, force) {
     if (want.length) { const t = await call('pfThumbs', folder, want); st.th = Object.assign(st.th || {}, t); }
   } catch (e) { st.err = e.message || String(e); st.at = Date.now(); }
   st.busy = false; renderPf();
+}
+// datum van de job: lopende job, anders de afspraak, anders vandaag
+function pfDay() { const r = running(), ev = D.icsOn ? calOf() : null; return ymd(new Date(r ? r.start : ev && !ev.allDay ? ev.start : Date.now())); }
+async function pfAuto(p, fk) {
+  const pr = project(p), c = client(pr.clientId) || {}; S.pfFind[fk] = { busy: true };
+  try {
+    const r = await call('pfFind', fk.split('|')[1], c.name || '', pr.name || '');
+    S.pfFind[fk] = r;
+    if (r.path) { await pfSave(p, r.path); toast('Projectmap gevonden: ' + r.path.split('/').pop()); }
+  } catch (e) { S.pfFind[fk] = { err: e.message || String(e) }; }
+  renderPf();
+}
+async function pfMakeNow(p) {
+  try { setD(await call('pfMake', p, pfDay())); toast('Map aangemaakt in Dropbox'); } catch (e) { toast(e.message || String(e)); }
+  renderPf();
 }
 function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
 async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: path }); renderPf();
@@ -2835,16 +2878,20 @@ async function pfUpload(files) {
   pfLoad(folder, true);
 }
 // map kiezen voor het project (bladeren in Dropbox)
-async function pfPick(path) {
-  const p = pfFolder().p; if (!p) return toast('Kies eerst een project');
-  path = path == null ? (pfFolder().folder || '').replace(/\/[^/]*$/, '') : path;
-  showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>Map voor ${esc(pLabel(p))}</h3><p class="sm">Mappen laden…</p></div>`);
-  let r; try { r = await call('dbxFolders', path); } catch (e) { if (path) return pfPick(''); r = { path, folders: [], err: e.message }; }
+async function pfPick(path, mode) {
+  const root = mode == 'root', p = root ? null : pfFolder().p; if (!root && !p) return toast('Kies eerst een project');
+  const rootNow = (D.pRoot || '').replace(/\{jaar\}/gi, pfDay().slice(0, 4)).replace(/\{maand\}/gi, pfDay().slice(5, 7));
+  path = path == null ? (root ? ($('pRoot') && $('pRoot').value || D.pRoot || '').replace(/\/?\{(jaar|maand)\}.*$/i, '') : (pfFolder().folder || '').replace(/\/[^/]*$/, '') || rootNow) : path;
+  const title = root ? 'Map voor projectmappen' : 'Map voor ' + esc(pLabel(p)), M = root ? ",'root'" : '';
+  showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>${title}</h3><p class="sm">Mappen laden…</p></div>`);
+  let r; try { r = await call('dbxFolders', path); } catch (e) { if (path) return pfPick('', mode); r = { path, folders: [], err: e.message }; }
   const parts = (r.path || '').split('/').filter(Boolean), J = x => esc(JSON.stringify(x));
-  const crumbs = [`<button class="dbxcr" onclick='pfPick("")'>Dropbox</button>`].concat(parts.map((n, i) => `<span>/</span><button class="dbxcr" onclick='pfPick(${J('/' + parts.slice(0, i + 1).join('/'))})'>${esc(n)}</button>`)).join('');
-  showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>Map voor ${esc(pLabel(p))}</h3><div class="dbxcrumbs">${crumbs}</div>
-    <div class="dbxlist">${r.err ? `<p class="err">${esc(r.err)}</p>` : r.folders.length ? r.folders.map(f => `<button class="dbxf" onclick='pfPick(${J(f.path)})'>${FOLDER_SVG}<span>${esc(f.name)}</span><b aria-hidden="true">›</b></button>`).join('') : '<p class="sm">Geen submappen in deze map.</p>'}</div>
-    <div class="row2" style="margin-top:10px"><button onclick="closeModal()">Annuleren</button>${r.path ? `<button onclick='closeModal();pfSave(${J(p)},${J(r.path)})'>Deze map kiezen</button>` : ''}</div></div>`);
+  const crumbs = [`<button class="dbxcr" onclick='pfPick(""${M})'>Dropbox</button>`].concat(parts.map((n, i) => `<span>/</span><button class="dbxcr" onclick='pfPick(${J('/' + parts.slice(0, i + 1).join('/'))}${M})'>${esc(n)}</button>`)).join('');
+  const pick = root ? `pfRootPicked(${J(r.path)})` : `pfSave(${J(p)},${J(r.path)})`;
+  showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>${title}</h3><div class="dbxcrumbs">${crumbs}</div>
+    <div class="dbxlist">${r.err ? `<p class="err">${esc(r.err)}</p>` : r.folders.length ? r.folders.map(f => `<button class="dbxf" onclick='pfPick(${J(f.path)}${M})'>${FOLDER_SVG}<span>${esc(f.name)}</span><b aria-hidden="true">›</b></button>`).join('') : '<p class="sm">Geen submappen in deze map.</p>'}</div>
+    ${root ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="pRootYear" style="width:auto;margin:0" ${!D.pRoot || /\{jaar\}/i.test(D.pRoot) ? 'checked' : ''}> Per jaar een submap (…/${ymd(new Date()).slice(0, 4)})</label>` : ''}
+    <div class="row2" style="margin-top:10px"><button onclick="closeModal()">Annuleren</button>${r.path ? `<button onclick='${pick}'>Deze map kiezen</button>` : ''}</div></div>`);
 }
 // ---------- agendalink in Settings ----------
 function renderIcs() {
