@@ -1127,6 +1127,26 @@ main{overflow-x:clip}
 .modal.wide{max-width:780px}
 .pdfv{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .pdfv iframe{display:block;width:100%;height:min(62vh,720px);border:0;background:#fff}
+/* tijdschema als balken (agendanotities en callsheet) */
+.tbs{display:grid;gap:4px;margin:8px 0}
+.tb{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;padding:9px 12px;border-radius:9px;background:var(--bg);border-left:4px solid var(--muted)}
+.tb:nth-child(odd){background:var(--accentbg);border-left-color:var(--sig)}
+.tb b{font-variant-numeric:tabular-nums;white-space:nowrap}.tb span{min-width:0;overflow-wrap:anywhere}
+#calNotes .cnt+.tbs,#calNotes .tbs+.cnt{margin-top:10px}
+/* callsheet in de stijl van de app */
+.csw .hd{display:flex;align-items:center;gap:8px}#csT{width:auto;margin:0;padding:6px 12px;font-size:14px}
+.csmsg{color:var(--muted);text-align:center;padding:40px 0}
+.cshd{margin:12px 0}.cshd h2{margin:0;font-size:21px;line-height:1.2;overflow-wrap:anywhere}.cshd p{margin:3px 0 0;color:var(--muted)}
+.csb{border:1px solid var(--line);border-radius:12px;margin-top:10px;padding:0 12px 8px;overflow:hidden}
+.csb>h4,.csb>summary{margin:0 -12px 4px;padding:7px 12px;background:var(--bg);color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.csb>summary{cursor:pointer}.csb>summary span{font-weight:400}.csb:not([open])>summary{margin-bottom:-8px}section.csb>h4{margin-bottom:4px}
+.csb.me{border-color:var(--sig)}.csb.me>h4{background:var(--sig);color:#fff}
+.csb small{display:block;color:var(--muted);font-size:13px}.csb p{margin:7px 0;overflow-wrap:anywhere}
+.csd{font-size:13px;font-weight:600;color:var(--accent);margin:9px 0 2px}
+.csr{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.csr:last-child,.csc:last-child,.csr:has(+.csd),.csc:has(+.csd){border-bottom:0}.csr b{font-variant-numeric:tabular-nums;white-space:nowrap}.csr>div,.csc>div,.csl>div{min-width:0;overflow-wrap:anywhere}
+.csc,.csl{display:flex;align-items:center;gap:10px;padding:7px 0}.csc{border-bottom:1px solid var(--line)}.csc>div,.csl>div{flex:1}.csc.me>div{font-weight:700}.csc.me small{font-weight:400}
+.cst,.csl button{flex:none;display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;padding:8px 10px;border-radius:9px;background:var(--accentbg);color:var(--accent);border:0;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}.cst svg{width:15px;height:15px}
+.csl button{background:var(--sig);color:#fff}.csm{display:block;color:var(--accent);font-size:14px}.csf{font-size:12px;color:var(--muted);margin:12px 0 0}
 /* eigen PDF-weergave (pdf.js): werkt ook in Safari, dat de Google Drive-viewer blokkeert */
 .pdfv.pdfjs{height:min(62vh,720px);overflow:auto;background:#e9ebee;-webkit-overflow-scrolling:touch}
 .pdfv.pdfjs canvas{display:block;width:calc(100% - 16px);height:auto;margin:8px auto;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -2727,8 +2747,12 @@ function renderCalNotes() {
   const w = $('calNotes'); if (!w) return;
   const ev = D.icsOn && !STALE ? calOf() : null, info = ev ? calInfo(ev) : {}, n = info.text || '';
   w.hidden = !n; if (!n) { w.innerHTML = ''; return; }
-  const lnk = esc(n).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div><div class="cnt">${lnk}</div>`;
+  const lk = x => esc(x).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  // regels met een uur worden tijdsbalken (vanaf twee), de rest blijft gewone tekst
+  const G = []; let cnt = 0;
+  n.split('\n').forEach(l => { const r = timeLine(l), g = G[G.length - 1]; if (r) { cnt++; if (g && g.b) g.b.push(r); else G.push({ b: [r] }); } else if (g && g.t) g.t.push(l); else if (l.trim()) G.push({ t: [l] }); });
+  const body = cnt < 2 ? `<div class="cnt">${lk(n)}</div>` : G.map(g => g.b ? timeBars(g.b) : `<div class="cnt">${lk(g.t.join('\n').trim())}</div>`).join('');
+  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${body}`;
 }
 // vaste regels in de notities (die zet Claude erin bij het verwerken van een callsheet):
 //   Crew chief: Naam | telefoon | e-mail | extra      Callsheet: bestandsnaam.pdf      Map: /pad/in/Dropbox
@@ -2886,18 +2910,175 @@ async function pfOpen(folder, path) {
   try { const url = await call('pfLink', folder, path); if (win) win.location = url; else location.href = url; }
   catch (e) { if (win) win.close(); toast(e.message || String(e)); }
 }
-// callsheet als voorbeeld in de app zelf; het bestand openen kan daarna nog altijd
+// "17:00: get-in" of "19:30 – 20:30 set 1": uur en omschrijving; anders null
+function timeLine(l) {
+  const m = String(l).match(/^[\s•▪●*–—-]*(\d{1,2})[:.uh]([0-5]\d)(?:\s*u(?:ur)?\b)?(?:\s*(?:[–—-]|tot)\s*(\d{1,2})[:.uh]([0-5]\d)(?:\s*u(?:ur)?\b)?)?\s*[–—:-]?\s+(\D.*)$/i);
+  return m && +m[1] < 25 && +(m[3] || 0) < 25 ? { from: m[1].padStart(2, 0) + ':' + m[2], to: m[3] ? m[3].padStart(2, 0) + ':' + m[4] : '', t: m[5].trim() } : null;
+}
+// tijdschema als balken, om en om in een andere tint
+const timeBars = A => `<div class="tbs">${A.map(r => `<div class="tb"><b>${esc(r.from + (r.to ? '–' + r.to : ''))}</b><span>${esc(cap(r.t))}</span></div>`).join('')}</div>`;
+// ---------- callsheet in de stijl van de app ----------
+// tekst van de pdf per regel, met de kolommen (c) van links naar rechts
+async function csLines(bytes) {
+  const doc = await (await pdfLib()).getDocument({ data: bytes.slice() }).promise, R = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const L = [], t = await (await doc.getPage(p)).getTextContent();
+    for (const i of t.items) {
+      const str = i.str.replace(/[\ue000-\uf8ff]/g, ''); if (!str.trim()) continue;  // opsommingstekens uit symboollettertypes overslaan
+      const m = i.transform, h = Math.hypot(m[2], m[3]) || 8;
+      let l = L.find(q => Math.abs(q.y - m[5]) < Math.min(h, q.h) * .4);
+      if (!l) L.push(l = { p, y: m[5], h, a: [] });
+      l.a.push({ x: m[4], e: m[4] + i.width, s: str, h });
+    }
+    L.sort((a, b) => b.y - a.y).forEach(l => {
+      const c = []; l.a.sort((a, b) => a.x - b.x);
+      for (const i of l.a) {
+        const k = c[c.length - 1];
+        if (k && i.x - k.e < i.h * .9) { k.s += (i.x - k.e > i.h * .15 && !/\s$/.test(k.s) ? ' ' : '') + i.s; k.e = i.e; } else c.push({ x: i.x, e: i.e, s: i.s });
+      }
+      c.forEach(k => k.s = k.s.replace(/\s+/g, ' ').trim());
+      R.push({ p, y: l.y, h: l.a.reduce((a, b) => b.s.length > a.s.length ? b : a).h, x: c[0].x, e: c[c.length - 1].e, c, t: c.map(k => k.s).join('\t') });
+    });
+  }
+  return R;
+}
+const CS_TEL = /(?:\+|\b00|\b0)\d[\d\s./()-]{6,}\d|\b4\d{8}\b/, CS_MAIL = /[^\s,;|<>()]+@[^\s,;|<>()]+\.\w+/, CS_DT = /(\d{2})[-/](\d{2})[-/](\d{4}) (\d{1,2}:\d{2})/g;
+const CS_HEAD = /^(algemeen tijdschema|tijdschema|timing|planning|transport|notities|medewerkers|crew|crewplanning|materialen|materiaal|catering|parking|bedrijfskleding|facturatie|extra|bijzonderheden|adres|locatie|contact|contactpersoon( \S+)?|(sub)?project ?: .+|locatie [^:]+|aanvullende voorwaarden.*)$/i;
+function csParse(R) {
+  const o = { title: '', date: '', loc: [], plan: [], time: [], crew: [], ride: [], who: [], sec: [], mat: false };
+  const np = new Set(R.map(l => l.p)).size, seen = {};
+  R.forEach(l => (seen[l.t] = seen[l.t] || new Set()).add(l.p));
+  R = R.filter(l => !/^\d+\s*\/\s*\d+$/.test(l.t) && !(np > 2 && seen[l.t].size > 2));  // paginanummers en voetteksten weg
+  if (!R.length) return o;
+  const hs = R.map(l => l.h).sort((a, b) => a - b), body = hs[hs.length >> 1];
+  const top = R.filter(l => l.p == 1).reduce((a, b) => b.h > a.h * 1.05 ? b : a);
+  if (top.h > body * 1.1 || /callsheet/i.test(top.t)) o.title = top.c.map(k => k.s).join(' ');
+  const cs = R.slice(0, 3).find(l => /^call ?sheet\b.{3,}/i.test(l.t)); if (cs) o.title = cs.t.replace(/\t/g, ' ');
+  const skip = cs || (o.title ? top : null);
+  o.title = o.title.replace(/^call ?sheet\s*\d*\s*[-–:]?\s*/i, '').replace(/^["“”\s]+|["“”\s]+$/g, '');
+  let mode = '', sec = { h: '', L: [] }, kv = null, last = null, prev = null, phase = '', cx = 0;
+  o.sec.push(sec);
+  const day = m => m[3] + '-' + m[2] + '-' + m[1], clean = s => s.replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
+  for (const l of R) {
+    if (l === skip) continue;
+    const near = prev && prev.p == l.p && prev.y - l.y < l.h * (/^:/.test(l.t) ? 4 : 2.4), one = l.c.length == 1, t = l.c.map(k => k.s).join(' '), dts = [...l.t.matchAll(CS_DT)], pv = prev; prev = l;
+    if (one && /^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(t)) { const m = t.split(/[-/]/); o.date = o.date || m[2] + '-' + m[1].padStart(2, 0) + '-' + m[0].padStart(2, 0); continue; }
+    const known = one && CS_HEAD.test(t.replace(/:$/, '').trim());
+    if (mode == 'mat' && !known) continue;
+    // rij met van en tot: planning, crew of transport
+    if (dts.length >= 2) {
+      const a = l.t.slice(0, dts[0].index).split('\t').map(clean).filter(Boolean), z = l.t.slice(dts[1].index + dts[1][0].length).replace(/\t/g, ' ').trim();
+      const r = { d: day(dts[0]), from: dts[0][4], d2: day(dts[1]), to: dts[1][4] };
+      if (mode == 'ride') last = null, o.ride.push({ ...r, phase, t: a.join(' · '), z });
+      else if (a.length > 1 || mode == 'crew') { o.crew.push(last = { ...r, phase, name: a[0] || '', role: a.slice(1).join(' '), tel: z }); mode = 'crew'; cx = l.x; }
+      else { o.plan.push(last = { ...r, t: a[0] || '' }); mode = 'plan'; }
+      kv = null; continue;
+    }
+    if (known) {
+      const h = t.replace(/:$/, '').trim(); kv = last = null; phase = '';
+      mode = /^(medewerkers|crew|crewplanning)$/i.test(h) ? 'crew' : /^transport$/i.test(h) ? 'ride' : /^materia/i.test(h) ? 'mat' : /^(adres|locatie)$/i.test(h) ? 'loc' : /^contact/i.test(h) ? 'who' : '';
+      if (mode == 'mat') o.mat = true;
+      if (!/project ?:|^locatie ./i.test(h)) o.sec.push(sec = { h, L: [] }); else o.sec.push(sec = { h: '', L: [] });
+      if (mode == 'crew') cx = 0;
+      continue;
+    }
+    if (mode == 'crew' || mode == 'ride') {
+      if (/^naam\t/i.test(l.t)) continue;
+      if (one && last && mode == 'crew' && near && l.x > cx + 4) { if (!/^<\s*\d+h$/.test(t)) l.x > cx + 40 ? last.role += ' ' + t : last.name += ' (' + t.replace(/^& /, '+ ') + ')'; continue; }
+      if (one && t.length < 60) { phase = t; continue; }
+    }
+    if (mode == 'plan' && one && last && near && pv.y - l.y < l.h * 2) { last.t = clean(last.t + ' ' + t); continue; }
+    // uur vooraan: timing
+    const tm = timeLine(t); if (tm) { o.time.push({ ...tm, t: clean(tm.t) }); kv = null; continue; }
+    if (one && /^(call ?sheet|google maps)$/i.test(t)) continue;
+    if (one && !(kv && kv.loose && near) && (!/[a-zà-ÿ\d@]/.test(t) && t.replace(/[^A-ZÀ-Ý]/g, '').length > 3 || l.h > body * 1.12 && t.length < 60 && !/[:.,!]$|: /.test(t) && mode != 'who' && mode != 'loc')) {  // andere kop: hoofdletters of grotere letters
+      const h = t.replace(/:$/, ''); kv = last = null; mode = /^contact/i.test(h) ? 'who' : /^adres|^locatie$/i.test(h) ? 'loc' : ''; o.sec.push(sec = { h, L: [] }); continue;
+    }
+    if (mode == 'loc' && one && !/:/.test(t)) { o.loc.push(t); continue; }
+    const tel = (t.match(CS_TEL) || [''])[0].trim(), mail = (t.match(CS_MAIL) || [''])[0], rest = t.replace(tel || '\0', '').replace(mail || '\0', '').replace(/[\s:–|,-]+$/, '').replace(/^[\s:–|,-]+/, '').trim();
+    if (mode == 'who') { const q = rest.split(/\s*:\s*/), role = q.length > 1 ? q[0] : sec.h, n = q.length > 1 ? q.slice(1).join(': ') : rest; if (n || tel || mail) o.who.push({ role, name: n, tel, mail }); continue; }
+    // vervolg van de vorige regel: telefoon of rest van het etiket
+    if (kv && near && tel && !/:\s*\S/.test(rest) && (one || !l.c[1].s.startsWith(':') || !l.c[0].s)) { kv.tel = tel; if (rest) kv.k += ' ' + rest; continue; }
+    if (kv && near && one && /^:/.test(t)) { const v = t.replace(/^:\s*/, ''); if (v) kv.v += (kv.v ? ' ' : '') + v; continue; }
+    if (kv && near && one && !/:./.test(t) && kv.loose) { kv.k += ' ' + t.replace(/\s*:$/, ''); continue; }
+    if (kv && near && one && /^tijdens /i.test(t) && /^verantw/i.test(kv.k)) { kv.k += ' ' + t; continue; }
+    if (one && sec.h && /^[^:]{3,60}:$/.test(t)) { kv = null; sec.L.push({ txt: t }); continue; }  // tussentitel
+    const two = l.c.length == 2, m = t.match(/^([^:]{2,45}?)\s*:\s*(.*)$/);
+    if (two || (m && one && !/https?$/i.test(m[1]) && m[2].length < 60 && mode != 'txt' && !/^[•-]/.test(t))) {
+      const loose = two && !/^:/.test(l.c[1].s) && !/:$/.test(l.c[0].s), k = two ? l.c[0].s.replace(/\s*:$/, '') : m[1], v = two ? l.c[1].s.replace(/^:\s*/, '') : m[2];
+      kv = { k, v, loose, tel: '' }; if (tel) { kv.tel = tel; kv.v = v.replace(tel, '').replace(/[\s|,-]+$/, '').trim(); }
+      sec.L.push(kv); continue;
+    }
+    if (/^[:\s-]*$/.test(t)) continue;
+    kv = null;
+    const q = sec.L[sec.L.length - 1];
+    if (q && typeof q.txt == 'string' && near && pv.e > 470) q.txt += ' ' + t; else sec.L.push({ txt: t.replace(/^[•▪●]\s*/, '') });
+  }
+  // locatie en contactpersonen uit "etiket : waarde" halen
+  const addr = {};
+  o.sec.forEach(s => s.L = s.L.filter(x => {
+    if (x.txt != null) return true;
+    const k = x.k.toLowerCase();
+    if (/^(locatie|adres|plaats|venue|address)$/.test(k)) { if (x.v) addr[k] = x.v; return false; }
+    if (/^callsheet|^betreft$/.test(k)) return false;
+    if ((x.tel && x.v.replace(CS_MAIL, '').trim()) || (/contactpersoon|verantwoordelijke|projectmanager|accountmanager|crew ?chief/.test(k) && x.v)) { const mail = (x.v.match(CS_MAIL) || [''])[0]; o.who.push({ role: x.k, name: x.v.replace(mail || '\0', '').replace(/[\s|,-]+$/, '').trim(), tel: x.tel, mail }); return false; }
+    return !!(x.v || x.tel);
+  }));
+  const u = o.sec.filter(s => !s.h); u.slice(1).forEach(s => { u[0].L.push(...s.L); s.L = []; });  // losse gegevens samen onder Info
+  if (!o.loc.length) o.loc = ['locatie', 'venue', 'adres', 'address', 'plaats'].map(k => addr[k]).filter(Boolean);
+  o.sec = o.sec.filter(s => s.L.length);
+  o.ok = o.time.length + o.plan.length + o.crew.length > 1;
+  return o;
+}
+// nummer om te bellen: 00.. en 4xxxxxxxx aanvullen, Nederlands 06-nummer als internationaal
+function csTel(t, nl) { const d = String(t).replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^00/, '+'); return /^4\d{8}$/.test(d) ? '0' + d : nl && /^06\d{8}$/.test(d) ? '+31' + d.slice(1) : d; }
+// staat jouw naam (Settings) op deze rij? Voornaam gelijk en begin van de familienaam gelijk
+function csMine(name) { const w = calNorm(D.dvName || '').split(' ').filter(Boolean), n = calNorm(name).split(' ').filter(Boolean); return w.length > 1 && n.length > 1 && n[0] == w[0] && n[1].slice(0, 4) == w[1].slice(0, 4); }
+function csHtml(o) {
+  const nl = /\b\d{4} ?[A-Z]{2}\b/.test(o.loc.join(' ')) || /netherlands|nederland/i.test(o.loc.join(' '));
+  const dl = d => cap(new Date(d + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })), // loopt het door tot een latere dag (niet gewoon tot na middernacht), dan de einddag erbij
+    far = r => r.d2 && r.d2 != r.d && (r.to.padStart(5, 0) > '08:00' || new Date(r.d2) - new Date(r.d) > 9e7), span = r => r.from + (r.to && !far(r) ? '–' + r.to : ''), till = r => far(r) ? 'tot ' + dl(r.d2).toLowerCase() + ', ' + r.to : '';
+  const cap1 = s => /[a-z]/.test(s) ? s : s.charAt(0) + s.slice(1).toLowerCase();
+  const box = (h, b, cls) => `<section class="csb ${cls || ''}"><h4>${esc(h)}</h4>${b}</section>`, fold = (h, n, b) => `<details class="csb"><summary>${esc(h)}${n ? ` <span>${n}</span>` : ''}</summary>${b}</details>`;
+  const row = (r, t, s) => (s = [till(r), s].filter(Boolean).join(' · '), `<div class="csr"><b>${esc(span(r))}</b><div>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</div></div>`);
+  const days = (A, f) => { let d = ''; return A.map(r => (r.d != d ? `<div class="csd">${esc(dl(d = r.d))}</div>` : '') + f(r)).join(''); };
+  const call = t => { const n = csTel(t, nl); return n.length > 7 ? `<a class="cst" href="tel:${esc(n)}" aria-label="Bel ${esc(t)}">${PHONE_SVG}${esc(/^4\d{8}$/.test(t) ? '0' + t : t)}</a>` : ''; };
+  const mine = o.crew.filter(r => csMine(r.name)), byDay = A => A.slice().sort((a, b) => (a.d + a.from.padStart(5, 0)).localeCompare(b.d + b.from.padStart(5, 0)));
+  let h = `<div class="cshd"><h2>${esc(cap1(o.title) || 'Callsheet')}</h2>${o.date ? `<p>${esc(dl(o.date))}</p>` : ''}</div>`;
+  if (mine.length) h += box('Jouw uren', days(byDay(mine), r => row(r, r.phase ? cap1(r.phase) : r.role, r.phase ? r.role : '')), 'me');
+  if (o.loc.length) h += box('Locatie', `<div class="csl"><div><b>${esc(o.loc[0])}</b>${o.loc.slice(1).map(x => `<small>${esc(x)}</small>`).join('')}</div><button onclick="navTo(${jsAttr(o.loc.join(', '))})">${NAV_SVG}Navigeer</button></div>`);
+  if (o.time.length) h += box('Timing', timeBars(o.time.map(r => ({ ...r, t: cap1(r.t) }))));
+  if (o.plan.length) h += box('Algemeen tijdschema', days(byDay(o.plan), r => row(r, r.t)));
+  if (o.who.length) h += box('Contact', o.who.map(c => `<div class="csc"><div><small>${esc(cap1(c.role))}</small>${esc(c.name)}${c.mail ? `<a class="csm" href="mailto:${esc(c.mail)}">${esc(c.mail)}</a>` : ''}</div>${c.tel ? call(c.tel) : ''}</div>`).join(''));
+  const txt = s => s.L.map(x => x.txt != null ? `<p>${esc(x.txt)}</p>` : `<p><small>${esc(x.k)}</small>${esc([x.v, x.tel].filter(Boolean).join(' · '))}</p>`).join('');
+  o.sec.forEach(s => { const t = cap1(s.h) || 'Info'; h += s.L.length > 4 || s.L.some(x => (x.txt || '').length > 160) ? fold(t, '', txt(s)) : box(t, txt(s)); });
+  if (o.crew.length) { let p = ''; h += fold('Crew', new Set(o.crew.map(r => r.name.replace(/\s*\(.*/, ''))).size, o.crew.map(r => { const k = r.d + r.phase, s = k != p ? `<div class="csd">${esc([r.phase && cap1(r.phase), dl(r.d)].filter(Boolean).join(' · '))}</div>` : ''; p = k;
+    return s + `<div class="csc${csMine(r.name) ? ' me' : ''}"><div>${esc(r.name)}<small>${esc([span(r), till(r), r.role].filter(Boolean).join(' · '))}</small></div>${r.tel ? call(r.tel) : ''}</div>`; }).join('')); }
+  if (o.ride.length) h += fold('Transport', '', days(o.ride, r => row(r, r.t, [r.phase, r.z].filter(Boolean).join(' · '))));
+  return h + `<p class="csf">Automatisch uit de callsheet gelezen.${o.mat ? ' De materiaallijst staat enkel in het origineel.' : ''} Twijfel je? Tik op Original.</p>`;
+}
+// callsheet tonen: overzicht in de stijl van de app, met "Original" voor het echte bestand
 async function sheetShow(folder, path) {
   const f = ((S.pf[folder] || {}).files || []).find(x => x.path == path) || {}, key = 'pf|' + path + '|' + (f.rev || f.at || ''), name = path.split('/').pop(), img = /^(jpe?g|png)$/.test(pfExt(name));
   if (!S.pdfData[key]) { const p = S.pdfData[key] = call('pfData', folder, path); p.catch(() => { delete S.pdfData[key]; }); }
-  const data = S.pdfData[key];
-  showModal(`<div class="modal card wide" role="dialog" aria-label="Callsheet">${archHead('Callsheet')}<p class="sm" style="margin:2px 0 8px;overflow-wrap:anywhere">${esc(name)}</p>
-    <div class="pdfv pdfjs" id="pdfView" role="document" aria-label="Voorbeeld van de callsheet"><p class="pdfmsg">Callsheet laden…</p></div>
-    <button style="margin-top:10px" onclick="pfOpen(${jsAttr(folder)},${jsAttr(path)})">Bestand openen</button></div>`);
+  const data = S.pdfData[key], bytes = () => data.then(u => Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0)));
+  const cs = S.cs = { folder, path, name, img, data, bytes, html: '', orig: false };
+  showModal(`<div class="modal card wide csw" role="dialog" aria-label="Callsheet"><div class="hd"><h3 style="margin:0;flex:1">Callsheet</h3><button id="csT" onclick="S.cs.orig=!S.cs.orig;csDraw()" hidden>Original</button><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <div id="csBody"><p class="csmsg">Callsheet laden…</p></div></div>`);
+  if (!img) try { const o = csParse(await csLines(await bytes())); if (o.ok) cs.html = csHtml(o); } catch (e) { console.warn(e); }
+  if (S.cs !== cs || !$('csBody')) return;
+  cs.orig = !cs.html; csDraw();
+}
+async function csDraw() {
+  const cs = S.cs, b = $('csBody'), T = $('csT'); if (!cs || !b) return;
+  T.hidden = !cs.html; T.textContent = cs.orig ? 'Overzicht' : 'Original';
+  if (!cs.orig) { b.innerHTML = cs.html; return; }
+  b.innerHTML = `<p class="sm" style="margin:2px 0 8px;overflow-wrap:anywhere">${esc(cs.name)}</p><div class="pdfv pdfjs" id="pdfView" role="document" aria-label="Originele callsheet"><p class="pdfmsg">Callsheet laden…</p></div>
+    <button style="margin-top:10px" onclick="pfOpen(${jsAttr(cs.folder)},${jsAttr(cs.path)})">Bestand openen</button>`;
   const fail = e => esc('Het voorbeeld kon niet geladen worden' + (e && e.message ? ': ' + e.message : '') + '. Probeer "Bestand openen".');
-  if (!img) return pdfRender(data.then(u => Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0))), fail);
+  if (!cs.img) return pdfRender(cs.bytes(), fail);
   const box = $('pdfView');
-  try { const i = new Image(); i.src = await data; i.alt = name; i.style.cssText = 'display:block;width:100%'; if (box.isConnected) box.replaceChildren(i); }
+  try { const i = new Image(); i.src = await cs.data; i.alt = cs.name; i.style.cssText = 'display:block;width:100%'; if (box.isConnected) box.replaceChildren(i); }
   catch (e) { if (box.isConnected) box.innerHTML = '<p class="pdfmsg">' + fail(e) + '</p>'; }
 }
 function pfAdd() {
@@ -2950,8 +3131,8 @@ function renderJobBtns() {
   if (w.dataset.h != h) { w.dataset.h = h; w.innerHTML = h; }
 }
 $('loc').addEventListener('input', () => renderJobBtns());
-function navTo() {
-  const loc = $('loc').value.trim(); if (!loc) return toast('Vul eerst een locatie in');
+function navTo(to) {
+  const loc = to || $('loc').value.trim(); if (!loc) return toast('Vul eerst een locatie in');
   // "Zaal, Straat 5, 1000 Stad": Waze zoekt beter op enkel het adres
   const i = loc.indexOf(','), adr = i > 0 && !/\d/.test(loc.slice(0, i)) && /\d/.test(loc.slice(i)) ? loc.slice(i + 1).trim() : loc, q = encodeURIComponent(loc);
   const L = [['Apple Maps', 'https://maps.apple.com/?daddr=' + q + '&dirflg=d'], ['Google Maps', 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + q], ['Waze', 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(adr)]];
