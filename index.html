@@ -2752,6 +2752,8 @@ const PF_EXT = { pdf: ['PDF', '#d93025'], doc: ['DOC', '#2b579a'], docx: ['DOC',
 const pfExt = n => (String(n).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
 const pfThumbable = n => /^(jpe?g|png|heic|heif|gif|webp|tiff?|bmp|pdf)$/.test(pfExt(n));
 const pfKind = f => f.dir ? 'Map' : /^(jpe?g|png|heic|heif|gif|webp|tiff?|bmp)$/.test(pfExt(f.name)) ? 'Foto' : (PF_EXT[pfExt(f.name)] || [pfExt(f.name).toUpperCase() || 'Bestand'])[0];
+// waarde als JS-argument in een onclick, veilig tussen enkele én dubbele aanhalingstekens (mapnamen met een ')
+const jsAttr = x => esc(JSON.stringify(x)).replace(/'/g, '&#39;');
 const pfSize = b => !b ? '' : b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' kB' : (b / 1e6).toFixed(1).replace('.', ',') + ' MB';
 const pfWhen = t => { if (!t) return ''; const d = new Date(t); return ymd(d) == ymd(new Date()) ? 'vandaag ' + hhmm(t) : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }); };
 S.pf = S.pf || {};  // map -> { files, at, err, th: {pad: dataurl} }
@@ -2787,7 +2789,7 @@ function renderPf() {
     const icon = f => f.dir ? `<div class="im" style="background:var(--accentbg);color:var(--accent)">${FOLDER_SVG}</div>`
       : th[f.path] ? `<div class="im" style="background-image:url(${th[f.path]})"></div>`
       : `<div class="im">${PF_EXT[pfExt(f.name)] ? `<b style="background:${PF_EXT[pfExt(f.name)][1]}">${PF_EXT[pfExt(f.name)][0]}</b>` : `<b style="background:#888">${esc((pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`}</div>`;
-    const open = f => `onclick='${f.dir ? `pfGo(${esc(JSON.stringify(f.path))})` : `pfOpen(${esc(JSON.stringify(folder))},${esc(JSON.stringify(f.path))})`}'`;
+    const open = f => `onclick='${f.dir ? `pfGo(${jsAttr(f.path)})` : `pfOpen(${jsAttr(folder)},${jsAttr(f.path)})`}'`;
     const addTxt = mob ? 'Foto toevoegen' : 'Bestand toevoegen';
     body = v == 'list'
       ? `<div class="pfl">${F.map(f => `<button class="pfr" ${open(f)}>${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
@@ -2819,7 +2821,7 @@ async function savePRoot(v) {
 }
 function pfRootPicked(path) {
   const y = $('pRootYear') && $('pRootYear').checked; closeModal();
-  savePRoot(path.replace(/\/(19|20)\d\d$/, '') + (y ? '/{jaar}' : ''));
+  savePRoot(y ? path.replace(/\/(19|20)\d\d$/, '') + '/{jaar}' : path);
 }
 function pfView(v) { try { localStorage.setItem('pfView', v); } catch (e) {} renderPf(); }
 async function pfLoad(folder, force) {
@@ -2882,12 +2884,12 @@ async function pfPick(path, mode) {
   const root = mode == 'root', p = root ? null : pfFolder().p; if (!root && !p) return toast('Kies eerst een project');
   const rootNow = (D.pRoot || '').replace(/\{jaar\}/gi, pfDay().slice(0, 4)).replace(/\{maand\}/gi, pfDay().slice(5, 7));
   path = path == null ? (root ? ($('pRoot') && $('pRoot').value || D.pRoot || '').replace(/\/?\{(jaar|maand)\}.*$/i, '') : (pfFolder().folder || '').replace(/\/[^/]*$/, '') || rootNow) : path;
-  const title = root ? 'Map voor projectmappen' : 'Map voor ' + esc(pLabel(p)), M = root ? ",'root'" : '';
+  const title = root ? 'Map voor projectmappen' : 'Map voor ' + esc(pLabel(p)), M = root ? ',&quot;root&quot;' : '';
   showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>${title}</h3><p class="sm">Mappen laden…</p></div>`);
   let r; try { r = await call('dbxFolders', path); } catch (e) { if (path) return pfPick('', mode); r = { path, folders: [], err: e.message }; }
-  const parts = (r.path || '').split('/').filter(Boolean), J = x => esc(JSON.stringify(x));
+  const parts = (r.path || '').split('/').filter(Boolean), J = jsAttr;
   const crumbs = [`<button class="dbxcr" onclick='pfPick(""${M})'>Dropbox</button>`].concat(parts.map((n, i) => `<span>/</span><button class="dbxcr" onclick='pfPick(${J('/' + parts.slice(0, i + 1).join('/'))}${M})'>${esc(n)}</button>`)).join('');
-  const pick = root ? `pfRootPicked(${J(r.path)})` : `pfSave(${J(p)},${J(r.path)})`;
+  const pick = root ? `pfRootPicked(${J(r.path)})` : `closeModal();pfSave(${J(p)},${J(r.path)})`;
   showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>${title}</h3><div class="dbxcrumbs">${crumbs}</div>
     <div class="dbxlist">${r.err ? `<p class="err">${esc(r.err)}</p>` : r.folders.length ? r.folders.map(f => `<button class="dbxf" onclick='pfPick(${J(f.path)}${M})'>${FOLDER_SVG}<span>${esc(f.name)}</span><b aria-hidden="true">›</b></button>`).join('') : '<p class="sm">Geen submappen in deze map.</p>'}</div>
     ${root ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="pRootYear" style="width:auto;margin:0" ${!D.pRoot || /\{jaar\}/i.test(D.pRoot) ? 'checked' : ''}> Per jaar een submap (…/${ymd(new Date()).slice(0, 4)})</label>` : ''}
