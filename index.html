@@ -41,7 +41,11 @@
 #pfWrap{grid-column:1/-1;display:grid;gap:16px}
 @media (min-width:900px){#pfWrap.up{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
 @media (max-width:899px){#pfUp{display:none}}
-#pfUp{align-self:start}.pf .pfp a{color:var(--accent)}
+#pfUp{align-self:start}
+.pfo .dbxcr{color:var(--accent)!important;font-weight:500!important;text-decoration:none}
+.pfo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.pfo>.ico{margin:0}
+.pfy{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:8px}.pfy b{font-size:13px;color:var(--muted);min-width:44px}
+.pfold{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 10px;margin:0 0 10px;font-size:13px}.pfold .ico{margin:0}.pf .pfp a{color:var(--accent)}
 .pf h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:16px}.pf h3>svg{color:#0061fe;flex:none}
 .pf .pfp{font-size:13px;color:var(--muted);margin:0 0 10px;overflow-wrap:anywhere}
 .pfv{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -2756,7 +2760,7 @@ async function calNewC() {
 }
 function calLearnOnStart(p) {
   const ev = calOf(); if (!ev || !ev.title || !S.cal) return;
-  const mp = calInfo(ev).map; if (mp && (D.pFolders || {})[p] != mp && calMatch(ev).pid == p) call('pfSet', p, mp).then(setD).catch(() => {});
+  const mp = calInfo(ev).map; if (mp && pfOf(p)[0] != mp && calMatch(ev).pid == p) call('pfSet', p, mp).then(setD).catch(() => {});
   const m = calMatch(ev); if (m.kind == 'learned' && m.pid == p) return;
   if (m.cid && project(p).clientId != m.cid && m.kind != 'none') return;  // duidelijk iets anders gestart dan de afspraak: niets leren
   call('calLearn', calKey(ev), p).then(setD).catch(() => {});
@@ -2865,16 +2869,30 @@ const pfSize = b => !b ? '' : b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' kB'
 const pfWhen = t => { if (!t) return ''; const d = new Date(t); return ymd(d) == ymd(new Date()) ? 'vandaag ' + hhmm(t) : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }); };
 S.pf = S.pf || {};  // map -> { files, at, err, th: {pad: dataurl} }
 // welke map hoort bij het Timer-scherm: die uit de afspraak (als die bij het gekozen project past), anders die van het project
+// Een project kan meerdere mappen hebben (één per keer dat het loopt, "MM_DD Klant - Project"). Getoond wordt de map
+// van de werkdag; is die er (nog) niet, dan zoekt de app ze. Oudere mappen blijven bereikbaar via "Eerdere mappen".
+const pfOf = p => { const v = (D.pFolders || {})[p]; return Array.isArray(v) ? v : v ? [v] : []; };
+const pfBase = x => String(x || '').split('/').pop();
+const pfDated = x => /^\d\d_\d\d\b/.test(pfBase(x));
+// jaar van een map: uit het pad (bv. /Werk/2026/12_07 …), want de mapnaam zelf heeft enkel maand_dag
+const pfYear = x => { const m = String(x || '').match(/\/((?:19|20)\d\d)(?=\/)/g); return m ? m[m.length - 1].slice(1) : ''; };
+const pfLabel = x => pfBase(x) + (pfYear(x) ? ' · ' + pfYear(x) : '');
 function pfFolder() {
   const r = running(), p = r ? r.projectId : curProj(), ev = D.icsOn ? calOf() : null, info = ev ? calInfo(ev) : {};
-  if (info.map) { const m = calMatch(ev); if (!p || !m.pid || m.pid == p) return { folder: info.map, p, fromCal: true }; }
-  return p && (D.pFolders || {})[p] ? { folder: D.pFolders[p], p } : { folder: '', p };
+  const L = p ? pfOf(p) : [], other = f => L.filter(x => x != f);
+  const show = p && (S.pfShow || {})[p]; if (show && L.includes(show)) return { folder: show, p, older: true, others: other(show) };
+  if (info.map) { const m = calMatch(ev); if (!p || !m.pid || m.pid == p) return { folder: info.map, p, fromCal: true, others: other(info.map) }; }
+  const day = pfDay(), pre = day.slice(5, 7) + '_' + day.slice(8, 10);
+  // dezelfde dag van een ander jaar telt niet (12_07 van 2025 is niet 12_07 van 2026)
+  const f = L.find(x => pfBase(x).startsWith(pre) && (!pfYear(x) || pfYear(x) == day.slice(0, 4))) || L.find(x => !pfDated(x)) || '';
+  return { folder: f, p, others: other(f) };
 }
+function pfShowFolder(path) { const p = pfFolder().p; if (!p) return; S.pfShow = S.pfShow || {}; if (path) S.pfShow[p] = path; else delete S.pfShow[p]; renderPf(); }
 function renderPf() {
   renderJobBtns();
   const w = $('pfWrap'); if (!w) return;
   if (!D.dbxLinked || STALE) { w.hidden = true; return; }
-  const { folder, p } = pfFolder();
+  const { folder, p, older, others = [] } = pfFolder();
   if (!folder && !p) { w.hidden = true; return; }
   const fk = !folder && p ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
   if (fk && !fd) pfAuto(p, fk);
@@ -2907,13 +2925,18 @@ function renderPf() {
     if (!F.length) body = '<p class="sm" style="margin:0 0 8px">Deze map is nog leeg.</p>' + body;
   }
   const head = `<h3>${DBX_SVG}Projectbestanden${folder ? `<span class="pfv" role="group" aria-label="Weergave"><button class="${v != 'list' ? 'sel' : ''}" title="Preview" onclick="pfView('grid')">▦</button><button class="${v == 'list' ? 'sel' : ''}" title="Lijst" onclick="pfView('list')">☰</button></span>` : ''}</h3>
-    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')} · <a href="#" onclick="pfPick();return false">wijzigen</a></p>` : ''}`;
+    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')} · <a href="#" onclick="pfPick();return false">wijzigen</a>${D.pRoot && !pfBase(folder).startsWith(pfDay().slice(5, 7) + '_' + pfDay().slice(8, 10)) ? ` · <a href="#" onclick='pfMakeNow(${jsAttr(p)});return false'>nieuwe map voor ${pfDay().slice(8, 10)}/${pfDay().slice(5, 7)}</a>` : ''}</p>` : ''}`;
   const up = folder ? `<div class="card pf" id="pfUp"><h3>${DBX_SVG}Bestanden toevoegen</h3><p class="pfp">Komen meteen in ${esc(parts[parts.length - 1] || 'de map')}</p>
     <div class="pfu" id="pfDrop" onclick="pfAdd()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');pfUpload(event.dataTransfer.files)">
     <div style="font-size:28px">⇪</div><b>Sleep bestanden hierheen</b><small>of klik om te kiezen · tot 150 MB per bestand</small></div>
     ${S.pfQ && S.pfQ.length ? `<div class="pfq">${S.pfQ.map(q => `<div><span>${esc(q.name)}</span><span>${q.st}</span></div>`).join('')}</div>` : ''}</div>` : '';
+  // eerdere mappen van dit project (vorige keren), en een melding als je er één bekijkt
+  const yrs = {}; others.forEach(x => (yrs[pfYear(x) || 'Zonder jaar'] = yrs[pfYear(x) || 'Zonder jaar'] || []).push(x));
+  const prev = others.length ? `<div class="pfo"><button class="ico" onclick="S.pfOld=!S.pfOld;renderPf()" aria-expanded="${!!S.pfOld}">${S.pfOld ? '▾' : '▸'} Oudere bestanden <span class="sm">(${others.length} ${others.length == 1 ? 'map' : 'mappen'})</span></button>
+    ${S.pfOld ? Object.keys(yrs).sort().reverse().map(y => `<div class="pfy"><b>${esc(y)}</b>${yrs[y].map(x => `<button class="dbxcr" onclick='pfShowFolder(${jsAttr(x)})'>${esc(pfBase(x))}</button>`).join('')}</div>`).join('') : ''}</div>` : '';
+  const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">Terug naar vandaag</button></div>` : '';
   w.className = folder ? 'up' : '';
-  w.innerHTML = `<div class="card pf" id="pfc">${head}${body}</div>${up}`;
+  w.innerHTML = `<div class="card pf" id="pfc">${head}${note}${body}${prev}</div>${up}`;
 }
 function renderPRoot() {
   const b = $('pRootBox'); if (!b || document.activeElement === $('pRoot')) return;
@@ -2958,7 +2981,7 @@ async function pfMakeNow(p) {
   renderPf();
 }
 function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
-async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: path }); renderPf();
+async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: [path].concat(pfOf(p).filter(x => x != path)) }); if (S.pfShow) delete S.pfShow[p]; renderPf();
   try { setD(await call('pfSet', p, path)); } catch (e) { D.pFolders = was; } renderPf(); }
 // bestand openen: venster meteen openen (anders blokkeert iOS het), dan de tijdelijke link erin zetten
 // bestand: eerst de tijdelijke link ophalen, dan kiezen tussen Bekijken (preview hier in de app) en Openen (in de browser
