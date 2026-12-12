@@ -27,9 +27,9 @@
 .calsug .caev{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
 .calsug .caev button{width:auto;margin:0;flex:none;font-size:12px;padding:4px 10px;border-radius:999px}
 #calNotes{grid-column:1/-1}
-#jobBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#jobBtns:empty{display:none}
-#jobBtns button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;margin:0;padding:7px 12px;font-size:14px;white-space:nowrap}
-#jobBtns svg{color:var(--sig);flex:none}
+#jobBtns{grid-column:1/-1;display:flex;gap:8px}#jobBtns:empty{display:none}
+#jobBtns button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;margin:0;padding:9px 10px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--sig);border-color:var(--sig);color:#fff}
+#jobBtns svg{color:#fff;flex:none}
 .navl{display:grid;gap:8px;margin-top:12px}.navl a{display:block;padding:13px;border:1px solid var(--line);border-radius:10px;text-align:center;text-decoration:none;color:inherit;font-weight:600}
 .ccm .ccr{display:flex;align-items:center;gap:12px;margin:12px 0}
 .ccm .cca{width:48px;height:48px;border-radius:50%;background:var(--accentbg);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
@@ -1032,6 +1032,19 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
 .fhd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .fhd b{font-size:15px}
 /* ---------- Timer op desktop: grote timer links met een overzicht van vandaag, rechts de job in blokken ---------- */
+#expBtn,#rentBtn{display:flex;align-items:center;justify-content:center;gap:8px}
+#expBtn::before,#rentBtn::before{content:"";width:18px;height:18px;background:var(--sig);-webkit-mask:var(--bi) center/contain no-repeat;mask:var(--bi) center/contain no-repeat}
+#expBtn{--bi:var(--i-onkost)} #rentBtn{--bi:var(--i-verhuur)}
+/* timer loopt: enkel onkosten en verhuur zichtbaar; klant, project, locatie, carpool en notitie zitten in het uitklapmenu "Job info" */
+.tform2.run{display:flex;flex-direction:column}
+.tform2.run>*{order:2}.tform2.run>.keep{order:3}.tform2.run>#jobMore{order:1}
+#xrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#xrow>button{margin:0;min-width:0;line-height:1.25}#xrow>button::before{flex:none}#xrow>.box{grid-column:1/-1;order:1;margin:0}
+.tform2.run:not(.open)>:not(.keep){display:none!important}
+.tform2.run>.tsh.keep{display:none}
+#jobMore{display:flex;align-items:center;justify-content:space-between;margin-top:0}
+#jobMore::after{content:"";width:8px;height:8px;margin:-4px 4px 0 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+#jobMore[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+@media (max-width:899px){#jobBtns{margin-bottom:14px}}
 .today,.tsh{display:none}
 @media (min-width:900px){
  #v1{grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:20px;align-items:stretch;max-width:1240px;margin-left:auto;margin-right:auto}
@@ -1070,9 +1083,6 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
  .tsh:nth-of-type(2){--tshi:var(--i-onkost)}
  .tsh:nth-of-type(3){--tshi:var(--i-potlood)}
  .tform2 .notebox{margin-top:4px}
- #expBtn,#rentBtn{display:flex;align-items:center;justify-content:center;gap:8px}
- #expBtn::before,#rentBtn::before{content:"";width:18px;height:18px;background:var(--sig);-webkit-mask:var(--bi) center/contain no-repeat;mask:var(--bi) center/contain no-repeat}
- #expBtn{--bi:var(--i-onkost)} #rentBtn{--bi:var(--i-verhuur)}
 }
 /* Tarieven-scherm */
 #tarQ{margin:0 0 8px}
@@ -1272,7 +1282,7 @@ main{overflow-x:clip}
   <div id="tErr" class="err"></div>
   <div id="today" class="today"></div>
  </div>
- <div class="card tform2">
+ <div class="card tform2" id="jobCard">
   <h3 class="tsh tsh1">Job</h3>
   <div id="calSug"></div>
   <label class="l" for="cli">Klant</label>
@@ -1295,10 +1305,10 @@ main{overflow-x:clip}
   </div>
   <label class="l" for="loc">Locatie</label>
   <div class="row2"><input id="loc" oninput="locTyped()" onblur="flushLoc()" placeholder="Bv. Antwerpen"><button id="locBtn" class="ico" onclick="useLocation()"><svg class="oi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>Mijn locatie</span></button></div>
-  <div id="jobBtns"></div>
   <div id="cpWrap"></div>
-  <h3 class="tsh">Onkosten en verhuur</h3>
-  <button id="expBtn" onclick="S.expOpen=!S.expOpen;render()" style="margin-top:10px">Onkosten</button>
+  <h3 class="tsh keep">Onkosten en verhuur</h3>
+  <div id="xrow" class="keep">
+  <button id="expBtn" onclick="S.expOpen=!S.expOpen;render()">Onkosten</button>
   <div id="expPanel" class="box" hidden>
    <b class="sm">Onkosten voor <span id="expFor"></span></b>
    <div id="expList"></div>
@@ -1323,12 +1333,15 @@ main{overflow-x:clip}
    <div id="rentPick"></div>
    <div id="rentErr" class="err"></div>
   </div>
+  </div>
   <h3 class="tsh">Notitie</h3>
   <div class="notebox">
    <label class="l" for="noteTxt">Notitie <span id="noteFor"></span><span id="noteSt" class="notest"></span></label>
    <textarea id="noteTxt" rows="3" maxlength="2000" placeholder="Typ hier je notitie…" oninput="noteTyped()" onblur="flushNote()"></textarea>
   </div>
+  <button id="jobMore" class="keep" onclick="S.jobOpen=!S.jobOpen;render()" aria-expanded="false" hidden>Job info</button>
  </div>
+ <div id="jobBtns"></div>
  <div id="calNotes" class="card" hidden></div>
  <div id="pfWrap" hidden></div>
  <input type="file" id="pfFile" multiple hidden onchange="pfUpload(this.files);this.value=''">
@@ -3001,6 +3014,9 @@ function renderTimer() {
     if (document.activeElement !== $('startAt') && !startPend) $('startAt').value = hhmm(r.start);
   } else { $('running').textContent = ''; $('timer').textContent = '00:00:00'; startPend = null; }
   $('startRow').hidden = !r;
+  if (!r) S.jobOpen = false;
+  $('jobCard').classList.toggle('run', !!r); $('jobCard').classList.toggle('open', !!r && !!S.jobOpen);
+  $('jobMore').hidden = !r; $('jobMore').setAttribute('aria-expanded', !!S.jobOpen);
   renderCalSug();
   renderToday(); clearInterval(renderTimer.td); renderTimer.td = setInterval(renderToday, 30000);
   $('tlogo').classList.toggle('live', !!r);  /* bogen lichten op terwijl de timer loopt */
@@ -3254,7 +3270,7 @@ function renderExpenses() {
   const p = curProj();
   const all = timerItems(D.expenses);
   const sum = all.reduce((s, x) => s + Number(x.amount), 0);
-  $('expBtn').textContent = 'Onkosten' + (all.length ? ` (${all.length} · ${eur(sum)})` : '');
+  $('expBtn').textContent = 'Onkosten' + (all.length ? ` (${all.length} · ${eur(sum)})`.replace(/(?!^)\s/g, '\u00a0') : '');
   $('rentBtn').textContent = rentTodayLabel();
   renderRentPanel();
   renderTimerNote();
@@ -4422,7 +4438,7 @@ async function delMat(id) {
 function rentTodayLabel() {
   const p = curProj(), xs = timerItems(D.rentals);
   const sum = xs.reduce((s, x) => s + rentSum(x), 0);
-  return 'Verhuur' + (xs.length ? ` (${xs.length} · ${eur(sum)})` : '');
+  return 'Verhuur' + (xs.length ? ` (${xs.length} · ${eur(sum)})`.replace(/(?!^)\s/g, '\u00a0') : '');
 }
 /* Timer: uitklapvak "Verhuur", opgebouwd zoals het onkostenvak */
 function renderRentPanel() {
