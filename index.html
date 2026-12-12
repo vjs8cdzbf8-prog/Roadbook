@@ -1638,7 +1638,7 @@ const err = (id, m) => { $(id).textContent = m || ''; };
 const mark = (n, q) => { n = String(n); const i = n.toLowerCase().indexOf(q.toLowerCase());
   return !q || i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
 
-const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
+const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfData', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
 let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ = 0, DIRTY = false;
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
@@ -2373,7 +2373,7 @@ async function pdfBytes(id) {
   return S.pdfData[id];
 }
 const pdfShow = id => pdfRender(pdfBytes(id));
-async function pdfRender(bytesP) {
+async function pdfRender(bytesP, fail) {
   const box = () => { const b = $('pdfView'); return b && b.isConnected ? b : null; };
   try {
     const [bytes, lib] = await Promise.all([bytesP, pdfLib()]);
@@ -2388,7 +2388,7 @@ async function pdfRender(bytesP) {
     }
     const b2 = box(); if (b2) b2.replaceChildren(...list);
   } catch (e) {
-    const b = box(); if (b) b.innerHTML = '<p class="pdfmsg">Het voorbeeld kon niet geladen worden. Downloaden werkt wel.</p>';
+    const b = box(); if (b) b.innerHTML = `<p class="pdfmsg">${fail ? fail(e) : 'Het voorbeeld kon niet geladen worden. Downloaden werkt wel.'}</p>`;
   }
 }
 async function pdfDownload(id, ym) {
@@ -2886,6 +2886,20 @@ async function pfOpen(folder, path) {
   try { const url = await call('pfLink', folder, path); if (win) win.location = url; else location.href = url; }
   catch (e) { if (win) win.close(); toast(e.message || String(e)); }
 }
+// callsheet als voorbeeld in de app zelf; het bestand openen kan daarna nog altijd
+async function sheetShow(folder, path) {
+  const f = ((S.pf[folder] || {}).files || []).find(x => x.path == path) || {}, key = 'pf|' + path + '|' + (f.rev || f.at || ''), name = path.split('/').pop(), img = /^(jpe?g|png)$/.test(pfExt(name));
+  if (!S.pdfData[key]) { const p = S.pdfData[key] = call('pfData', folder, path); p.catch(() => { delete S.pdfData[key]; }); }
+  const data = S.pdfData[key];
+  showModal(`<div class="modal card wide" role="dialog" aria-label="Callsheet">${archHead('Callsheet')}<p class="sm" style="margin:2px 0 8px;overflow-wrap:anywhere">${esc(name)}</p>
+    <div class="pdfv pdfjs" id="pdfView" role="document" aria-label="Voorbeeld van de callsheet"><p class="pdfmsg">Callsheet laden…</p></div>
+    <button style="margin-top:10px" onclick="pfOpen(${jsAttr(folder)},${jsAttr(path)})">Bestand openen</button></div>`);
+  const fail = e => esc('Het voorbeeld kon niet geladen worden' + (e && e.message ? ': ' + e.message : '') + '. Probeer "Bestand openen".');
+  if (!img) return pdfRender(data.then(u => Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0))), fail);
+  const box = $('pdfView');
+  try { const i = new Image(); i.src = await data; i.alt = name; i.style.cssText = 'display:block;width:100%'; if (box.isConnected) box.replaceChildren(i); }
+  catch (e) { if (box.isConnected) box.innerHTML = '<p class="pdfmsg">' + fail(e) + '</p>'; }
+}
 function pfAdd() {
   $('pfFile').click();  // geen filter: op iPhone kies je dan tussen fotobibliotheek, camera en bestanden (pdf)
 }
@@ -2931,7 +2945,7 @@ function jobSheet() {
 function renderJobBtns() {
   const w = $('jobBtns'); if (!w) return;
   const ev = jobEv(), sh = jobSheet(), loc = $('loc').value.trim();
-  const h = (sh ? `<button onclick="pfOpen(${jsAttr(sh.folder)},${jsAttr(sh.path)})">${DOC_SVG}Callsheet</button>` : '')
+  const h = (sh ? `<button onclick="sheetShow(${jsAttr(sh.folder)},${jsAttr(sh.path)})">${DOC_SVG}Callsheet</button>` : '')
     + (ev && calInfo(ev).contacts ? `<button onclick="crewInfo()">${PHONE_SVG}Contact</button>` : '') + (loc ? `<button onclick="navTo()">${NAV_SVG}Navigeer</button>` : '');
   if (w.dataset.h != h) { w.dataset.h = h; w.innerHTML = h; }
 }
@@ -3006,7 +3020,7 @@ function renderTimer() {
   const r = running();
   clearInterval(tick);
   if (r) {
-    $('running').textContent = 'Loopt: ' + pLabel(r.projectId) + (r.location ? ' · ' + r.location : '');
+    $('running').textContent = pLabel(r.projectId);
     const s = new Date(r.start);
     const up = () => { const t = Math.max(0, Math.floor((Date.now() - s) / 1000));
       $('timer').textContent = pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t % 3600 / 60)) + ':' + pad(t % 60); };
