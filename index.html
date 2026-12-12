@@ -1132,7 +1132,11 @@ main{overflow-x:clip}
 .tb{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;padding:9px 12px;border-radius:9px;background:var(--bg);border-left:4px solid var(--muted)}
 .tb:nth-child(odd){background:var(--accentbg);border-left-color:var(--sig)}
 .tb b{font-variant-numeric:tabular-nums;white-space:nowrap}.tb span{min-width:0;overflow-wrap:anywhere}
-#calNotes .cnt+.tbs,#calNotes .tbs+.cnt{margin-top:10px}
+/* agendanotities: ingedeeld, met een knop naar de originele tekst */
+#calNotes .cnhd span{flex:1;min-width:0}#calNotes .cnhd button{width:auto;margin:0;padding:6px 12px;font-size:14px;font-weight:400;flex:none}
+.cng{display:grid;gap:10px;align-items:start}.cng .csb{margin:0;min-width:0}
+.cng .cnl{background:var(--accentbg);border-radius:9px;padding:9px 12px}.cng .cnl b{color:var(--accent);margin-right:8px}
+@media (min-width:900px){.cng.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cng.two .cntm{grid-column:1;grid-row:1/span 3}.cng.two .csb:not(.cntm){grid-column:2}}
 /* callsheet in de stijl van de app */
 .csw .hd{display:flex;align-items:center;gap:8px}#csT{width:auto;margin:0;padding:6px 12px;font-size:14px}
 .csmsg{color:var(--muted);text-align:center;padding:40px 0}
@@ -2745,14 +2749,29 @@ function renderCalSug() {
 function renderCalNotes() {
   renderPf();
   const w = $('calNotes'); if (!w) return;
-  const ev = D.icsOn && !STALE ? calOf() : null, info = ev ? calInfo(ev) : {}, n = info.text || '';
-  w.hidden = !n; if (!n) { w.innerHTML = ''; return; }
-  const lk = x => esc(x).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  // regels met een uur worden tijdsbalken (vanaf twee), de rest blijft gewone tekst
-  const G = []; let cnt = 0;
-  n.split('\n').forEach(l => { const r = timeLine(l), g = G[G.length - 1]; if (r) { cnt++; if (g && g.b) g.b.push(r); else G.push({ b: [r] }); } else if (g && g.t) g.t.push(l); else if (l.trim()) G.push({ t: [l] }); });
-  const body = cnt < 2 ? `<div class="cnt">${lk(n)}</div>` : G.map(g => g.b ? timeBars(g.b) : `<div class="cnt">${lk(g.t.join('\n').trim())}</div>`).join('');
-  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${body}`;
+  const ev = D.icsOn && !STALE ? calOf() : null, info = ev ? calInfo(ev) : {}, n = info.text || '', C = info.contacts || [];
+  w.hidden = !n && !C.length; if (w.hidden) { w.innerHTML = ''; return; }
+  let orig = S.cnOrig; if (orig == null) try { orig = localStorage.getItem('cnView') == 'orig'; } catch (e) {}
+  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span>Notities uit je agenda</span><button onclick="cnView(${!orig})">${orig ? 'Overzicht' : 'Original'}</button></h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${orig ? `<div class="cnt">${cnLink(String(ev.notes || '').trim())}</div>` : cnHtml(n, C, ev.loc)}`;
+}
+function cnView(orig) { S.cnOrig = orig; try { localStorage.setItem('cnView', orig ? 'orig' : 'mooi'); } catch (e) {} renderCalNotes(); }
+const cnLink = x => esc(x).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+// notities ingedeeld: info, tijdschema (regels met een uur) en contactpersonen
+function cnHtml(n, C, loc) {
+  const T = [], I = []; let cnt = 0, g = null;
+  n.split('\n').forEach(l => {
+    const r = timeLine(l);
+    if (r) { cnt++; if (!g) { const p = I[I.length - 1]; T.push(g = { h: p && p.trim() && p.length < 60 ? I.pop().trim().replace(/:$/, '') : '', b: [] }); } g.b.push(r); return; }  // tussentitel net boven de uren, bv. "Dag 2"
+    if (l.trim()) g = null;
+    if (!calContact(l, loc)) I.push(l);
+  });
+  const box = (h, b, c) => `<section class="csb ${c || ''}"><h4>${h}</h4>${b}</section>`;
+  const line = l => { const m = l.match(/^[\s•*-]*(note|nota|let op|opgelet|belangrijk|important|attention)\s*[:!]\s*(.+)$/i); return m ? `<p class="cnl"><b>${esc(cap(m[1]))}</b>${cnLink(m[2])}</p>` : `<p>${cnLink(l.trim())}</p>`; };
+  const txt = I.filter(l => l.trim()), h = [];
+  if (txt.length) h.push(box('Info', txt.map(line).join('')));
+  if (T.length) h.push(box('Timing', T.map(x => (x.h ? `<div class="csd">${esc(x.h)}</div>` : '') + timeBars(x.b)).join(''), 'cntm'));
+  if (C.length) h.push(box('Contact', C.map(c => `<div class="csc"><div><small>${esc(c.role)}</small>${esc(c.name)}${c.mail && c.mail != c.name ? `<a class="csm" href="mailto:${esc(c.mail)}">${esc(c.mail)}</a>` : ''}${c.extra ? `<small>${esc(c.extra)}</small>` : ''}</div>${c.tel ? `<a class="cst" href="tel:${esc(csTel(c.tel))}" aria-label="Bel ${esc(c.name)}">${PHONE_SVG}${esc(c.tel)}</a>` : ''}</div>`).join('')));
+  return `<div class="cng${T.length && h.length > 1 ? ' two' : ''}">${h.join('')}</div>`;
 }
 // vaste regels in de notities (die zet Claude erin bij het verwerken van een callsheet):
 //   Crew chief: Naam | telefoon | e-mail | extra      Callsheet: bestandsnaam.pdf      Map: /pad/in/Dropbox
