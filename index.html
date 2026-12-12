@@ -27,10 +27,10 @@
 .calsug .caev{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
 .calsug .caev button{width:auto;margin:0;flex:none;font-size:12px;padding:4px 10px;border-radius:999px}
 #calNotes{grid-column:1/-1}
-#calNotes .cnb{display:flex;gap:8px;margin-top:12px}
-#calNotes .cnb button{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;margin:0;padding:7px 12px;font-size:14px;white-space:nowrap}
-#calNotes .cnb svg{color:var(--sig);flex:none}
-@media (max-width:899px){#calNotes .cnb button{flex:1 1 0;min-width:0}}
+#jobBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#jobBtns:empty{display:none}
+#jobBtns button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;margin:0;padding:7px 12px;font-size:14px;white-space:nowrap}
+#jobBtns svg{color:var(--sig);flex:none}
+.navl{display:grid;gap:8px;margin-top:12px}.navl a{display:block;padding:13px;border:1px solid var(--line);border-radius:10px;text-align:center;text-decoration:none;color:inherit;font-weight:600}
 .ccm .ccr{display:flex;align-items:center;gap:12px;margin:12px 0}
 .ccm .cca{width:48px;height:48px;border-radius:50%;background:var(--accentbg);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
 .ccm dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:8px 0 0;font-size:15px}.ccm dt{color:var(--muted);font-size:13px;align-self:center}.ccm dd{margin:0;overflow-wrap:anywhere}
@@ -1295,6 +1295,7 @@ main{overflow-x:clip}
   </div>
   <label class="l" for="loc">Locatie</label>
   <div class="row2"><input id="loc" oninput="locTyped()" onblur="flushLoc()" placeholder="Bv. Antwerpen"><button id="locBtn" class="ico" onclick="useLocation()"><svg class="oi" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span>Mijn locatie</span></button></div>
+  <div id="jobBtns"></div>
   <div id="cpWrap"></div>
   <h3 class="tsh">Onkosten en verhuur</h3>
   <button id="expBtn" onclick="S.expOpen=!S.expOpen;render()" style="margin-top:10px">Onkosten</button>
@@ -2632,7 +2633,7 @@ async function calLoad(force) {
   if (!force && S.calAt && Date.now() - S.calAt < 600000 && S.calDay == ymd(new Date())) { calAuto(); return renderCalSug(); }
   if (calLoad.p) return;
   calLoad.p = true;
-  try { S.cal = ((await call('calToday', !!force)) || []).filter(e => !calRide(e)); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; }
+  try { S.cal = ((await call('calToday', !!force)) || []).filter(e => !calRide(e)).map(e => Object.assign(e, { loc: String(e.loc || '').split(/\s*\n\s*/).filter(Boolean).join(', ') })); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; }
   catch (e) { S.calErr = e.message || String(e); }
   calLoad.p = false; calAuto(); renderCalSug();
 }
@@ -2712,21 +2713,32 @@ function renderCalNotes() {
   renderPf();
   const w = $('calNotes'); if (!w) return;
   const ev = D.icsOn && !STALE ? calOf() : null, info = ev ? calInfo(ev) : {}, n = info.text || '';
-  const btns = ev && (info.callsheet && info.map || info.crew) ? `<div class="cnb">${info.callsheet && info.map ? `<button onclick="pfOpen(${esc(JSON.stringify(info.map))},${esc(JSON.stringify(info.map + '/' + info.callsheet))})">${DOC_SVG}Callsheet bekijken</button>` : ''}${info.crew ? `<button onclick="crewInfo()">${PHONE_SVG}Contact</button>` : ''}</div>` : '';
-  w.hidden = !n && !btns; if (!n && !btns) { w.innerHTML = ''; return; }
+  w.hidden = !n; if (!n) { w.innerHTML = ''; return; }
   const lnk = esc(n).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${n ? `<div class="cnt">${lnk}</div>` : ''}${btns}`;
+  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div><div class="cnt">${lnk}</div>`;
 }
 // vaste regels in de notities (die zet Claude erin bij het verwerken van een callsheet):
 //   Crew chief: Naam | telefoon | e-mail | extra      Callsheet: bestandsnaam.pdf      Map: /pad/in/Dropbox
 const DOC_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
 const PHONE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
 const DBX_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 2 0 6l6 4 6-4zm12 0-6 4 6 4 6-4zM0 14l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 19.3l6 4 6-4-6-4z"/></svg>';
+// "Venue contact: Naam, 06 12 34 56 78" of "Techniek contact: Firma": rol, naam, telefoon en e-mail eruit halen
+function calContact(l, loc) {
+  const m = l.match(/^[\s•\-*]*(venue|zaal|locatie|tech(?:nical|niek|nisch)?|productie|production|band|klant|client|event|stage ?manager|on ?site)[\s-]*(?:contact(?:persoon)?)?\s*:\s*(.+?)\s*$/i);
+  if (!m || (!/contact/i.test(l.split(':')[0]) && !/stage ?manager/i.test(m[1]))) return null;
+  let t = m[2]; const mail = (t.match(/[^\s,;|<>()]+@[^\s,;|<>()]+\.\w+/) || [''])[0]; t = t.replace(mail, '');
+  let tel = (t.match(/(?:\+|\b0)\d[\d\s./()-]{6,}\d/) || [''])[0]; t = t.replace(tel, '');
+  const d = tel.replace(/[^\d+]/g, '');
+  if (/^06\d{8}$/.test(d)) tel = /netherlands|nederland|pays-bas/i.test(loc || '') ? '+31 ' + tel.slice(1) : /france|frankrijk/i.test(loc || '') ? '+33 ' + tel.slice(1) : tel;  // buitenlands nummer ook bereikbaar vanuit België
+  const name = t.replace(/[\s,;|()<>-]+$/, '').replace(/^[\s,;|()<>-]+/, '').replace(/\s*[,;|]\s*[,;|]\s*/g, ', ');
+  const k = m[1].toLowerCase(), role = /^tech/.test(k) ? 'Techniek' : /venue|zaal|locatie/.test(k) ? 'Venue' : cap(m[1]);
+  return name || tel || mail ? { role, name: name || tel || mail, tel, mail, extra: '' } : null;
+}
 function calInfo(ev) {
   const o = { text: [] };
   String(ev.notes || '').split(/\r?\n/).forEach(l => {
     const m = l.match(/^\s*(crew ?chief|ploegleider|contact ter plaatse|contact on ?site|ter plaatse|contact|callsheet|map|dropbox)\s*:\s*(.+?)\s*$/i);
-    if (!m) return o.text.push(l);
+    if (!m) { const c = calContact(l, ev.loc); if (c) (o.contacts = o.contacts || []).push(c); return o.text.push(l); }
     const k = m[1].toLowerCase().replace(/\s/g, '');
     if (k == 'callsheet') o.callsheet = m[2];
     else if (k == 'map' || k == 'dropbox') o.map = m[2].replace(/\/+$/, '').replace(/^(?!\/)/, '/');
@@ -2738,7 +2750,7 @@ function calInfo(ev) {
   return o;
 }
 function crewInfo() {
-  const ev = calOf(), L = ev && calInfo(ev).contacts; if (!L) return;
+  const ev = jobEv(), L = ev && calInfo(ev).contacts; if (!L) return;
   const one = c => { const nw = c.name.split(/\s+/).filter(Boolean), ini = ((nw[0] || '')[0] + (nw.length > 1 ? nw[nw.length - 1][0] : '')).toUpperCase(), tel = c.tel.replace(/[^\d+]/g, '');
     return `<div class="ccp"><div class="ccrole">${esc(c.role)}</div><div class="ccr"><div class="cca">${esc(ini)}</div><b style="font-size:17px">${esc(c.name)}</b></div>
       <dl>${c.tel ? `<dt>Telefoon</dt><dd>${esc(c.tel)}</dd>` : ''}${c.mail ? `<dt>E-mail</dt><dd><a href="mailto:${esc(c.mail)}">${esc(c.mail)}</a></dd>` : ''}${c.extra ? `<dt>Info</dt><dd>${esc(c.extra)}</dd>` : ''}</dl>
@@ -2766,11 +2778,12 @@ function pfFolder() {
   return p && (D.pFolders || {})[p] ? { folder: D.pFolders[p], p } : { folder: '', p };
 }
 function renderPf() {
+  renderJobBtns();
   const w = $('pfWrap'); if (!w) return;
   if (!D.dbxLinked || STALE) { w.hidden = true; return; }
   const { folder, p } = pfFolder();
   if (!folder && !p) { w.hidden = true; return; }
-  const fk = !folder && p && D.pRoot ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
+  const fk = !folder && p ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
   if (fk && !fd) pfAuto(p, fk);
   w.hidden = false;
   let v = 'grid'; try { v = localStorage.getItem('pfView') || 'grid'; } catch (e) {}
@@ -2780,10 +2793,10 @@ function renderPf() {
   let body;
   if (!folder && fk && (!fd || fd.busy)) body = '<p class="sm">Projectmap zoeken in Dropbox…</p>';
   else if (!folder && fd && fd.err) body = `<p class="err">${esc(fd.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfPick()">Map kiezen</button>`;
-  else if (!folder && fd) body = `<p class="sm" style="margin:0 0 6px">Geen map gevonden in ${esc(fd.root || D.pRoot)}${fd.missing ? ' (die map bestaat nog niet)' : ''}.</p>
+  else if (!folder && fd && D.pRoot) body = `<p class="sm" style="margin:0 0 6px">Geen map gevonden in ${esc(fd.root || D.pRoot)}${fd.missing ? ' (die map bestaat nog niet)' : ''}.</p>
     <p style="margin:0 0 8px;font-size:14px;overflow-wrap:anywhere">${FOLDER_SVG.replace('width="20" height="20"', 'width="16" height="16" style="vertical-align:-3px;color:var(--sig)"')} ${esc(fd.name || '')}</p>
     <div class="row2"><button onclick='pfMakeNow(${esc(JSON.stringify(p))})'>Map aanmaken</button><button onclick="pfPick()">Andere map kiezen</button></div>`;
-  else if (!folder) body = `<p class="sm" style="margin:0 0 8px">Nog geen Dropbox-map voor ${esc(pLabel(p))}.</p><div class="row2"><button style="margin:0" onclick="pfPick()">Map kiezen</button>${D.dbxLinked ? '<button style="margin:0" onclick="show(6)">Hoofdmap instellen</button>' : ''}</div>`;
+  else if (!folder) body = `<p class="sm" style="margin:0 0 8px">Geen map gevonden in Dropbox voor ${esc(pLabel(p))}. De naam moet beginnen met de datum, bv. ${esc(fd && fd.name || '')}.</p><div class="row2"><button style="margin:0" onclick="pfPick()">Map kiezen</button>${D.dbxLinked ? '<button style="margin:0" onclick="show(6)">Hoofdmap instellen</button>' : ''}</div>`;
   else if (!st || (!st.files && !st.err)) body = '<p class="sm">Bestanden laden…</p>';
   else if (st.err) body = `<p class="err">${esc(st.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfLoad(${esc(JSON.stringify(folder))},true)">Opnieuw proberen</button>`;
   else {
@@ -2881,6 +2894,43 @@ async function pfUpload(files) {
   setTimeout(() => { S.pfQ = null; renderPf(); }, 4000);
   pfLoad(folder, true);
 }
+// ---------- knoppen bij de job: callsheet, contact en navigatie ----------
+const NAV_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>';
+// de afspraak, enkel als ze bij het gekozen project hoort
+function jobEv() {
+  const ev = D.icsOn && !STALE ? calOf() : null; if (!ev) return null;
+  const r = running(), p = r ? r.projectId : curProj(); if (!p) return ev;
+  const m = calMatch(ev); return m.pid ? (m.pid == p ? ev : null) : !m.cid || m.cid == (project(p) || {}).clientId ? ev : null;
+}
+// callsheet in de projectmap: de naam uit de notities, anders een bestand met "callsheet" in de naam, anders de enige pdf met de klant- of projectnaam
+function jobSheet() {
+  if (!D.dbxLinked || STALE) return null;
+  const { folder, p } = pfFolder(), ev = jobEv(), info = ev ? calInfo(ev) : {}, F = ((S.pf[folder] || {}).files || []).filter(f => !f.dir);
+  if (info.callsheet && info.map) return { folder: info.map, path: info.map + '/' + info.callsheet };
+  if (!folder) return null;
+  const own = /\(uit agenda\)/i, L = F.filter(f => /(call|crew)[\s_-]?sheet/i.test(f.name)), real = L.filter(f => !own.test(f.name));
+  const T = p ? calToks(pLabel(p)).filter(w => w.length >= 4) : [];
+  const named = F.filter(f => pfExt(f.name) == 'pdf' && !L.includes(f) && T.some(w => calNorm(f.name).split(' ').includes(w)) && !/rider|plot|patch|quote|offerte|factuur|invoice|plan\b/i.test(f.name));
+  const newest = A => A.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  const f = newest(real) || (named.length == 1 ? named[0] : null) || newest(L);
+  return f ? { folder, path: f.path } : null;
+}
+function renderJobBtns() {
+  const w = $('jobBtns'); if (!w) return;
+  const ev = jobEv(), sh = jobSheet(), loc = $('loc').value.trim();
+  const h = (sh ? `<button onclick="pfOpen(${jsAttr(sh.folder)},${jsAttr(sh.path)})">${DOC_SVG}Callsheet</button>` : '')
+    + (ev && calInfo(ev).contacts ? `<button onclick="crewInfo()">${PHONE_SVG}Contact</button>` : '') + (loc ? `<button onclick="navTo()">${NAV_SVG}Navigeer</button>` : '');
+  if (w.dataset.h != h) { w.dataset.h = h; w.innerHTML = h; }
+}
+$('loc').addEventListener('input', () => renderJobBtns());
+function navTo() {
+  const loc = $('loc').value.trim(); if (!loc) return toast('Vul eerst een locatie in');
+  // "Zaal, Straat 5, 1000 Stad": Waze zoekt beter op enkel het adres
+  const i = loc.indexOf(','), adr = i > 0 && !/\d/.test(loc.slice(0, i)) && /\d/.test(loc.slice(i)) ? loc.slice(i + 1).trim() : loc, q = encodeURIComponent(loc);
+  const L = [['Apple Maps', 'https://maps.apple.com/?daddr=' + q + '&dirflg=d'], ['Google Maps', 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + q], ['Waze', 'https://waze.com/ul?navigate=yes&q=' + encodeURIComponent(adr)]];
+  showModal(`<div class="modal card" role="dialog" aria-label="Navigeer naar de locatie"><h3>Navigeer naar</h3><p class="sm">${esc(loc)}</p>
+    <div class="navl">${L.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,0)">${n}</a>`).join('')}</div><button style="margin-top:10px" onclick="closeModal()">Annuleren</button></div>`);
+}
 // map kiezen voor het project (bladeren in Dropbox)
 async function pfPick(path, mode) {
   const root = mode == 'root', p = root ? null : pfFolder().p; if (!root && !p) return toast('Kies eerst een project');
@@ -2894,7 +2944,7 @@ async function pfPick(path, mode) {
   const pick = root ? `pfRootPicked(${J(r.path)})` : `closeModal();pfSave(${J(p)},${J(r.path)})`;
   showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>${title}</h3><div class="dbxcrumbs">${crumbs}</div>
     <div class="dbxlist">${r.err ? `<p class="err">${esc(r.err)}</p>` : r.folders.length ? r.folders.map(f => `<button class="dbxf" onclick='pfPick(${J(f.path)}${M})'>${FOLDER_SVG}<span>${esc(f.name)}</span><b aria-hidden="true">›</b></button>`).join('') : '<p class="sm">Geen submappen in deze map.</p>'}</div>
-    ${root ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="pRootYear" style="width:auto;margin:0" ${!D.pRoot || /\{jaar\}/i.test(D.pRoot) ? 'checked' : ''}> Per jaar een submap (…/${ymd(new Date()).slice(0, 4)})</label>` : ''}
+    ${root ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="pRootYear" style="width:auto;margin:0" ${/\{jaar\}/i.test(D.pRoot || '') || /\/(19|20)\d\d$/.test(r.path || '') || r.folders.some(f => /^(19|20)\d\d$/.test(f.name)) ? 'checked' : ''}> Per jaar een submap (…/${ymd(new Date()).slice(0, 4)})</label>` : ''}
     <div class="row2" style="margin-top:10px"><button onclick="closeModal()">Annuleren</button>${r.path ? `<button onclick='${pick}'>Deze map kiezen</button>` : ''}</div></div>`);
 }
 // ---------- agendalink in Settings ----------
@@ -3093,6 +3143,7 @@ function renderLoc() {
   renderLoc.k = id;
   if (realId(was) != id) $('loc').value = locPend && realId(locPend.id) == id ? locPend.t : val;
   else if (!locPend && document.activeElement !== $('loc')) $('loc').value = val;
+  renderJobBtns();
 }
 function locTyped() {
   const r = running(); clearTimeout(locTyped.c); locTyped.c = setTimeout(renderCarpool, 900);
