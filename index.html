@@ -1137,6 +1137,27 @@ main{overflow-x:clip}
 .cng{display:grid;gap:10px;align-items:start}.cng .csb{margin:0;min-width:0}
 .cng .cnl{background:var(--accentbg);border-radius:9px;padding:9px 12px}.cng .cnl b{color:var(--accent);margin-right:8px}
 @media (min-width:900px){.cng.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cng.two .cntm{grid-column:1;grid-row:1/span 3}.cng.two .csb:not(.cntm){grid-column:2}}
+/* compact overzicht ("Minder info"): datum, klant + project, status, dan rechts uren, km en bedrag */
+.dmini{display:grid;grid-template-columns:20px 56px minmax(0,1fr) 80px 120px 84px 110px;align-items:center;column-gap:24px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--cc,var(--line));border-radius:10px;padding:9px 16px;margin:0 0 6px;cursor:pointer;font-size:14px}
+.dmini .dmx{display:flex;align-items:center;margin:0;cursor:pointer}.dmini .dmx input{margin:0;width:18px;height:18px}
+.dmini.sel{background:var(--accentbg)}
+@media (max-width:899px){.dkonly{display:none!important}}
+.dmini:hover{border-color:var(--sig);border-left-color:var(--cc,var(--sig))}
+.dmini .dmd{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dmini .dmc{min-width:0;display:flex;gap:10px;align-items:baseline;overflow:hidden}.dmini .dmc b,.dmini .dmc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmini .dmc span{color:var(--muted)}
+.dmini .dms{justify-self:start;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+.dmini.is-inv .dms{background:#e6f4ec;color:#1d7a4f}
+.dmini .dmh{font-weight:700;text-align:right;white-space:nowrap}.dmini .dmk{color:var(--muted);text-align:left;white-space:nowrap}.dmini .dme{font-weight:700;color:var(--accent);text-align:right;white-space:nowrap}
+.dmini .dmm{display:none}
+@media (max-width:899px){
+ .dmini{grid-template-columns:44px minmax(0,1fr) auto auto;grid-template-areas:"d c s h" "d m m e";column-gap:12px;row-gap:2px;padding:8px 12px}
+ .dmini .dmd{grid-area:d;align-self:center;font-size:13px}
+ .dmini .dmc{grid-area:c}.dmini .dmc span{display:none}
+ .dmini .dms{grid-area:s;justify-self:end;font-size:11px;padding:1px 7px}
+ .dmini .dmh{grid-area:h}.dmini .dme{grid-area:e;font-size:13px}
+ .dmini .dmk,.dmini .dmx{display:none}
+ .dmini .dmm{grid-area:m;display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 /* agendanotities: rustig maar met wat kleur; geen kaders of gekleurde balken */
 #calNotes .cng{gap:2px}
 @media (min-width:900px){#calNotes .cng.two{column-gap:36px}}
@@ -2940,10 +2961,17 @@ function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
 async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: path }); renderPf();
   try { setD(await call('pfSet', p, path)); } catch (e) { D.pFolders = was; } renderPf(); }
 // bestand openen: venster meteen openen (anders blokkeert iOS het), dan de tijdelijke link erin zetten
+// bestand openen: eerst de tijdelijke link ophalen, dan een gewone link tonen om op te tikken.
+// (een leeg venster vooraf openen en daarna de link erin zetten werkt niet in de app op iPhone: dat bleef about:blank)
 async function pfOpen(folder, path) {
-  const win = window.open('', '_blank');
-  try { const url = await call('pfLink', folder, path); if (win) win.location = url; else location.href = url; }
-  catch (e) { if (win) win.close(); toast(e.message || String(e)); }
+  const name = String(path).split('/').pop();
+  const box = h => showModal(`<div class="modal card" role="dialog" aria-label="Bestand openen"><div class="hd"><h3 style="margin:0;overflow-wrap:anywhere">${esc(name)}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>${h}</div>`);
+  box('<p class="sm">Link ophalen bij Dropbox…</p>');
+  try {
+    const url = await call('pfLink', folder, path);
+    box(`<a href="${esc(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,300)" style="display:block;text-align:center;margin-top:12px;padding:12px;border-radius:10px;background:var(--sig);color:#fff;text-decoration:none;font-weight:600">Openen</a>
+      <p class="sm" style="margin:8px 0 0">De link blijft 4 uur geldig.</p>`);
+  } catch (e) { box(`<p class="err">${esc(e.message || String(e))}</p>`); }
 }
 // "17:00: get-in" of "19:30 – 20:30 set 1": uur en omschrijving; anders null
 function timeLine(l) {
@@ -3856,13 +3884,14 @@ function renderOverview() {
 
   $('selbar').className = n ? 'selbar' : 'selhint';
   $('selbar').innerHTML = n
-    ? `<div class="hd"><b>${n} geselecteerd</b><button class="ico" onclick="clearSel()">Selectie wissen</button></div>
+    ? `<div class="hd"><b>${selG.length} ${selG.length == 1 ? 'dagkaart' : 'dagkaarten'} geselecteerd</b><button class="ico" onclick="clearSel()">Selectie wissen</button></div>
        <div class="row2"><button onclick="bulkInv(true)">Gefactureerd</button><button onclick="bulkInv(false)">Open</button>${S.sel.size > 1 ? '<button onclick="mergeSel()">Samenvoegen</button>' : ''}
        <button onclick="bulkDel()" style="color:var(--danger)">Verwijderen</button></div>`
-    : (G.length ? `<div class="hd"><span class="sm">Vink dagkaarten aan om ze samen aan te passen of samen te voegen; hun onkosten gaan mee.</span><button class="ico" onclick="selAll()">Alles selecteren</button></div>` : '');
+    : (G.length ? (ovMini() ? `<div class="hd"><span class="sm dkonly">Vink dagkaarten aan om ze samen aan te passen of samen te voegen.</span><span style="display:flex;gap:8px;flex:none;margin-left:auto"><button class="ico" onclick="setMini(false)">Meer info</button><button class="ico dkonly" onclick="selAll()">Alles selecteren</button></span></div>`
+      : `<div class="hd"><span class="sm">Vink dagkaarten aan om ze samen aan te passen of samen te voegen; hun onkosten gaan mee.</span><span style="display:flex;gap:8px;flex:none"><button class="ico" onclick="setMini(true)">Minder info</button><button class="ico" onclick="selAll()">Alles selecteren</button></span></div>`) : '');
 
   const rest = G.length - shown.length;
-  $('days').innerHTML = shown.map(r => r.k == S.edit && !S.calEd ? editCard(r) : dayCard(r)).join('') +
+  $('days').innerHTML = shown.map(r => r.k == S.edit && !S.calEd ? editCard(r) : ovMini() ? dayMini(r) : dayCard(r)).join('') +
     (rest ? `<button class="more" onclick="S.lim += 20; renderOverview()">Toon meer <span class="sm">(nog ${rest} ${rest == 1 ? 'dag' : 'dagen'})</span></button>` : '');
 
   const per = {};
@@ -4011,6 +4040,29 @@ function kmz(loc) {
 }
 async function cardTariff(k, v) { await act('setCardTariff', k, v); }
 
+// compacte weergave van het overzicht: enkel datum, klant, project, open/gefactureerd, uren, km en bedrag
+function ovMini() { if (S.mini == null) try { S.mini = localStorage.getItem('ovMini') == '1'; } catch (e) { S.mini = false; } return S.mini; }
+function setMini(v) { S.mini = v; try { localStorage.setItem('ovMini', v ? '1' : '0'); } catch (e) {} S.edit = null; renderOverview(); }
+// vinkje in de compacte weergave: selecteert alle jobs van die dagkaart (of de dag zonder jobs)
+function miniSel(k, on) {
+  const r = groups().find(g => g.k == k); if (!r) return;
+  if (r.E.length) r.E.forEach(e => on ? S.sel.add(e.id) : S.sel.delete(e.id)); else on ? S.selXDay.add(k) : S.selXDay.delete(k);
+  renderOverview();
+}
+function dayMini(r) {
+  const pr = project(r.p), d = new Date(r.day + 'T12:00:00');
+  const dt = r.day.slice(8, 10) + '/' + r.day.slice(5, 7);
+  const on = r.E.length ? r.E.every(e => S.sel.has(e.id)) : S.selXDay.has(r.k);
+  return `<div class="dmini ${r.inv ? 'is-inv' : 'is-open'}${on ? ' sel' : ''}" style="--cc:${colorOf(client(pr.clientId))}" onclick="cardInfo('${r.k}')" role="button" tabindex="0">
+    <label class="dmx" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Selecteren"${on ? ' checked' : ''} onchange="miniSel('${r.k}',this.checked)"></label>
+    <span class="dmd">${esc(dt)}</span>
+    <span class="dmc"><b>${esc(client(pr.clientId).name)}</b><span>${esc(pr.name)}</span></span>
+    <span class="dmk">${r.km ? fmtKm(r.km) + ' km' : ''}</span>
+    <span class="dms">${r.inv ? 'Gefactureerd' : 'Open'}</span>
+    <span class="dmh">${hm(r.m)}</span>
+    <span class="dme">${eur(r.fac)}</span>
+    <span class="dmm">${esc(pr.name)}${r.km ? ' · ' + fmtKm(r.km) + ' km' : ''}</span></div>`;
+}
 function dayCard(r) {
   const note = noteOf(r.k);
   return `<div class="day ${r.inv ? 'is-inv' : 'is-open'}" style="--cc:${colorOf(client(project(r.p).clientId))}" onclick="cardTap(event,'${r.k}')">${cardHead(r)}
