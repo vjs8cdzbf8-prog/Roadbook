@@ -538,6 +538,11 @@ nav button.on{background:var(--graf);border-color:var(--graf);color:#fff}
 .cev b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px}
 .cev.inv{opacity:.6}
+/* geplande jobs uit de agenda: grijs en gestreept omkaderd, nog niet gewerkt */
+.cev.plan,.cmj.plan{background:var(--card);border:1.5px dashed color-mix(in srgb,var(--muted) 60%,transparent);border-left:4px dashed var(--cc,#999);color:var(--muted);box-shadow:none}
+.cev.plan:hover,.cmj.plan:hover{background:var(--bg)}
+.cev.plan b,.cmj.plan{color:var(--muted)}
+.cev.plan i,.cmj.plan i{font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
 .cev.run{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cc) 22%,var(--card)) 0 8px,color-mix(in srgb,var(--cc) 10%,var(--card)) 8px 16px)}
 .cnow{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:1;pointer-events:none}
 .cnow::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
@@ -1703,7 +1708,7 @@ const err = (id, m) => { $(id).textContent = m || ''; };
 const mark = (n, q) => { n = String(n); const i = n.toLowerCase().indexOf(q.toLowerCase());
   return !q || i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
 
-const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfData', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
+const READS = ['getData', 'calRange', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfData', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
 let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ = 0, DIRTY = false;
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
@@ -4386,6 +4391,7 @@ const calTip = (r, s, e) => [client(project(r.p).clientId).name, project(r.p).na
 
 function renderCal() {
   if (!$('v10') || $('v10').hidden) return;
+  planLoad();
   $('cmW').classList.toggle('on', S.calMode == 'w'); $('cmM').classList.toggle('on', S.calMode == 'm');
   const days = calDays(), all = groups(), today = ymd(new Date());
   if (S.calMode == 'w') {
@@ -4423,6 +4429,7 @@ function calWeek(days, all, today) {
   all.forEach(r => r.E.forEach(e => { const s = new Date(e.start), en = new Date(e.end); if (+en > t0 && ymd(s) <= days[6]) add(r, e, s, en, false); }));
   const run = (D.entries || []).find(e => e.start && !e.end);
   if (run) add({ k: '', p: run.projectId, E: [run], inv: false }, run, new Date(run.start), new Date(), true);
+  calPlans(days).forEach(x => { if (!x.ev.allDay) add({ k: '', p: x.m.pid, plan: x }, { start: x.ev.start, end: x.ev.end }, new Date(x.ev.start), new Date(x.ev.end), false); });
   // altijd 0 tot 24 uur; het kader scrollt zelf en opent bij het vroegste begin overdag (standaard 7 uur)
   const h0 = 0, h1 = 24, H = 24 * CAL_H;
   let first = 7;
@@ -4430,7 +4437,8 @@ function calWeek(days, all, today) {
   S.calTop = Math.max(0, first - 0.5) * CAL_H;
   const head = days.map(d => {
     const R = all.filter(r => r.day == d), m = R.reduce((x, r) => x + r.m, 0), wd = CAL_WD[(new Date(d + 'T12:00:00').getDay() + 6) % 7];
-    const extra = R.filter(r => !r.E.length).map(r => `<button style="--cc:${calColor(r.p)}" onclick="calOpen('${r.k}')" title="Onkosten of verhuur zonder job">${esc(client(project(r.p).clientId).name)} · ${eur(r.xs + r.rs)}</button>`).join('');
+    const extra = R.filter(r => !r.E.length).map(r => `<button style="--cc:${calColor(r.p)}" onclick="calOpen('${r.k}')" title="Onkosten of verhuur zonder job">${esc(client(project(r.p).clientId).name)} · ${eur(r.xs + r.rs)}</button>`).join('')
+      + calPlans([d]).filter(x => x.ev.allDay).map(x => `<button class="cmj plan" style="--cc:${x.m.pid ? calColor(x.m.pid) : '#999'}" onclick="planOpen(${x.i})">${esc(x.m.cid ? client(x.m.cid).name : x.ev.title)} <i>gepland</i></button>`).join('');
     return `<div class="cwh${d == today ? ' ctd' : ''}">${wd}<b>${+d.slice(8)}</b><span class="cwt">${m ? hm(m) : ''}</span>${extra}</div>`;
   }).join('');
   const labels = `<div class="cwl" style="height:${H}px">${Array.from({ length: h1 - h0 - 1 }, (_, i) => `<span style="top:${(i + 1) * CAL_H}px">${pad(h0 + i + 1)}:00</span>`).join('')}</div>`;
@@ -4447,6 +4455,9 @@ function calWeek(days, all, today) {
     flush();
     const ev = L.map(g => {
       const top = (g.h0 - h0) * CAL_H, ht = Math.max(18, (g.h1 - g.h0) * CAL_H - 2);
+      if (g.r.plan) { const x = g.r.plan, nm = x.m.cid ? client(x.m.cid).name : x.ev.title;
+        return `<button class="cev plan" style="--cc:${x.m.pid ? calColor(x.m.pid) : '#999'};top:${top}px;height:${ht}px;left:calc(${g.l / g.n * 100}% + 2px);width:calc(${100 / g.n}% - 4px)"
+          onclick="event.stopPropagation();planOpen(${x.i})" title="${esc('Gepland · ' + x.ev.title)}"><b>${esc(nm)}</b>${ht < 34 ? '' : `<span><i>gepland</i> ${hhmm(x.ev.start)} – ${hhmm(x.ev.end)}</span><span>${esc(x.m.pid ? project(x.m.pid).name : '')}</span>`}</button>`; }
       const cli = client(project(g.r.p).clientId).name, small = ht < 34;
       const click = g.run ? 'show(1)' : `calOpen('${g.r.k}')`;
       return `<button class="cev${g.r.inv ? ' inv' : ''}${g.run ? ' run' : ''}" style="--cc:${calColor(g.r.p)};top:${top}px;height:${ht}px;left:calc(${g.l / g.n * 100}% + 2px);width:calc(${100 / g.n}% - 4px)"
@@ -4474,11 +4485,76 @@ function calMonth(days, all, today) {
       const cli = client(project(r.p).clientId).name, t = r.E.length ? hhmm(r.E[0].start) : '';
       return `<button class="cmj${r.inv ? ' inv' : ''}" style="--cc:${calColor(r.p)}" onclick="event.stopPropagation();calOpen('${r.k}')"
         title="${esc(r.E.length ? calTip(r, new Date(r.E[0].start), new Date(r.E[r.E.length - 1].end)) + ' · ' + hm(r.m) : cli + ' · onkosten ' + eur(r.xs + r.rs))}">${t ? `<small>${t}</small> ` : ''}${esc(cli)}</button>`;
-    }).join('') + (R.length > MAX ? `<button class="cmore" onclick="event.stopPropagation();calGoWeek('${d}')">+${R.length - MAX} meer</button>` : '');
+    }).join('') + calPlans([d]).slice(0, Math.max(0, MAX - R.length)).map(x => `<button class="cmj plan" style="--cc:${x.m.pid ? calColor(x.m.pid) : '#999'}" onclick="event.stopPropagation();planOpen(${x.i})" title="${esc('Gepland · ' + x.ev.title)}">${x.ev.allDay ? '' : `<small>${hhmm(x.ev.start)}</small> `}${esc(x.m.cid ? client(x.m.cid).name : x.ev.title)}</button>`).join('')
+      + (R.length > MAX ? `<button class="cmore" onclick="event.stopPropagation();calGoWeek('${d}')">+${R.length - MAX} meer</button>` : '');
     return `<div class="cmc${d.slice(0, 7) != ym ? ' out' : ''}${d == today ? ' ctd' : ''}" onclick="calNew('${d}')">
       <div class="cmh"><button class="cmd" onclick="event.stopPropagation();calGoWeek('${d}')" title="Week bekijken">${+d.slice(8)}</button><span class="sm">${m ? hm(m) : ''}</span></div>${chips}</div>`;
   }).join('');
   return `<div class="calscroll"><div class="cm">${CAL_WD.map(w => `<div class="cmw">${w}</div>`).join('')}${cells}</div></div>`;
+}
+
+/* ---- geplande jobs uit de agenda (iCloud) ----
+   Afspraken van vandaag tot 8 weken vooruit, enkel om te tonen: ze tellen nergens mee en komen niet in de Sheet.
+   Een afspraak verdwijnt zodra ze voorbij is of er voor dat project op die dag al een dagkaart is. */
+function planLoad(force) {
+  if (!D.icsOn || STALE) { S.plan = null; return; }
+  if (!force && (S.planBusy || (S.planAt && Date.now() - S.planAt < 600000 && S.planDay == ymd(new Date())))) return;
+  S.planBusy = true;
+  call('calRange', ymd(new Date()), 56).then(L => { S.plan = L || []; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
+    .catch(() => {}).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); });
+}
+function calPlans(days) {
+  if (!D.icsOn || !S.plan) return [];
+  const now = Date.now(), G = groups();
+  return S.plan.map((ev, i) => {
+    const d0 = ymd(new Date(ev.start)), d1 = ev.allDay ? dAdd(ymd(new Date(+new Date(ev.end) - 1)), 0) : d0;  // hele dagen: tot en met de laatste dag
+    return { ev, i, d: days.find(d => d >= d0 && d <= d1) };
+  }).filter(x => {
+    if (!x.d || +new Date(x.ev.end) <= now) return false;
+    x.m = calMatch(x.ev);
+    return !(x.m.pid && G.some(r => r.day == x.d && r.p == x.m.pid && r.E.length));  // al gewerkt: de dagkaart telt
+  });
+}
+// tik op een geplande job: info uit de agenda, en er een klant/project van maken of koppelen
+function planOpen(i) {
+  const ev = (S.plan || [])[i]; if (!ev) return;
+  const m = calMatch(ev), info = calInfo(ev), g = calNewCli(ev), J = x => jsAttr(x);
+  const when = cap(fmtDay(ymd(new Date(ev.start)))) + (ev.allDay ? ' · hele dag' : ' · ' + hhmm(ev.start) + ' – ' + hhmm(ev.end));
+  let act;
+  if ((m.kind == 'exact' || m.kind == 'learned') && m.pid) act = `<p style="margin:10px 0 0">Hoort bij <b>${esc(pLabel(m.pid))}</b>.</p>`;
+  else if (m.kind == 'similar') act = `<p style="margin:10px 0 6px">Bedoel je <b>${esc(pLabel(m.pid))}</b>?</p><div class="row2"><button onclick="planLink(${i},${J(m.pid)})">Ja, koppelen</button><button onclick="planNewForm(${i})">Nieuw project</button></div>`;
+  else if (m.cid) act = `<p style="margin:10px 0 6px">Klant herkend: <b>${esc(client(m.cid).name)}</b>. Nieuw project:</p>
+    <input id="plP" value="${esc(m.name || g.proj || '')}" placeholder="Projectnaam"><button style="margin-top:6px" onclick="planMake(${i},${J(m.cid)})">Project aanmaken</button>`;
+  else act = `<p style="margin:10px 0 6px">Nog geen klant voor deze afspraak. Maak er een project van:</p>
+    <input id="plC" value="${esc(g.cli || '')}" placeholder="Klant"><input id="plP" value="${esc(g.proj || '')}" placeholder="Project" style="margin-top:6px">
+    <button style="margin-top:6px" onclick="planMake(${i},'')">Klant en project aanmaken</button>`;
+  const n = String(info.text || '').trim();
+  showModal(`<div class="modal card" role="dialog" aria-label="Geplande job">
+    <div class="hd"><h3 style="margin:0">${esc(ev.title || 'Afspraak')}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <p class="sm" style="margin:4px 0 0"><b style="color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.05em">Gepland</b> · ${esc(when)}${ev.loc ? ' · ' + esc(ev.loc) : ''}</p>
+    ${act}
+    ${n ? `<details style="margin-top:12px"><summary class="sm">Notities uit je agenda</summary><div style="white-space:pre-wrap;font-size:14px;margin-top:6px">${esc(n)}</div></details>` : ''}
+    <p class="sm" style="margin-top:12px">Op de dag zelf start je de job op het Timer-scherm; dan wordt het een gewone dagkaart.</p></div>`);
+}
+function planNewForm(i) { const ev = S.plan[i], m = calMatch(ev); planOpenNew(i, m.cid); }
+function planOpenNew(i, cid) {
+  const ev = S.plan[i], g = calNewCli(ev);
+  showModal(`<div class="modal card" role="dialog" aria-label="Nieuw project"><div class="hd"><h3 style="margin:0">Nieuw project</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <p class="sm">Voor ${esc(client(cid).name)}</p><input id="plP" value="${esc(g.proj || ev.title || '')}" placeholder="Projectnaam">
+    <button style="margin-top:6px" onclick="planMake(${i},${jsAttr(cid)})">Project aanmaken</button></div>`);
+}
+// koppelen: de app onthoudt de titel, zodat deze afspraak (en de volgende met dezelfde titel) bij dat project hoort
+async function planLink(i, pid) {
+  const ev = S.plan[i]; try { setD(await call('calLearn', calNorm(ev.title), pid)); } catch (e) { return toast(e.message || String(e)); }
+  closeModal(); toast('Gekoppeld aan ' + pLabel(pid)); renderCal();
+}
+async function planMake(i, cid) {
+  const ev = S.plan[i], pn = ($('plP') ? $('plP').value : '').trim();
+  if (!cid) { const cn = ($('plC') ? $('plC').value : '').trim(); if (!cn) return toast('Geef een klantnaam in'); cid = await act('addClient', cn); if (!cid) return; }
+  if (!pn) return toast('Geef een projectnaam in');
+  const pid = await act('addProject', cid, pn); if (!pid) return;
+  try { setD(await call('calLearn', calNorm(ev.title), pid)); } catch (e) {}
+  closeModal(); toast('Project aangemaakt: ' + pLabel(pid)); renderCal();
 }
 
 /* ---- dagkaart bewerken in een venster ---- */
