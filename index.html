@@ -2971,13 +2971,13 @@ async function pfOpen(folder, path) {
   let url;
   try { url = await call('pfLink', folder, path); } catch (e) { return box(`<p class="err">${esc(e.message || String(e))}</p>`); }
   const btn = 'display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:12px;border-radius:10px;font-weight:600;text-decoration:none;font-size:15px';
-  const open = `<a href="${esc(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,300)" style="${btn};background:var(--sig);color:#fff;border:1px solid var(--sig)">Openen</a>`;
+  const open = `<a href="${esc(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,300)" style="${btn};background:var(--sig);color:#fff;border:1px solid var(--sig)">Open</a>`;
   const view = kind == 'img' ? `<img src="${esc(url)}" alt="${esc(name)}" style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px">`
     : kind == 'pdf' ? `<iframe src="${esc(url)}" title="${esc(name)}" style="display:block;width:100%;height:70vh;margin-top:12px;border:1px solid var(--line);border-radius:8px"></iframe>`
     : kind == 'vid' ? `<video src="${esc(url)}" controls playsinline style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px"></video>` : '';
   pfOpen.v = () => box(`${view}<div style="display:flex;gap:8px;margin-top:12px">${open}</div>`, true);
-  box(`<div style="display:flex;gap:8px;margin-top:12px">${view ? `<button onclick="pfOpen.v()" style="${btn};width:auto">Bekijken</button>` : ''}${open}</div>
-    <p class="sm" style="margin:8px 0 0">${view ? 'Bekijken toont het bestand hier in de app; Openen opent het in je browser of de Dropbox-app.' : 'Dit soort bestand kan de app niet zelf tonen; Openen opent het in je browser of de Dropbox-app.'}</p>`);
+  box(`<div style="display:flex;gap:8px;margin-top:12px">${view ? `<button onclick="pfOpen.v()" style="${btn};width:auto">View</button>` : ''}${open}</div>
+    <p class="sm" style="margin:8px 0 0">${view ? 'View toont het bestand hier in de app; Open opent het in je browser of de Dropbox-app.' : 'Dit soort bestand kan de app niet zelf tonen; Open opent het in je browser of de Dropbox-app.'}</p>`);
 }
 // "17:00: get-in" of "19:30 – 20:30 set 1": uur en omschrijving; anders null
 function timeLine(l) {
