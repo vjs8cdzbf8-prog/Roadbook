@@ -2961,17 +2961,23 @@ function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
 async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: path }); renderPf();
   try { setD(await call('pfSet', p, path)); } catch (e) { D.pFolders = was; } renderPf(); }
 // bestand openen: venster meteen openen (anders blokkeert iOS het), dan de tijdelijke link erin zetten
-// bestand openen: eerst de tijdelijke link ophalen, dan een gewone link tonen om op te tikken.
-// (een leeg venster vooraf openen en daarna de link erin zetten werkt niet in de app op iPhone: dat bleef about:blank)
+// bestand: eerst de tijdelijke link ophalen, dan kiezen tussen Bekijken (preview hier in de app) en Openen (in de browser
+// of de Dropbox-app). Een leeg venster vooraf openen werkt niet op iPhone (bleef about:blank), daarom een gewone link.
 async function pfOpen(folder, path) {
-  const name = String(path).split('/').pop();
-  const box = h => showModal(`<div class="modal card" role="dialog" aria-label="Bestand openen"><div class="hd"><h3 style="margin:0;overflow-wrap:anywhere">${esc(name)}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>${h}</div>`);
+  const name = String(path).split('/').pop(), ext = pfExt(name);
+  const kind = /^(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(ext) ? 'img' : ext == 'pdf' ? 'pdf' : /^(mp4|mov|m4v)$/.test(ext) ? 'vid' : '';
+  const box = (h, wide) => showModal(`<div class="modal card" role="dialog" aria-label="Bestand" style="${wide ? 'max-width:min(96vw,980px);width:96vw' : ''}"><div class="hd"><h3 style="margin:0;overflow-wrap:anywhere">${esc(name)}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>${h}</div>`);
   box('<p class="sm">Link ophalen bij Dropbox…</p>');
-  try {
-    const url = await call('pfLink', folder, path);
-    box(`<a href="${esc(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,300)" style="display:block;text-align:center;margin-top:12px;padding:12px;border-radius:10px;background:var(--sig);color:#fff;text-decoration:none;font-weight:600">Openen</a>
-      <p class="sm" style="margin:8px 0 0">De link blijft 4 uur geldig.</p>`);
-  } catch (e) { box(`<p class="err">${esc(e.message || String(e))}</p>`); }
+  let url;
+  try { url = await call('pfLink', folder, path); } catch (e) { return box(`<p class="err">${esc(e.message || String(e))}</p>`); }
+  const btn = 'display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:12px;border-radius:10px;font-weight:600;text-decoration:none;font-size:15px';
+  const open = `<a href="${esc(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,300)" style="${btn};background:var(--sig);color:#fff;border:1px solid var(--sig)">Openen</a>`;
+  const view = kind == 'img' ? `<img src="${esc(url)}" alt="${esc(name)}" style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px">`
+    : kind == 'pdf' ? `<iframe src="${esc(url)}" title="${esc(name)}" style="display:block;width:100%;height:70vh;margin-top:12px;border:1px solid var(--line);border-radius:8px"></iframe>`
+    : kind == 'vid' ? `<video src="${esc(url)}" controls playsinline style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px"></video>` : '';
+  pfOpen.v = () => box(`${view}<div style="display:flex;gap:8px;margin-top:12px">${open}</div>`, true);
+  box(`<div style="display:flex;gap:8px;margin-top:12px">${view ? `<button onclick="pfOpen.v()" style="${btn};width:auto">Bekijken</button>` : ''}${open}</div>
+    <p class="sm" style="margin:8px 0 0">${view ? 'Bekijken toont het bestand hier in de app; Openen opent het in je browser of de Dropbox-app.' : 'Dit soort bestand kan de app niet zelf tonen; Openen opent het in je browser of de Dropbox-app.'}</p>`);
 }
 // "17:00: get-in" of "19:30 – 20:30 set 1": uur en omschrijving; anders null
 function timeLine(l) {
