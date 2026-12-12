@@ -1137,6 +1137,22 @@ main{overflow-x:clip}
 .cng{display:grid;gap:10px;align-items:start}.cng .csb{margin:0;min-width:0}
 .cng .cnl{background:var(--accentbg);border-radius:9px;padding:9px 12px}.cng .cnl b{color:var(--accent);margin-right:8px}
 @media (min-width:900px){.cng.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cng.two .cntm{grid-column:1;grid-row:1/span 3}.cng.two .csb:not(.cntm){grid-column:2}}
+/* agendanotities: rustig maar met wat kleur; geen kaders of gekleurde balken */
+#calNotes .cng{gap:2px}
+@media (min-width:900px){#calNotes .cng.two{column-gap:36px}}
+#calNotes .csb{border:0;border-radius:0;padding:0;margin-top:14px;overflow:visible}
+#calNotes .csb>h4{margin:0 0 2px;padding:0 0 5px;background:none;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.06em;border-bottom:2px solid color-mix(in srgb,var(--sig) 30%,transparent)}
+#calNotes .csb p{margin:6px 0}
+#calNotes .cnl{background:none;border-radius:0;border-left:3px solid var(--sig);padding:2px 0 2px 10px}#calNotes .cnl b{color:var(--accent);margin-right:6px}
+#calNotes .csd{color:var(--accent);font-weight:600;font-size:14px;margin:10px 0 0}
+#calNotes .tbs{gap:0;margin:2px 0}
+#calNotes .tb{background:none;border:0;border-radius:0;padding:7px 8px;grid-template-columns:96px 1fr}
+#calNotes .tb:nth-child(odd){background:var(--accentbg)}
+#calNotes .tb b{color:var(--accent)}
+#calNotes .csc{padding:8px 0;align-items:flex-start}
+#calNotes .csc small{font-size:12px}
+#calNotes .cst{background:none;padding:2px 0;color:var(--accent)}#calNotes .cst svg{width:16px;height:16px}
+#calNotes .csm{color:var(--muted);font-size:13px;text-decoration:none}
 /* callsheet in de stijl van de app */
 .csw .hd{display:flex;align-items:center;gap:8px}#csT{width:auto;margin:0;padding:6px 12px;font-size:14px}
 .csmsg{color:var(--muted);text-align:center;padding:40px 0}
@@ -2752,7 +2768,7 @@ function renderCalNotes() {
   const ev = D.icsOn && !STALE ? calOf() : null, info = ev ? calInfo(ev) : {}, n = info.text || '', C = info.contacts || [];
   w.hidden = !n && !C.length; if (w.hidden) { w.innerHTML = ''; return; }
   let orig = S.cnOrig; if (orig == null) try { orig = localStorage.getItem('cnView') == 'orig'; } catch (e) {}
-  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span>Notities uit je agenda</span><button onclick="cnView(${!orig})">${orig ? 'Overzicht' : 'Original'}</button></h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${orig ? `<div class="cnt">${cnLink(String(ev.notes || '').trim())}</div>` : cnHtml(n, C, ev.loc)}`;
+  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span>Notities uit je agenda</span><button onclick="cnView(${!orig})">${orig ? 'Overzicht' : 'Origineel'}</button></h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${orig ? `<div class="cnt">${cnLink(String(ev.notes || '').trim())}</div>` : cnHtml(n, C, ev.loc)}`;
 }
 function cnView(orig) { S.cnOrig = orig; try { localStorage.setItem('cnView', orig ? 'orig' : 'mooi'); } catch (e) {} renderCalNotes(); }
 const cnLink = x => esc(x).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
