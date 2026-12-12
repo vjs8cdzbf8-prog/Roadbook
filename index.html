@@ -2619,6 +2619,8 @@ function calMatch(ev) {
   if (name.length < 2) name = '';
   return Object.assign(m, { kind: name ? 'new' : 'client', name: name ? name[0].toUpperCase() + name.slice(1) : '' });
 }
+// ritten in de agenda ("Drive to …", "Drive home", "Rijden naar …") zijn geen jobs: niet tonen en niet klaarzetten
+const calRide = e => /^\s*(drive|driving|rijden|rit)\s+(to|home|back|naar|terug)\b/i.test(e.title || '');
 const calOf = () => (S.cal || [])[S.calI] || null;
 function calDefault() {
   const L = S.cal || [], now = Date.now(), timed = L.map((e, i) => [e, i]).filter(([e]) => !e.allDay);
@@ -2630,7 +2632,7 @@ async function calLoad(force) {
   if (!force && S.calAt && Date.now() - S.calAt < 600000 && S.calDay == ymd(new Date())) { calAuto(); return renderCalSug(); }
   if (calLoad.p) return;
   calLoad.p = true;
-  try { S.cal = await call('calToday', !!force); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; }
+  try { S.cal = ((await call('calToday', !!force)) || []).filter(e => !calRide(e)); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; }
   catch (e) { S.calErr = e.message || String(e); }
   calLoad.p = false; calAuto(); renderCalSug();
 }
@@ -2785,12 +2787,12 @@ function renderPf() {
   else if (!st || (!st.files && !st.err)) body = '<p class="sm">Bestanden laden…</p>';
   else if (st.err) body = `<p class="err">${esc(st.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfLoad(${esc(JSON.stringify(folder))},true)">Opnieuw proberen</button>`;
   else {
-    const F = st.files, th = st.th || {}, mob = matchMedia('(max-width:899px)').matches;
+    const F = st.files, th = st.th || {};
     const icon = f => f.dir ? `<div class="im" style="background:var(--accentbg);color:var(--accent)">${FOLDER_SVG}</div>`
       : th[f.path] ? `<div class="im" style="background-image:url(${th[f.path]})"></div>`
       : `<div class="im">${PF_EXT[pfExt(f.name)] ? `<b style="background:${PF_EXT[pfExt(f.name)][1]}">${PF_EXT[pfExt(f.name)][0]}</b>` : `<b style="background:#888">${esc((pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`}</div>`;
     const open = f => `onclick='${f.dir ? `pfGo(${jsAttr(f.path)})` : `pfOpen(${jsAttr(folder)},${jsAttr(f.path)})`}'`;
-    const addTxt = mob ? 'Foto toevoegen' : 'Bestand toevoegen';
+    const addTxt = 'Bestand toevoegen';
     body = v == 'list'
       ? `<div class="pfl">${F.map(f => `<button class="pfr" ${open(f)}>${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
          <button class="pfr add" onclick="pfAdd()"><div class="im" style="font-size:22px">+</div><span class="pfn">${addTxt}</span></button></div>`
@@ -2859,15 +2861,14 @@ async function pfOpen(folder, path) {
   catch (e) { if (win) win.close(); toast(e.message || String(e)); }
 }
 function pfAdd() {
-  const i = $('pfFile'); if (matchMedia('(max-width:899px)').matches) i.setAttribute('accept', 'image/*'); else i.removeAttribute('accept');
-  i.click();
+  $('pfFile').click();  // geen filter: op iPhone kies je dan tussen fotobibliotheek, camera en bestanden (pdf)
 }
 async function pfUpload(files) {
   const { folder } = pfFolder(); if (!folder || !files || !files.length) return;
   S.pfQ = [...files].map(f => ({ f, name: f.name, st: 'wacht…' })); renderPf();
   for (const q of S.pfQ) {
     if (q.f.size > 150e6) { q.st = 'te groot'; renderPf(); continue; }
-    q.st = 'bezig…'; renderPf();
+    q.st = 'bezig…'; renderPf(); if (matchMedia('(max-width:899px)').matches) toast('Bezig met toevoegen: ' + q.name);  // op telefoon is het vak met de voortgang verborgen
     try {
       const link = await call('pfUpLink', folder, q.name);
       const r = await fetch(link, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: q.f });
@@ -2875,7 +2876,8 @@ async function pfUpload(files) {
     } catch (e) { q.st = 'mislukt'; }
     renderPf();
   }
-  const ok = S.pfQ.filter(q => q.st == '✓').length; toast(ok + (ok == 1 ? ' bestand' : ' bestanden') + ' in Dropbox gezet');
+  const ok = S.pfQ.filter(q => q.st == '✓').length; const bad = S.pfQ.filter(q => q.st != '✓');
+  toast(bad.length ? 'Niet toegevoegd: ' + bad.map(q => q.name + ' (' + q.st + ')').join(', ') : ok + (ok == 1 ? ' bestand' : ' bestanden') + ' in Dropbox gezet');
   setTimeout(() => { S.pfQ = null; renderPf(); }, 4000);
   pfLoad(folder, true);
 }
