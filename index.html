@@ -27,6 +27,42 @@
 .calsug .caev{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
 .calsug .caev button{width:auto;margin:0;flex:none;font-size:12px;padding:4px 10px;border-radius:999px}
 #calNotes{grid-column:1/-1}
+#calNotes .cnb{display:flex;gap:8px;margin-top:12px}
+#calNotes .cnb button{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;margin:0;padding:7px 12px;font-size:14px;white-space:nowrap}
+#calNotes .cnb svg{color:var(--sig);flex:none}
+@media (max-width:899px){#calNotes .cnb button{flex:1 1 0;min-width:0}}
+.ccm .ccr{display:flex;align-items:center;gap:12px;margin:12px 0}
+.ccm .cca{width:48px;height:48px;border-radius:50%;background:var(--accentbg);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none}
+.ccm dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:8px 0 0;font-size:15px}.ccm dt{color:var(--muted);font-size:13px;align-self:center}.ccm dd{margin:0;overflow-wrap:anywhere}
+.ccm dd a{color:var(--accent)}.ccm .ccp{border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:0 12px 12px;overflow:hidden}.ccm .ccp .ccb{margin-top:12px}.ccm .ccrole{margin:0 -12px;padding:7px 12px;background:var(--accentbg);color:var(--accent);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}.ccm .ccp .ccr{margin:10px 0 6px}
+.ccm .src{font-size:12px;color:var(--muted);margin-top:10px}
+.ccm .ccb{display:flex;gap:8px;margin-top:16px}.ccm .ccb a,.ccm .ccb button{flex:1;display:inline-flex;justify-content:center;align-items:center;gap:7px;margin:0;padding:11px;border-radius:10px;text-decoration:none;font-size:15px}
+.ccm .ccb a{background:var(--sig);color:#fff;border:1px solid var(--sig)}
+#pfWrap{grid-column:1/-1;display:grid;gap:16px}
+@media (min-width:900px){#pfWrap.up{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
+@media (max-width:899px){#pfUp{display:none}}
+#pfUp{align-self:start}.pf .pfp a{color:var(--accent)}
+.pf h3{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:16px}.pf h3>svg{color:#0061fe;flex:none}
+.pf .pfp{font-size:13px;color:var(--muted);margin:0 0 10px;overflow-wrap:anywhere}
+.pfv{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pfv button{width:auto;margin:0;border:0;border-radius:0;padding:4px 10px;font-size:15px;background:var(--card);color:var(--muted)}
+.pfv button.sel{background:var(--accentbg);color:var(--accent)}
+.pfg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pft{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:pointer;margin:0;padding:0;text-align:left;width:100%}
+.pft .im{aspect-ratio:1/1;background:#f2f2f2 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+.pft .im b,.pfr .im b{font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:6px 8px}
+.pft>span{display:block;font-size:12px;padding:6px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pft.add .im,.pfr.add .im{background:var(--accentbg);color:var(--accent);flex-direction:column;gap:4px;font-size:13px}
+.pfl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pfr{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--card);text-align:left;padding:8px 10px}
+.pfr:last-child{border-bottom:0}
+.pfr .im{width:40px;height:40px;flex:none;border-radius:6px;background:#f2f2f2 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+.pfr .im b{font-size:9px;padding:3px 4px}
+.pfr .pfn{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfr .pfn small{display:block;color:var(--muted);font-size:12px}
+.pfr>i{color:var(--muted);font-style:normal;font-size:18px}
+.pfu{border:2px dashed color-mix(in srgb,var(--sig) 55%,transparent);border-radius:12px;padding:26px 16px;text-align:center;background:color-mix(in srgb,var(--accentbg) 50%,var(--card));color:var(--accent);cursor:pointer}
+.pfu.over{background:var(--accentbg)}.pfu b{display:block;font-size:16px;margin:6px 0 2px}.pfu small{color:var(--muted)}
+.pfq{margin-top:10px;font-size:13px}.pfq div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}.pfq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #calNotes .cnhd{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:16px}#calNotes .cnhd svg{color:var(--sig);flex:none}
 #calNotes .cnh{margin-top:0!important}
 #calNotes .cnh{font-size:13px;color:var(--muted);margin:-4px 0 8px;overflow-wrap:anywhere}
@@ -1293,6 +1329,8 @@ main{overflow-x:clip}
   </div>
  </div>
  <div id="calNotes" class="card" hidden></div>
+ <div id="pfWrap" hidden></div>
+ <input type="file" id="pfFile" multiple hidden onchange="pfUpload(this.files);this.value=''">
 </section>
 
 <!-- 2. OVERZICHT -->
@@ -1581,7 +1619,7 @@ const err = (id, m) => { $(id).textContent = m || ''; };
 const mark = (n, q) => { n = String(n); const i = n.toLowerCase().indexOf(q.toLowerCase());
   return !q || i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
 
-const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'kmFor', 'placeFromCoords', 'dbxStart'];
+const READS = ['getData', 'getReceipt', 'locCountries', 'dbxFolders', 'pfList', 'pfThumbs', 'pfLink', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
 let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ = 0, DIRTY = false;
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
@@ -2488,6 +2526,7 @@ function curProj() { const v = $('proj').value; return v && v != '__new' ? v : n
 // Afspraken komen van de server (iCloud-link). Een duidelijke match wordt meteen klaargezet; een gelijkaardig
 // of nieuw project wordt enkel voorgesteld. Wat je uiteindelijk start, onthoudt de app voor dezelfde titel.
 const CAL_STOP = new Set('de het een en van voor bij in op met te aan naar the and of for at to dag day deel part bv nv bvba vzw srl sa sprl'.split(' '));
+const CAL_GENERIC = new Set('studio studios bakkerij kapsalon garage restaurant resto cafe brasserie brouwerij slagerij apotheek bureau atelier events event productions production company group groep agency agentuur media design architecten architect bouw services service consult consultancy shop winkel hotel zaal feestzaal theater theatre cultuurcentrum gemeente stad school vzw bv nv bvba srl sa sprl the de het'.split(' '));
 const calNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const calToks = t => calNorm(t).split(' ').filter(w => w && !CAL_STOP.has(w) && !/^\d{1,4}$/.test(w));
 function lev(a, b) {
@@ -2547,8 +2586,9 @@ function calMatch(ev) {
   for (const c of D.clients) {
     const ct = calToks(c.name); if (!ct.length) continue;
     const hit = ct.filter(w => tokIn(w, all, true)), full = calNorm(all.join(' ')).includes(calNorm(ct.join(' ')));
-    const distinct = hit.some(w => freq[w] == 1 && w.length >= 4);
-    if (!full && !distinct) continue;
+    // de eigen naam moet erin staan: algemene woorden (studio, bakkerij…) alleen tellen niet
+    const sig = ct.filter(w => !CAL_GENERIC.has(w)), own = sig.length ? sig.every(w => tokIn(w, all, true)) : full;
+    if (!full && !own) continue;
     const sc = (full ? 2 : 0) + hit.reduce((a, w) => a + w.length / freq[w], 0);
     if (!best || sc > best.sc) best = { c, sc, ct };
   }
@@ -2617,8 +2657,24 @@ async function calNewP() {
   if (!id) return;
   calApply(Object.assign(m, { pid: id, kind: 'exact' }), false); toast('Project aangemaakt en klaargezet');
 }
+// geen klant herkend: voorstel uit de titel ("Bakkerij Peeters – etalage" → klant Bakkerij Peeters, project Etalage)
+function calNewCli(ev) {
+  const P = calParse(ev && ev.title), cap = x => x ? x[0].toUpperCase() + x.slice(1) : '';
+  const clean = x => String(x || '').replace(/\b(dag|day|deel|part)\s*\d+\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+  const cli = clean(P.cli || P.core); if (cli.length < 2) return {};
+  return { cli, proj: cap(clean(P.proj)) };
+}
+async function calNewC() {
+  const cn = $('calCName').value.trim(), pn = $('calPName').value.trim();
+  if (!cn) return toast('Geef een klantnaam in');
+  const cid = await act('addClient', cn); if (!cid) return;
+  let pid = null; if (pn) pid = await act('addProject', cid, pn);
+  calApply({ ev: calOf(), cid, pid, kind: pid ? 'exact' : 'client' }, false);
+  toast(pid ? 'Klant en project aangemaakt en klaargezet' : 'Klant aangemaakt');
+}
 function calLearnOnStart(p) {
   const ev = calOf(); if (!ev || !ev.title || !S.cal) return;
+  const mp = calInfo(ev).map; if (mp && (D.pFolders || {})[p] != mp && calMatch(ev).pid == p) call('pfSet', p, mp).then(setD).catch(() => {});
   const m = calMatch(ev); if (m.kind == 'learned' && m.pid == p) return;
   if (m.cid && project(p).clientId != m.cid && m.kind != 'none') return;  // duidelijk iets anders gestart dan de afspraak: niets leren
   call('calLearn', calKey(ev), p).then(setD).catch(() => {});
@@ -2637,6 +2693,8 @@ function renderCalSug() {
   else if (m.kind == 'new') st = cur && project(cur).clientId == m.cid ? '' : `<div class="caq">Nog geen project voor deze afspraak bij <b>${esc(client(m.cid).name)}</b>. Nieuw project aanmaken?</div>
     <div class="cab"><input id="calPName" value="${esc(m.name)}" aria-label="Naam van het nieuwe project"><button onclick="calNewP()">Aanmaken</button></div>`;
   else if (m.kind == 'client') st = cur ? '' : `<div class="caq">Klant herkend: <b>${esc(client(m.cid).name)}</b>. Kies het project.</div>`;
+  else if (calNewCli(ev).cli) { const g = calNewCli(ev); st = `<div class="caq">Nieuwe klant? Deze klant staat nog niet in Roadbook.</div>
+    <div class="cab" style="flex-direction:column;align-items:stretch"><input id="calCName" value="${esc(g.cli)}" aria-label="Naam van de nieuwe klant"><input id="calPName" value="${esc(g.proj)}" aria-label="Naam van het project" placeholder="Project"><button style="align-self:flex-start" onclick="calNewC()">Klant en project aanmaken</button></div>`; }
   else st = `<div class="cam" style="margin-top:6px">Geen klant herkend in deze afspraak.</div>`;
   w.innerHTML = `<div class="calsug"><div class="cah"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Uit je agenda · ${t}</div>
     <div class="cat">${esc(ev.title || '(geen titel)')}</div>${m.loc ? `<div class="cam">${esc(m.loc)}</div>` : ''}${st}
@@ -2644,11 +2702,149 @@ function renderCalSug() {
 }
 // notities van de afspraak (bv. jobdetails): altijd volledig, in een eigen kaart onderaan het Timer-scherm
 function renderCalNotes() {
+  renderPf();
   const w = $('calNotes'); if (!w) return;
-  const ev = D.icsOn && !STALE ? calOf() : null, n = ev ? String(ev.notes || '').trim() : '';
-  w.hidden = !n; if (!n) { w.innerHTML = ''; return; }
+  const ev = D.icsOn && !STALE ? calOf() : null, info = ev ? calInfo(ev) : {}, n = info.text || '';
+  const btns = ev && (info.callsheet && info.map || info.crew) ? `<div class="cnb">${info.callsheet && info.map ? `<button onclick="pfOpen(${esc(JSON.stringify(info.map))},${esc(JSON.stringify(info.map + '/' + info.callsheet))})">${DOC_SVG}Callsheet bekijken</button>` : ''}${info.crew ? `<button onclick="crewInfo()">${PHONE_SVG}Contact</button>` : ''}</div>` : '';
+  w.hidden = !n && !btns; if (!n && !btns) { w.innerHTML = ''; return; }
   const lnk = esc(n).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div><div class="cnt">${lnk}</div>`;
+  w.innerHTML = `<h3 class="cnhd"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Notities uit je agenda</h3><div class="cnh">${esc(ev.title || '')} · ${ev.allDay ? 'hele dag' : hhmm(ev.start) + '–' + hhmm(ev.end)}</div>${n ? `<div class="cnt">${lnk}</div>` : ''}${btns}`;
+}
+// vaste regels in de notities (die zet Claude erin bij het verwerken van een callsheet):
+//   Crew chief: Naam | telefoon | e-mail | extra      Callsheet: bestandsnaam.pdf      Map: /pad/in/Dropbox
+const DOC_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
+const PHONE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+const DBX_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 2 0 6l6 4 6-4zm12 0-6 4 6 4 6-4zM0 14l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 19.3l6 4 6-4-6-4z"/></svg>';
+function calInfo(ev) {
+  const o = { text: [] };
+  String(ev.notes || '').split(/\r?\n/).forEach(l => {
+    const m = l.match(/^\s*(crew ?chief|ploegleider|contact ter plaatse|contact on ?site|ter plaatse|contact|callsheet|map|dropbox)\s*:\s*(.+?)\s*$/i);
+    if (!m) return o.text.push(l);
+    const k = m[1].toLowerCase().replace(/\s/g, '');
+    if (k == 'callsheet') o.callsheet = m[2];
+    else if (k == 'map' || k == 'dropbox') o.map = m[2].replace(/\/+$/, '').replace(/^(?!\/)/, '/');
+    else { const [name, tel, mail, ...x] = m[2].split('|').map(t => t.trim());
+      (o.contacts = o.contacts || []).push({ role: /crew|ploeg/.test(k) ? 'Crew chief' : 'Contact ter plaatse', name, tel: tel || '', mail: mail || '', extra: x.join(' · ') }); }
+  });
+  o.crew = o.contacts && o.contacts.length ? o.contacts : null;
+  o.text = o.text.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return o;
+}
+function crewInfo() {
+  const ev = calOf(), L = ev && calInfo(ev).contacts; if (!L) return;
+  const one = c => { const nw = c.name.split(/\s+/).filter(Boolean), ini = ((nw[0] || '')[0] + (nw.length > 1 ? nw[nw.length - 1][0] : '')).toUpperCase(), tel = c.tel.replace(/[^\d+]/g, '');
+    return `<div class="ccp"><div class="ccrole">${esc(c.role)}</div><div class="ccr"><div class="cca">${esc(ini)}</div><b style="font-size:17px">${esc(c.name)}</b></div>
+      <dl>${c.tel ? `<dt>Telefoon</dt><dd>${esc(c.tel)}</dd>` : ''}${c.mail ? `<dt>E-mail</dt><dd><a href="mailto:${esc(c.mail)}">${esc(c.mail)}</a></dd>` : ''}${c.extra ? `<dt>Info</dt><dd>${esc(c.extra)}</dd>` : ''}</dl>
+      ${tel ? `<div class="ccb"><a href="tel:${esc(tel)}">${PHONE_SVG}Bel ${esc(c.name.split(/\s+/)[0])}</a></div>` : ''}</div>`; };
+  showModal(`<div class="modal card ccm" role="dialog" aria-label="Contact"><div style="display:flex;align-items:center"><h3 style="flex:1;margin:0">Contact</h3><button onclick="closeModal()" aria-label="Sluiten" style="width:auto;margin:0;padding:4px 10px">✕</button></div>
+    <div class="sm" style="margin-top:2px">${esc(ev.title || '')}</div>${L.map(one).join('')}
+    <div class="src">Uit de notities van je afspraak in de agenda.</div></div>`);
+}
+// ---------- projectbestanden (Dropbox) ----------
+const PF_EXT = { pdf: ['PDF', '#d93025'], doc: ['DOC', '#2b579a'], docx: ['DOC', '#2b579a'], xls: ['XLS', '#1e7145'], xlsx: ['XLS', '#1e7145'], csv: ['CSV', '#1e7145'],
+  ppt: ['PPT', '#c43e1c'], pptx: ['PPT', '#c43e1c'], key: ['KEY', '#2f6bd8'], pages: ['PAGES', '#e08a00'], numbers: ['NUM', '#1e7145'], zip: ['ZIP', '#6b6b6b'],
+  mp4: ['VIDEO', '#5b3fb5'], mov: ['VIDEO', '#5b3fb5'], mp3: ['AUDIO', '#8a3fb5'], wav: ['AUDIO', '#8a3fb5'], dwg: ['DWG', '#6b6b6b'], txt: ['TXT', '#6b6b6b'] };
+const pfExt = n => (String(n).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+const pfThumbable = n => /^(jpe?g|png|heic|heif|gif|webp|tiff?|bmp|pdf)$/.test(pfExt(n));
+const pfKind = f => f.dir ? 'Map' : /^(jpe?g|png|heic|heif|gif|webp|tiff?|bmp)$/.test(pfExt(f.name)) ? 'Foto' : (PF_EXT[pfExt(f.name)] || [pfExt(f.name).toUpperCase() || 'Bestand'])[0];
+const pfSize = b => !b ? '' : b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' kB' : (b / 1e6).toFixed(1).replace('.', ',') + ' MB';
+const pfWhen = t => { if (!t) return ''; const d = new Date(t); return ymd(d) == ymd(new Date()) ? 'vandaag ' + hhmm(t) : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }); };
+S.pf = S.pf || {};  // map -> { files, at, err, th: {pad: dataurl} }
+// welke map hoort bij het Timer-scherm: die uit de afspraak (als die bij het gekozen project past), anders die van het project
+function pfFolder() {
+  const r = running(), p = r ? r.projectId : curProj(), ev = D.icsOn ? calOf() : null, info = ev ? calInfo(ev) : {};
+  if (info.map) { const m = calMatch(ev); if (!p || !m.pid || m.pid == p) return { folder: info.map, p, fromCal: true }; }
+  return p && (D.pFolders || {})[p] ? { folder: D.pFolders[p], p } : { folder: '', p };
+}
+function renderPf() {
+  const w = $('pfWrap'); if (!w) return;
+  if (!D.dbxLinked || STALE) { w.hidden = true; return; }
+  const { folder, p } = pfFolder();
+  if (!folder && !p) { w.hidden = true; return; }
+  w.hidden = false;
+  let v = 'grid'; try { v = localStorage.getItem('pfView') || 'grid'; } catch (e) {}
+  const st = folder ? S.pf[folder] : null;
+  if (folder && (!st || Date.now() - st.at > 120000) && !(st && st.busy)) pfLoad(folder);
+  const parts = folder.split('/').filter(Boolean);
+  let body;
+  if (!folder) body = `<p class="sm" style="margin:0 0 8px">Nog geen Dropbox-map voor ${esc(pLabel(p))}.</p><button style="width:auto;margin:0" onclick="pfPick()">Map kiezen</button>`;
+  else if (!st || (!st.files && !st.err)) body = '<p class="sm">Bestanden laden…</p>';
+  else if (st.err) body = `<p class="err">${esc(st.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfLoad(${esc(JSON.stringify(folder))},true)">Opnieuw proberen</button>`;
+  else {
+    const F = st.files, th = st.th || {}, mob = matchMedia('(max-width:899px)').matches;
+    const icon = f => f.dir ? `<div class="im" style="background:var(--accentbg);color:var(--accent)">${FOLDER_SVG}</div>`
+      : th[f.path] ? `<div class="im" style="background-image:url(${th[f.path]})"></div>`
+      : `<div class="im">${PF_EXT[pfExt(f.name)] ? `<b style="background:${PF_EXT[pfExt(f.name)][1]}">${PF_EXT[pfExt(f.name)][0]}</b>` : `<b style="background:#888">${esc((pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`}</div>`;
+    const open = f => `onclick='${f.dir ? `pfGo(${esc(JSON.stringify(f.path))})` : `pfOpen(${esc(JSON.stringify(folder))},${esc(JSON.stringify(f.path))})`}'`;
+    const addTxt = mob ? 'Foto toevoegen' : 'Bestand toevoegen';
+    body = v == 'list'
+      ? `<div class="pfl">${F.map(f => `<button class="pfr" ${open(f)}>${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
+         <button class="pfr add" onclick="pfAdd()"><div class="im" style="font-size:22px">+</div><span class="pfn">${addTxt}</span></button></div>`
+      : `<div class="pfg">${F.map(f => `<button class="pft" ${open(f)}>${icon(f)}<span>${esc(f.name)}</span></button>`).join('')}
+         <button class="pft add" onclick="pfAdd()"><div class="im"><span style="font-size:26px">+</span>${addTxt}</div><span>&nbsp;</span></button></div>`;
+    if (!F.length) body = '<p class="sm" style="margin:0 0 8px">Deze map is nog leeg.</p>' + body;
+  }
+  const head = `<h3>${DBX_SVG}Projectbestanden${folder ? `<span class="pfv" role="group" aria-label="Weergave"><button class="${v != 'list' ? 'sel' : ''}" title="Preview" onclick="pfView('grid')">▦</button><button class="${v == 'list' ? 'sel' : ''}" title="Lijst" onclick="pfView('list')">☰</button></span>` : ''}</h3>
+    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')} · <a href="#" onclick="pfPick();return false">wijzigen</a></p>` : ''}`;
+  const up = folder ? `<div class="card pf" id="pfUp"><h3>${DBX_SVG}Bestanden toevoegen</h3><p class="pfp">Komen meteen in ${esc(parts[parts.length - 1] || 'de map')}</p>
+    <div class="pfu" id="pfDrop" onclick="pfAdd()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');pfUpload(event.dataTransfer.files)">
+    <div style="font-size:28px">⇪</div><b>Sleep bestanden hierheen</b><small>of klik om te kiezen · tot 150 MB per bestand</small></div>
+    ${S.pfQ && S.pfQ.length ? `<div class="pfq">${S.pfQ.map(q => `<div><span>${esc(q.name)}</span><span>${q.st}</span></div>`).join('')}</div>` : ''}</div>` : '';
+  w.className = folder ? 'up' : '';
+  w.innerHTML = `<div class="card pf" id="pfc">${head}${body}</div>${up}`;
+}
+function pfView(v) { try { localStorage.setItem('pfView', v); } catch (e) {} renderPf(); }
+async function pfLoad(folder, force) {
+  const st = S.pf[folder] = S.pf[folder] || {}; if (st.busy) return; st.busy = true; if (force) st.err = '';
+  try {
+    const r = await call('pfList', folder); st.files = r.files; st.err = ''; st.at = Date.now();
+    renderPf();
+    const want = r.files.filter(f => !f.dir && pfThumbable(f.name) && !(st.th || {})[f.path]).map(f => f.path).slice(0, 25);
+    if (want.length) { const t = await call('pfThumbs', folder, want); st.th = Object.assign(st.th || {}, t); }
+  } catch (e) { st.err = e.message || String(e); st.at = Date.now(); }
+  st.busy = false; renderPf();
+}
+function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
+async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: path }); renderPf();
+  try { setD(await call('pfSet', p, path)); } catch (e) { D.pFolders = was; } renderPf(); }
+// bestand openen: venster meteen openen (anders blokkeert iOS het), dan de tijdelijke link erin zetten
+async function pfOpen(folder, path) {
+  const win = window.open('', '_blank');
+  try { const url = await call('pfLink', folder, path); if (win) win.location = url; else location.href = url; }
+  catch (e) { if (win) win.close(); toast(e.message || String(e)); }
+}
+function pfAdd() {
+  const i = $('pfFile'); if (matchMedia('(max-width:899px)').matches) i.setAttribute('accept', 'image/*'); else i.removeAttribute('accept');
+  i.click();
+}
+async function pfUpload(files) {
+  const { folder } = pfFolder(); if (!folder || !files || !files.length) return;
+  S.pfQ = [...files].map(f => ({ f, name: f.name, st: 'wacht…' })); renderPf();
+  for (const q of S.pfQ) {
+    if (q.f.size > 150e6) { q.st = 'te groot'; renderPf(); continue; }
+    q.st = 'bezig…'; renderPf();
+    try {
+      const link = await call('pfUpLink', folder, q.name);
+      const r = await fetch(link, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: q.f });
+      q.st = r.ok ? '✓' : 'mislukt';
+    } catch (e) { q.st = 'mislukt'; }
+    renderPf();
+  }
+  const ok = S.pfQ.filter(q => q.st == '✓').length; toast(ok + (ok == 1 ? ' bestand' : ' bestanden') + ' in Dropbox gezet');
+  setTimeout(() => { S.pfQ = null; renderPf(); }, 4000);
+  pfLoad(folder, true);
+}
+// map kiezen voor het project (bladeren in Dropbox)
+async function pfPick(path) {
+  const p = pfFolder().p; if (!p) return toast('Kies eerst een project');
+  path = path == null ? (pfFolder().folder || '').replace(/\/[^/]*$/, '') : path;
+  showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>Map voor ${esc(pLabel(p))}</h3><p class="sm">Mappen laden…</p></div>`);
+  let r; try { r = await call('dbxFolders', path); } catch (e) { if (path) return pfPick(''); r = { path, folders: [], err: e.message }; }
+  const parts = (r.path || '').split('/').filter(Boolean), J = x => esc(JSON.stringify(x));
+  const crumbs = [`<button class="dbxcr" onclick='pfPick("")'>Dropbox</button>`].concat(parts.map((n, i) => `<span>/</span><button class="dbxcr" onclick='pfPick(${J('/' + parts.slice(0, i + 1).join('/'))})'>${esc(n)}</button>`)).join('');
+  showModal(`<div class="modal card" role="dialog" aria-label="Dropbox-map kiezen"><h3>Map voor ${esc(pLabel(p))}</h3><div class="dbxcrumbs">${crumbs}</div>
+    <div class="dbxlist">${r.err ? `<p class="err">${esc(r.err)}</p>` : r.folders.length ? r.folders.map(f => `<button class="dbxf" onclick='pfPick(${J(f.path)})'>${FOLDER_SVG}<span>${esc(f.name)}</span><b aria-hidden="true">›</b></button>`).join('') : '<p class="sm">Geen submappen in deze map.</p>'}</div>
+    <div class="row2" style="margin-top:10px"><button onclick="closeModal()">Annuleren</button>${r.path ? `<button onclick='closeModal();pfSave(${J(p)},${J(r.path)})'>Deze map kiezen</button>` : ''}</div></div>`);
 }
 // ---------- agendalink in Settings ----------
 function renderIcs() {
