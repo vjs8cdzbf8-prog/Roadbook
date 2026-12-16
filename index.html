@@ -1309,15 +1309,39 @@ main{overflow-x:clip}
  #days .day:not(.editing)>.hours{margin-left:14px;padding:6px 10px}
 }
 
-/* ---------- Projecten: lijst links, project rechts ---------- */
+/* ---------- Projecten: het project bovenaan, de lijst onderaan ---------- */
 @media (min-width:900px){
- #v11{display:grid;grid-template-columns:2fr 3fr;gap:0 16px;align-items:start}
- #v11>.card:first-child{grid-column:1;grid-row:1}
- #pvCard{grid-column:2;grid-row:1}
  main:has(>#v11:not([hidden])){max-width:none}
+ #pvFiles.pv{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start}
+ .pvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+ .pvrow>.card{margin:0}
+ #pvList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+ #pvList>div{border-right:1px solid var(--line)}
+ #pvList>.pvgh,#pvList>.pvmore,#pvList>.pvnone{grid-column:1/-1}
 }
+#pvCard{margin-bottom:12px}
+.pvside{display:grid;gap:12px}
+.pvside .pfu{padding:14px 10px}.pvside .pfu b{font-size:15px}
+.pvside .card{margin:0}
+.pvnew button{width:100%}
+.pvfl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.pvfl button{display:inline-flex;align-items:center;gap:5px;width:auto;margin:0;padding:5px 10px;font-size:13px;font-weight:500;border-radius:999px}
+.pvfl button svg{color:var(--sig)}
+.pvfl button.sel{background:var(--accentbg);border-color:var(--sig);color:var(--text);font-weight:600}
+.pvrow{margin-top:12px}
+.pvrow h3{display:flex;align-items:center;gap:8px}
+#pvNote{width:100%;resize:vertical;margin:0}
+.pvrl{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.pvrl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pvrl small{display:block;color:var(--muted);font-size:12px}
+.pvrl .ico{width:auto;margin:0}
+.pvra{display:grid;grid-template-columns:1fr 64px;gap:6px}
+.pvra select,.pvra input{margin:0}
+.pvra input[type=date],.pvra button{grid-column:1/-1;margin:0}
+.pvhead .pvst{margin-top:10px}
 #pvCard>.card{margin-bottom:12px}
 #pvFiles{display:grid;gap:12px}
+#pvFiles>.card{margin:0}
 .pvh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pvh h3{margin:0;font-size:18px;flex:1;min-width:0}
 .pvh>button{width:auto;margin:0}
@@ -1671,13 +1695,13 @@ main{overflow-x:clip}
 </section>
 <!-- 11. PROJECTEN -->
 <section id="v11" hidden>
- <div class="card">
+ <div id="pvCard"></div>
+ <div class="card pvlist">
   <div class="hd" style="margin-bottom:6px"><b>Alle projecten</b><button class="ico newc" onclick="pvNew()">+ Nieuw project</button></div>
   <div class="cfilt"><input id="pvQ" placeholder="Zoek een project…" autocomplete="off" aria-label="Zoeken" oninput="renderPv()">
    <select id="pvCli" aria-label="Filter op klant" onchange="renderPv()"></select></div>
   <div id="pvList" class="dd"></div>
  </div>
- <div id="pvCard"></div>
 </section>
 </main>
 
@@ -2988,17 +3012,21 @@ function renderPf() {
     if (!F.length) body = '<p class="sm" style="margin:0 0 8px">Deze map is nog leeg.</p>' + body;
   }
   const head = `<h3>${DBX_SVG}Projectbestanden${folder ? `<span class="pfv" role="group" aria-label="Weergave"><button class="${v != 'list' ? 'sel' : ''}" title="Preview" onclick="pfView('grid')">▦</button><button class="${v == 'list' ? 'sel' : ''}" title="Lijst" onclick="pfView('list')">☰</button></span>` : ''}</h3>
-    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')} · <a href="#" onclick="pfPick();return false">wijzigen</a>${D.pRoot && !pfBase(folder).startsWith(pfDay().slice(5, 7) + '_' + pfDay().slice(8, 10)) ? ` · <a href="#" onclick='pfMakeNow(${jsAttr(p)});return false'>nieuwe map voor ${pfDay().slice(8, 10)}/${pfDay().slice(5, 7)}</a>` : ''}</p>` : ''}`;
+    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')} · <a href="#" onclick="pfPick();return false">wijzigen</a>${!pv && D.pRoot && !pfBase(folder).startsWith(pfDay().slice(5, 7) + '_' + pfDay().slice(8, 10)) ? ` · <a href="#" onclick='pfMakeNow(${jsAttr(p)});return false'>nieuwe map voor ${pfDay().slice(8, 10)}/${pfDay().slice(5, 7)}</a>` : ''}</p>` : ''}`;
   const up = folder ? `<div class="card pf" id="pfUp"><h3>${DBX_SVG}Bestanden toevoegen</h3><p class="pfp">Komen meteen in ${esc(parts[parts.length - 1] || 'de map')}</p>
     <div class="pfu" id="pfDrop" onclick="pfAdd()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');pfUpload(event.dataTransfer.files)">
-    <div style="font-size:28px">⇪</div><b>Sleep bestanden hierheen</b><small>of klik om te kiezen · tot 150 MB per bestand</small></div>
+    <div style="font-size:28px">⇪</div><b>${pv ? 'Sleep hierheen' : 'Sleep bestanden hierheen'}</b><small>${pv ? 'of klik om te kiezen' : 'of klik om te kiezen · tot 150 MB per bestand'}</small></div>
     ${S.pfQ && S.pfQ.length ? `<div class="pfq">${S.pfQ.map(q => `<div><span>${esc(q.name)}</span><span>${q.st}</span></div>`).join('')}</div>` : ''}</div>` : '';
   // eerdere mappen van dit project (vorige keren), en een melding als je er één bekijkt
   const yrs = {}; others.forEach(x => (yrs[pfYear(x) || 'Zonder jaar'] = yrs[pfYear(x) || 'Zonder jaar'] || []).push(x));
   const prev = others.length ? `<div class="pfo"><button class="ico" onclick="S.pfOld=!S.pfOld;renderPf()" aria-expanded="${!!S.pfOld}">${S.pfOld ? '▾' : '▸'} Oudere bestanden <span class="sm">(${others.length} ${others.length == 1 ? 'map' : 'mappen'})</span></button>
     ${S.pfOld ? Object.keys(yrs).sort().reverse().map(y => `<div class="pfy"><b>${esc(y)}</b>${yrs[y].map(x => `<button class="dbxcr" onclick='pfShowFolder(${jsAttr(x)})'>${esc(pfBase(x))}</button>`).join('')}</div>`).join('') : ''}</div>` : '';
   const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">${pv ? 'Terug naar de nieuwste' : 'Terug naar vandaag'}</button></div>` : '';
-  w.className = folder && !pv ? 'up' : '';
+  if (pv) {
+    const all = pfOf(p), chips = all.length > 1 ? `<div class="pvfl">${all.map(x => `<button class="${x == folder ? 'sel' : ''}" onclick='pfShowFolder(${jsAttr(x)})'>${FOLDER_SVG.replace('width="20" height="20"', 'width="15" height="15"')}${esc(pfLabel(x))}</button>`).join('')}</div>` : '';
+    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${up}${pvMkHtml()}</div>`; return;
+  }
+  w.className = folder ? 'up' : '';
   w.innerHTML = `<div class="card pf" id="pfc">${head}${note}${body}${prev}</div>${up}`;
 }
 function renderPRoot() {
@@ -3289,7 +3317,7 @@ function openPv(p) {
   if (!project(p).id) return;
   S.pvP = p; S.pvDay = (pvPlans(p)[0] || {}).d || ymd(new Date());
   if (curView != 11) { document.querySelector('nav').hidden = false; $('backBtn').hidden = true; show(11); } else renderPv();
-  if (matchMedia('(max-width:899px)').matches) setTimeout(() => { const c = $('pvCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 50);
 }
 function renderPv() {
   if (!$('v11') || $('v11').hidden || STALE) return;
@@ -3322,25 +3350,78 @@ function renderPv() {
       + (pastShow.length < past.length ? `<div class="pvmore" onclick="S.pvAll=true;renderPv()">Meer tonen (nog ${past.length - pastShow.length})</div>` : '')
       + (S.pvAll && !q && past.length > MAXP ? `<div class="pvmore" onclick="S.pvAll=false;renderPv()">Minder tonen</div>` : '');
 
-  const p = project(S.pvP);
-  if (!p.id) { S.pvP = null; $('pvCard').innerHTML = `<div class="card"><p class="sm" style="margin:0">${D.projects.length ? 'Tik op een project om de planning en de bestanden te zien.' : ''}</p></div>`; return; }
+  let p = project(S.pvP);
+  // niets gekozen: het eerstvolgende project (bovenaan de lijst) openen
+  if (!p.id && L.length) { S.pvP = L[0].id; S.pvDay = info[L[0].id].next || today; p = L[0]; }
+  if (!p.id) { S.pvP = null; $('pvCard').innerHTML = `<div class="card"><p class="sm" style="margin:0">${D.projects.length ? 'Tik onderaan op een project om de planning en de bestanden te zien.' : 'Nog geen projecten. Maak er een met + Nieuw project.'}</p></div>`; return; }
   const c = client(p.clientId), o = info[p.id], t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null, J = jsAttr, P = pvPlans(p.id);
-  const head = `<div class="card cblk" style="--cc:${colorOf(c)}"><div class="pvh"><h3>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</h3>
+  const head = `<div class="card cblk pvhead" style="--cc:${colorOf(c)}"><div class="pvh"><h3>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</h3>
       <button onclick="show(3);pickP(${J(p.id)})">Bewerken</button></div>
-    <p class="pvsub"><span class="dot" style="background:${colorOf(c)}"></span> <a href="#" onclick="show(3);pickC(${J(c.id)});return false">${esc(c.name)}</a>${t ? ' · ' + esc(t.name) : ''}</p></div>`;
-  const stats = `<div class="pvst" style="margin:0 0 14px"><div><b>${hm(o.m)}</b><span>gewerkt</span></div><div><b>${o.days.size}</b><span>${o.days.size == 1 ? 'dag' : 'dagen'}</span></div>
-      ${o.open ? `<div><b>${hm(o.open)}</b><span>nog te factureren</span></div>` : ''}${o.last ? `<div><b>${dmShort(o.last)}</b><span>laatst gewerkt</span></div>` : ''}</div>`;
-  const plan = `<div class="card">${stats}<h3>Gepland</h3>${P.length ? `<div class="pvpl">${P.map(x => x.ev
+    <p class="pvsub"><span class="dot" style="background:${colorOf(c)}"></span> <a href="#" onclick="show(3);pickC(${J(c.id)});return false">${esc(c.name)}</a>${t ? ' · ' + esc(t.name) : ''}</p>
+    <div class="pvst"><div><b>${hm(o.m)}</b><span>gewerkt</span></div><div><b>${o.days.size}</b><span>${o.days.size == 1 ? 'dag' : 'dagen'}</span></div>
+      ${o.open ? `<div><b>${hm(o.open)}</b><span>nog te factureren</span></div>` : ''}${o.last ? `<div><b>${dmShort(o.last)}</b><span>laatst gewerkt</span></div>` : ''}</div></div>`;
+  const plan = `<div class="card"><h3>Gepland</h3>${P.length ? `<div class="pvpl">${P.map(x => x.ev
       ? `<button onclick="planOpen(${x.i})"><span>${esc(cap(fmtDay(x.d)))}${x.ev.allDay ? '' : ' · ' + hhmm(x.ev.start) + ' – ' + hhmm(x.ev.end)}${x.ev.loc ? `<br><small>${esc(x.ev.loc)}</small>` : ''}</span><small>agenda</small></button>`
       : `<button onclick='S.pvDay=${J(x.d)};pfShowFolder(${J(x.map)});renderPv()'><span>${esc(cap(fmtDay(x.d)))}<br><small>${esc(pfBase(x.map))}</small></span><small>Dropbox-map</small></button>`).join('')}</div>`
-    : '<p class="sm" style="margin:0">Nog niets gepland. Maak hieronder een Dropbox-map met een datum: dan staat het project ook op die dag in de kalender.</p>'}</div>`;
-  const mk = !D.dbxLinked ? `<p class="sm" style="margin:0 0 8px">Koppel eerst Dropbox in Settings om mappen te maken en bestanden te zien.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button>`
-    : !D.pRoot ? `<p class="sm" style="margin:0 0 8px">Kies eerst in Settings de hoofdmap voor projectmappen.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button>`
-    : `<p class="sm" style="margin:0">De map krijgt de datum en de naam, bv. ${esc((S.pvDay || today).slice(5, 7) + '_' + (S.pvDay || today).slice(8, 10) + ' ' + c.name + ' - ' + p.name)}</p>
-       <div class="pvmk"><input type="date" id="pvDate" value="${esc(S.pvDay || today)}" aria-label="Datum van de map" onchange="if(this.value){S.pvDay=this.value;renderPv()}"><button onclick="pvMakeMap()">Map aanmaken</button>
-       <button onclick="pfPick()">Bestaande map koppelen</button></div>`;
-  $('pvCard').innerHTML = head + `<div id="pvFiles" hidden></div>` + plan + `<div class="card"><h3>${DBX_SVG}Nieuwe Dropbox-map</h3>${mk}</div>`;
+    : '<p class="sm" style="margin:0">Nog niets gepland. Maak een Dropbox-map met een datum (rechts bij de bestanden): dan staat het project ook op die dag in de kalender.</p>'}</div>`;
+  const note = `<div class="card"><h3>Notities <span id="pvNoteSt" class="notest"></span></h3><textarea id="pvNote" rows="5" maxlength="2000" placeholder="Notities bij dit project…" oninput="pvNoteTyped()" onblur="pvNoteSave()">${esc(pvNoteOf(p.id))}</textarea></div>`;
+  const dbx = !D.dbxLinked ? `<div class="card"><h3>${DBX_SVG}Projectbestanden</h3><p class="sm" style="margin:0 0 8px">Koppel eerst Dropbox in Settings om mappen te maken en bestanden te zien.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button></div>` : '';
+  // tekstvak dat je aan het typen bent niet kwijtraken als het scherm opnieuw getekend wordt
+  const a = document.activeElement, keep = a && a.id && $('pvCard').contains(a) ? { id: a.id, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
+  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}</div>`;
+  if (keep && $(keep.id)) { const el = $(keep.id); el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
   renderPf();
+}
+// rechts naast de bestanden: een nieuwe Dropbox-map maken of een bestaande koppelen
+function pvMkHtml() {
+  const p = project(S.pvP), c = client(p.clientId), d = S.pvDay || ymd(new Date());
+  const b = !D.pRoot ? `<p class="sm" style="margin:0 0 8px">Kies eerst in Settings de hoofdmap voor projectmappen.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button>`
+    : `<p class="sm" style="margin:0">Naam: ${esc(d.slice(5, 7) + '_' + d.slice(8, 10) + ' ' + c.name + ' - ' + p.name)}</p>
+       <input type="date" id="pvDate" value="${esc(d)}" aria-label="Datum van de map" onchange="if(this.value){S.pvDay=this.value;renderPv()}" style="margin:8px 0 0">
+       <button onclick="pvMakeMap()" style="margin:8px 0 0">Map aanmaken</button>`;
+  return `<div class="card pf pvnew"><h3>${DBX_SVG}Nieuwe map</h3>${b}<a href="#" class="sm" style="display:inline-block;margin-top:8px" onclick="pfPick();return false">of een bestaande map koppelen</a></div>`;
+}
+// ---- notities bij het project: één notitie per project (sleutel 0000-00-00|project, dus los van de dagkaarten) ----
+const pvNoteKey = p => '0000-00-00|' + p;
+const pvNoteOf = p => ((D.notes || []).find(n => n.key == pvNoteKey(p)) || {}).note || '';
+function pvNoteTyped() { const s = $('pvNoteSt'); if (s) s.textContent = ''; clearTimeout(pvNoteTyped.t); pvNoteTyped.t = setTimeout(pvNoteSave, 1500); }
+async function pvNoteSave() {
+  clearTimeout(pvNoteTyped.t);
+  const el = $('pvNote'); if (!el || !S.pvP) return;
+  const p = S.pvP, t = el.value.trim(); if (t == pvNoteOf(p).trim()) return;
+  const st = $('pvNoteSt'); if (st) st.textContent = 'bewaren…';
+  const old = D.notes || []; D.notes = old.filter(n => n.key != pvNoteKey(p)).concat(t ? [{ key: pvNoteKey(p), note: t }] : []);
+  try { setD(await call('saveNote', pvNoteKey(p), t)); if ($('pvNoteSt')) $('pvNoteSt').textContent = 'bewaard'; }
+  catch (e) { D.notes = old; if ($('pvNoteSt')) $('pvNoteSt').textContent = 'niet bewaard'; }
+}
+// ---- verhuur op voorhand: materiaal op een geplande dag van het project ----
+function pvRentHtml(p) {
+  const today = ymd(new Date()), R = (D.rentals || []).filter(x => x.projectId == p.id && ymd(x.date) >= today).sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)) || byName(a, b));
+  const M = mats(), d = S.pvDay && S.pvDay >= today ? S.pvDay : (pvPlans(p.id)[0] || {}).d || today;
+  const list = R.length ? `<div class="pvrl">${R.map(x => `<div><span><b>${+x.qty}×</b> ${esc(x.name)}<small>${esc(cap(fmtDay(ymd(x.date))))} · ${eur((+x.price || 0) * (+x.qty || 0))}</small></span><button class="ico" title="Verwijderen" aria-label="Verwijderen" onclick="pvRentDel('${x.id}')">✕</button></div>`).join('')}</div>`
+    : '<p class="sm" style="margin:0 0 6px">Nog geen verhuur gepland.</p>';
+  const add = M.length ? `<div class="pvra"><select id="pvRM" aria-label="Materiaal">${M.map(m => `<option value="${m.id}">${esc(m.name)}${m.price ? ' · ' + eur(+m.price) : ''}</option>`).join('')}</select>
+      <input id="pvRQ" inputmode="decimal" value="1" aria-label="Aantal"><input type="date" id="pvRD" value="${esc(d)}" min="${today}" aria-label="Dag"><button onclick="pvRentAdd()">+ Toevoegen</button></div><div id="pvRErr" class="err"></div>`
+    : '<p class="sm" style="margin:0">Nog geen materiaal. Voeg het eerst toe bij Inventory.</p>';
+  return `<div class="card"><h3>Verhuur</h3>${list}${add}<p class="sm" style="margin:6px 0 0">Telt mee op die dag, net als verhuur die je op het Timer-scherm toevoegt.</p></div>`;
+}
+const pvRentDay = (p, day) => (D.rentals || []).filter(x => x.projectId == p && ymd(x.date) == day);
+async function pvRentAdd() {
+  const m = mats().find(m => m.id == $('pvRM').value), q = num($('pvRQ').value), day = $('pvRD').value, p = S.pvP;
+  if (!m) return err('pvRErr', 'Kies een materiaal.');
+  if (!(q > 0)) return err('pvRErr', 'Geef een aantal in.');
+  if (!day) return err('pvRErr', 'Kies een dag.');
+  const cur = pvRentDay(p, day), rows = cur.map(x => ({ id: x.id, qty: +x.qty, price: +x.price || 0 })).concat({ materialId: m.id, qty: q, price: +m.price || 0 });
+  err('pvRErr', 'Bezig…');
+  try { await act('saveRentalDay', p, day, rows, cur.map(x => x.id), ''); toast(q + '× ' + m.name + ' toegevoegd'); }
+  catch (e) { err('pvRErr', e.message || String(e)); }
+}
+async function pvRentDel(id) {
+  const x = (D.rentals || []).find(r => r.id == id); if (!x) return;
+  if (!confirm('Verhuur verwijderen: ' + (+x.qty) + '× ' + x.name + '?')) return;
+  const day = ymd(x.date), cur = pvRentDay(x.projectId, day);
+  try { await act('saveRentalDay', x.projectId, day, cur.filter(r => r.id != id).map(r => ({ id: r.id, qty: +r.qty, price: +r.price || 0 })), cur.map(r => r.id), ''); toast('Verhuur verwijderd'); }
+  catch (e) {}
 }
 async function pvMakeMap() {
   const d = $('pvDate') && $('pvDate').value; if (!d) return toast('Kies een datum');
