@@ -60,6 +60,23 @@
 .pft.add .im,.pfr.add .im{background:var(--accentbg);color:var(--accent);flex-direction:column;gap:4px;font-size:13px}
 .pfl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .pfr{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--card);text-align:left;padding:8px 10px}
+/* selecteren en archiveren */
+.pft,.pfr{position:relative}
+.pfck{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.28);color:#fff;font-style:normal;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pfr .pfck{position:static;flex:none;border-color:var(--line);background:var(--card);color:var(--card)}
+.pft.on{outline:3px solid var(--accent);outline-offset:-3px}
+.pft.on .pfck,.pfr.on .pfck{background:var(--accent);border-color:var(--accent);color:#fff}
+.pfr.on{background:var(--accentbg)}
+.pfg.sel .pft[disabled],.pfl.sel .pfr[disabled]{opacity:.4;cursor:default}
+.pft.arch .im{background:#eceef2!important;color:var(--muted)!important}
+.pfsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.pfsel .ico{width:auto;margin:0}
+.pfsel.on{background:var(--accentbg);border-radius:8px;padding:6px 8px}
+.pfsel.on>span{flex:1;font-size:14px}
+.pfsel .pfgo{width:auto;margin:0;padding:6px 14px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.pfsel .pfgo[disabled]{opacity:.45}
+.pfarch{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.pfarch .ico{width:auto;margin:0}
 .pfr:last-child{border-bottom:0}
 .pfr .im{width:40px;height:40px;flex:none;border-radius:6px;background:#f2f2f2 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
 .pfr .im b{font-size:9px;padding:3px 4px}
@@ -3021,24 +3038,21 @@ function pfFolderTimer() {
   const L = p ? pfOf(p) : [], other = f => L.filter(x => x != f);
   const show = p && (S.pfShow || {})[p]; if (show && L.includes(show)) return { folder: show, p, older: true, others: other(show) };
   if (info.map) { const m = calMatch(ev); if (!p || !m.pid || m.pid == p) return { folder: info.map, p, fromCal: true, others: other(info.map) }; }
-  const day = pfDayTimer(), pre = day.slice(5, 7) + '_' + day.slice(8, 10);
-  // dezelfde dag van een ander jaar telt niet (12_07 van 2025 is niet 12_07 van 2026)
-  const f = L.find(x => pfBase(x).startsWith(pre) && (!pfYear(x) || pfYear(x) == day.slice(0, 4))) || L.find(x => !pfDated(x)) || '';
-  if (f || !L.length) return { folder: f, p, others: other(f) };
-  // geen map voor vandaag, wel een andere map van het project (bv. dag 3 van een job die al loopt): de meest recente
-  // van vóór vandaag, anders de eerstvolgende. Ondertussen zoekt de app in Dropbox nog naar een map van vandaag.
-  const D2 = L.map(x => ({ x, d: pfFolderDay(x) })), past = D2.filter(o => o.d && o.d <= day).sort((a, b) => b.d.localeCompare(a.d));
-  const g = (past[0] || D2.filter(o => o.d).sort((a, b) => a.d.localeCompare(b.d))[0] || D2[0]).x;
-  return { folder: g, p, others: other(g), fb: true };
+  // één map per project: altijd de projectmap (bij oudere projecten met meerdere mappen: de nieuwste)
+  const f = L[0] || '';
+  return { folder: f, p, others: other(f) };
 }
 function pfShowFolder(path) { const p = pfFolder().p; if (!p) return; const k = pvOn() ? 'pvShow' : 'pfShow', M = S[k] = S[k] || {}; if (path) M[p] = path; else delete M[p]; renderPf(); }
 function renderPf() {
   renderJobBtns();
   const pv = pvOn(), w = pv ? $('pvFiles') : $('pfWrap'); if (!w) return;
   if (!D.dbxLinked || STALE) { w.hidden = true; return; }
-  const { folder, p, older, others = [], fb } = pfFolder();
+  const { folder: pfolder, p, older, others = [] } = pfFolder();
+  // submap "Archived" van de projectmap bekijken (zonder de projectmap te veranderen)
+  if (S.pfArchOf && S.pfArchOf != pfolder) S.pfArchOf = '';
+  const arch = !!pfolder && S.pfArchOf == pfolder, folder = arch ? pfolder + '/' + PF_ARCH : pfolder;
+  if (S.pfSelIn != folder) { S.pfSel = null; S.pfSelIn = folder; }
   if (!folder && !p) { w.hidden = true; return; }
-  if (fb && p) { const k = p + '|' + pfDay(); if (!(S.pfFind = S.pfFind || {})[k]) pfAuto(p, k); }  // toch nog een map van vandaag zoeken
   const fk = !folder && p ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
   if (fk && !fd) pfAuto(p, fk);
   w.hidden = false;
@@ -3054,24 +3068,29 @@ function renderPf() {
     <div class="row2"><button onclick='pfMakeNow(${esc(JSON.stringify(p))})'>Map aanmaken</button><button onclick="pfPick()">Andere map kiezen</button></div>`;
   else if (!folder) body = `<p class="sm" style="margin:0 0 8px">Geen map gevonden in Dropbox voor ${esc(pLabel(p))}. De naam moet beginnen met de datum, bv. ${esc(fd && fd.name || '')}.</p><div class="row2"><button style="margin:0" onclick="pfPick()">Map kiezen</button>${D.dbxLinked ? '<button style="margin:0" onclick="show(6)">Hoofdmap instellen</button>' : ''}</div>`;
   else if (!st || (!st.files && !st.err)) body = '<p class="sm">Bestanden laden…</p>';
+  else if (st.err && arch && /bestaat niet/.test(st.err)) body = '<p class="sm" style="margin:0 0 8px">Nog niets gearchiveerd.</p>';
   else if (st.err) body = `<p class="err">${esc(st.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfLoad(${esc(JSON.stringify(folder))},true)">Opnieuw proberen</button>`;
   else {
-    const F = st.files, th = st.th || {};
+    const isArch = f => f.dir && f.name.toLowerCase() == PF_ARCH.toLowerCase();
+    const F = arch ? st.files : st.files.filter(f => isArch(f)).concat(st.files.filter(f => !isArch(f))), th = st.th || {}, sel = S.pfSel;
     const icon = f => f.dir ? `<div class="im" style="background:var(--accentbg);color:var(--accent)">${FOLDER_SVG}</div>`
       : th[f.path] ? `<div class="im" style="background-image:url(${th[f.path]})"></div>`
       : `<div class="im">${PF_EXT[pfExt(f.name)] ? `<b style="background:${PF_EXT[pfExt(f.name)][1]}">${PF_EXT[pfExt(f.name)][0]}</b>` : `<b style="background:#888">${esc((pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`}</div>`;
-    const open = f => `onclick='${f.dir ? `pfGo(${jsAttr(f.path)})` : `pfOpen(${jsAttr(folder)},${jsAttr(f.path)})`}'`;
+    const open = f => sel ? (f.dir ? 'disabled' : `onclick='pfSelT(${jsAttr(f.path)})'`)
+      : `onclick='${isArch(f) ? 'pfArch(true)' : f.dir ? `pfGo(${jsAttr(f.path)})` : `pfOpen(${jsAttr(folder)},${jsAttr(f.path)})`}'`;
+    const on = f => sel && sel.includes(f.path) ? ' on' : '', ck = f => sel && !f.dir ? `<i class="pfck">${on(f) ? '✓' : ''}</i>` : '';
     const addTxt = 'Bestand toevoegen';
     body = v == 'list'
-      ? `<div class="pfl">${F.map(f => `<button class="pfr" ${open(f)}>${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
-         <button class="pfr add" onclick="pfAdd()"><div class="im" style="font-size:22px">+</div><span class="pfn">${addTxt}</span></button></div>`
-      : `<div class="pfg">${F.map(f => `<button class="pft" ${open(f)}>${icon(f)}<span>${esc(f.name)}</span></button>`).join('')}
-         <button class="pft add" onclick="pfAdd()"><div class="im"><span style="font-size:26px">+</span>${addTxt}</div><span>&nbsp;</span></button></div>`;
-    if (!F.length) body = '<p class="sm" style="margin:0 0 8px">Deze map is nog leeg.</p>' + body;
+      ? `<div class="pfl${sel ? ' sel' : ''}">${F.map(f => `<button class="pfr${on(f)}${isArch(f) ? ' arch' : ''}" ${open(f)}>${ck(f)}${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
+         ${sel || arch ? '' : `<button class="pfr add" onclick="pfAdd()"><div class="im" style="font-size:22px">+</div><span class="pfn">${addTxt}</span></button>`}</div>`
+      : `<div class="pfg${sel ? ' sel' : ''}">${F.map(f => `<button class="pft${on(f)}${isArch(f) ? ' arch' : ''}" ${open(f)}>${ck(f)}${icon(f)}<span>${esc(f.name)}</span></button>`).join('')}
+         ${sel || arch ? '' : `<button class="pft add" onclick="pfAdd()"><div class="im"><span style="font-size:26px">+</span>${addTxt}</div><span>&nbsp;</span></button>`}</div>`;
+    if (!F.length) body = `<p class="sm" style="margin:0 0 8px">${arch ? 'Nog niets gearchiveerd.' : 'Deze map is nog leeg.'}</p>` + (arch ? '' : body);
   }
   const head = `<h3>${DBX_SVG}Projectbestanden${folder ? `<span class="pfv" role="group" aria-label="Weergave"><button class="${v != 'list' ? 'sel' : ''}" title="Preview" onclick="pfView('grid')">▦</button><button class="${v == 'list' ? 'sel' : ''}" title="Lijst" onclick="pfView('list')">☰</button></span>` : ''}</h3>
-    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')} · <a href="#" onclick="pfPick();return false">wijzigen</a>${!pv && D.pRoot && !pfBase(folder).startsWith(pfDay().slice(5, 7) + '_' + pfDay().slice(8, 10)) ? ` · <a href="#" onclick='pfMakeNow(${jsAttr(p)});return false'>nieuwe map voor ${pfDay().slice(8, 10)}/${pfDay().slice(5, 7)}</a>` : ''}</p>` : ''}`;
-  const up = folder ? `<div class="card pf" id="pfUp"><h3>${DBX_SVG}Bestanden toevoegen</h3><p class="pfp">Komen meteen in ${esc(parts[parts.length - 1] || 'de map')}</p>
+    ${folder ? `<p class="pfp">Dropbox › ${parts.map(esc).join(' › ')}${arch ? '' : ' · <a href="#" onclick="pfPick();return false">wijzigen</a>'}</p>` : ''}
+    ${arch ? `<div class="pfarch"><button class="ico" onclick="pfArch(false)">‹ Terug naar de projectmap</button><span class="sm">Gearchiveerde bestanden</span></div>` : ''}${folder ? pfSelBar(folder, arch) : ''}`;
+  const up = pfolder ? `<div class="card pf" id="pfUp"><h3>${DBX_SVG}Bestanden toevoegen</h3><p class="pfp">Komen meteen in ${esc(pfBase(pfolder) || 'de map')}</p>
     <div class="pfu" id="pfDrop" onclick="pfAdd()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');pfUpload(event.dataTransfer.files)">
     <div style="font-size:28px">⇪</div><b>${pv ? 'Sleep hierheen' : 'Sleep bestanden hierheen'}</b><small>${pv ? 'of klik om te kiezen' : 'of klik om te kiezen · tot 150 MB per bestand'}</small></div>
     ${S.pfQ && S.pfQ.length ? `<div class="pfq">${S.pfQ.map(q => `<div><span>${esc(q.name)}</span><span>${q.st}</span></div>`).join('')}</div>` : ''}</div>` : '';
@@ -3079,10 +3098,10 @@ function renderPf() {
   const yrs = {}; others.forEach(x => (yrs[pfYear(x) || 'Zonder jaar'] = yrs[pfYear(x) || 'Zonder jaar'] || []).push(x));
   const prev = others.length ? `<div class="pfo"><button class="ico" onclick="S.pfOld=!S.pfOld;renderPf()" aria-expanded="${!!S.pfOld}">${S.pfOld ? '▾' : '▸'} Oudere bestanden <span class="sm">(${others.length} ${others.length == 1 ? 'map' : 'mappen'})</span></button>
     ${S.pfOld ? Object.keys(yrs).sort().reverse().map(y => `<div class="pfy"><b>${esc(y)}</b>${yrs[y].map(x => `<button class="dbxcr" onclick='pfShowFolder(${jsAttr(x)})'>${esc(pfBase(x))}</button>`).join('')}</div>`).join('') : ''}</div>` : '';
-  const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">${pv ? 'Terug naar de nieuwste' : 'Terug naar vandaag'}</button></div>` : '';
+  const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">Terug naar de projectmap</button></div>` : '';
   if (pv) {
-    const all = pfOf(p), chips = all.length > 1 ? `<div class="pvfl">${all.map(x => `<button class="${x == folder ? 'sel' : ''}" onclick='pfShowFolder(${jsAttr(x)})'>${FOLDER_SVG.replace('width="20" height="20"', 'width="15" height="15"')}${esc(pfLabel(x))}</button>`).join('')}</div>` : '';
-    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${up}${pvMkHtml()}</div>`; return;
+    const all = pfOf(p), chips = all.length > 1 ? `<div class="pvfl">${all.map(x => `<button class="${x == pfolder ? 'sel' : ''}" onclick='pfShowFolder(${jsAttr(x)})'>${FOLDER_SVG.replace('width="20" height="20"', 'width="15" height="15"')}${esc(pfLabel(x))}</button>`).join('')}</div>` : '';
+    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${up}${all.length ? '' : pvMkHtml()}</div>`; return;
   }
   w.className = folder ? 'up' : '';
   w.innerHTML = `<div class="card pf" id="pfc">${head}${note}${body}${prev}</div>${up}`;
@@ -3109,7 +3128,7 @@ function pfRootPicked(path) {
 const autoMapOn = () => { try { return localStorage.getItem('pfAutoMake') == '1'; } catch (e) { return false; } };
 function setAutoMap(on) { try { localStorage.setItem('pfAutoMake', on ? '1' : '0'); } catch (e) {} toast(on ? 'Nieuwe projecten krijgen meteen een Dropbox-map' : 'Geen automatische Dropbox-map meer'); }
 async function pfAutoMake(pid, day) {
-  if (!autoMapOn() || !D.dbxLinked || !D.pRoot || STALE) return;
+  if (!autoMapOn() || !D.dbxLinked || !D.pRoot || STALE || pfOf(pid).length) return;
   try { setD(await call('pfMake', pid, day || ymd(new Date()))); render(); toast('Dropbox-map aangemaakt voor ' + pLabel(pid)); }
   catch (e) { toast('Dropbox-map niet gelukt: ' + (e.message || String(e))); }
 }
@@ -3139,6 +3158,34 @@ async function pfAuto(p, fk) {
 async function pfMakeNow(p) {
   try { setD(await call('pfMake', p, pfDay())); toast('Map aangemaakt in Dropbox'); } catch (e) { toast(e.message || String(e)); }
   renderPf();
+}
+// ---- archiveren: bestanden naar de submap "Archived" van de projectmap, en terug ----
+const PF_ARCH = 'Archived';
+function pfArch(on) { S.pfArchOf = on ? pfFolder().folder : ''; S.pfSel = null; renderPf(); }
+function pfSelBar(folder, arch) {
+  const st = S.pf[folder], n = (S.pfSel || []).length;
+  if (!S.pfSel) return st && st.files && st.files.some(f => !f.dir) ? `<div class="pfsel"><button class="ico" onclick="S.pfSel=[];renderPf()">☑ Selecteren</button></div>` : '';
+  return `<div class="pfsel on"><span><b>${n}</b> ${n == 1 ? 'bestand' : 'bestanden'} gekozen</span>
+    <button class="ico" onclick="pfSelAll()">Alles</button><button class="ico" onclick="S.pfSel=null;renderPf()">Annuleer</button>
+    <button class="pfgo" ${n && !S.pfMoving ? '' : 'disabled'} onclick="pfMove(${arch ? 'false' : 'true'})">${S.pfMoving ? 'Bezig…' : arch ? '↩ Terugzetten' : '⇣ Archiveren'}</button></div>`;
+}
+function pfSelT(path) { const L = S.pfSel || [], i = L.indexOf(path); if (i < 0) L.push(path); else L.splice(i, 1); S.pfSel = L; renderPf(); }
+function pfSelAll() { const st = S.pf[S.pfSelIn]; const all = ((st && st.files) || []).filter(f => !f.dir).map(f => f.path); S.pfSel = S.pfSel && S.pfSel.length == all.length ? [] : all; renderPf(); }
+async function pfMove(toArch) {
+  const main = pfFolder().folder, L = (S.pfSel || []).slice(); if (!main || !L.length || S.pfMoving) return;
+  S.pfMoving = true; renderPf();
+  try {
+    const r = await call('pfMove', main, L, toArch), n = (r && r.moved) || 0, bad = (r && r.failed) || [];
+    toast(toArch ? `${n} ${n == 1 ? 'bestand' : 'bestanden'} gearchiveerd` : `${n} ${n == 1 ? 'bestand' : 'bestanden'} teruggezet`);
+    if (bad.length) setTimeout(() => toast('Niet gelukt: ' + bad.join(', ')), 2500);
+    S.pfSel = null;
+  } catch (e) {
+    const m = e.message || String(e);
+    toast(/Onbekende actie/.test(m) ? 'Archiveren is nog niet ingesteld: het bestand Archief.gs moet nog in Apps Script.' : m);
+  }
+  S.pfMoving = false;
+  [main, main + '/' + PF_ARCH].forEach(k => { if (S.pf[k]) S.pf[k].at = 0; });
+  pfLoad(main, true); pfLoad(main + '/' + PF_ARCH, true); renderPf();
 }
 function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
 async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: [path].concat(pfOf(p).filter(x => x != path)) }); if (S.pfShow) delete S.pfShow[p]; if (S.pvShow) delete S.pvShow[p]; renderPf();
