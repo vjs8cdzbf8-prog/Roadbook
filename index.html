@@ -1398,12 +1398,15 @@ main{overflow-x:clip}
 #pvList .pvsec>div:last-child{border-bottom:0}
 #pvList .pvgh{align-items:center}
 /* kleine tegels: naam, klant, datum + uren onder elkaar */
-#pvList .pvsec.tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border-bottom:0}
-#pvList .pvsec.tile>div.plt{flex-direction:column;justify-content:flex-start;align-items:stretch;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+#pvList .pvsec.tile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;border-bottom:0}
+#pvList .pvsec.tile>div.plt{flex-direction:column;justify-content:flex-start;align-items:stretch;gap:2px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;aspect-ratio:1/1;overflow:hidden}
 #pvList .plt>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#pvList .pvsec>.plt>.pln{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.25;flex:none}
+#pvList .plt>.plc{margin-top:auto}
 #pvList .plt .sm{font-size:12px}
+@media (max-width:899px){ #pvList .pvsec.tile{grid-template-columns:repeat(2,minmax(0,1fr))} #pvList .pvsec.tile>div.plt{aspect-ratio:5/4} }
 #pvList .plt.on .pln{font-weight:700}
-@media (min-width:900px){ #pvList .pvsec.tile{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))} }
+@media (min-width:900px){ #pvList .pvsec.tile{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))} }
 #pvList .pvgh .pfv button{padding:1px 8px;font-size:13px}
 #pvList .pll{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.2fr) 80px;align-items:center;gap:12px;padding:8px 12px}
 #pvList .pll>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
