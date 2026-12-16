@@ -42,6 +42,7 @@
 @media (min-width:900px){#pfWrap.up{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
 @media (max-width:899px){#pfUp{display:none}}
 #pfUp{align-self:start}
+.pnr{font-size:.85em;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .pfo .dbxcr{color:var(--accent)!important;font-weight:500!important;text-decoration:none}
 .pfo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.pfo>.ico{margin:0}
 .pfy{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:8px}.pfy b{font-size:13px;color:var(--muted);min-width:44px}
@@ -2641,9 +2642,14 @@ function calParse(title) {
   return { core: t, loc, cli: s ? s[1].trim() : '', proj: s ? s[2].trim() : '' };
 }
 const calKey = ev => calNorm(calParse(ev.title).core);
+const nrOf = t => { const m = String(t || '').match(/(?:^|[^\w&])#(\d{1,6})\b/); return m ? +m[1] : 0; };
+const pNr = p => +(project(p) || {}).nr || 0;
 function calMatch(ev) {
   const m = { ev, cid: null, pid: null, kind: 'none' };
   if (!ev || !ev.title) return m;
+  // projectnummer (#42) in de titel of notities: dat project, wat de rest van de tekst ook zegt
+  const n = nrOf(ev.title) || nrOf(ev.notes), np = n && D.projects.find(p => +p.nr == n);
+  if (np) return Object.assign(m, { cid: np.clientId, pid: np.id, kind: 'exact' });
   const P = calParse(ev.title), map = D.calMap || {};
   m.loc = ev.loc || P.loc;
   const learned = map[calNorm(P.core)] || map[calNorm(ev.title)], lp = learned && D.projects.find(p => p.id == learned);
@@ -2751,7 +2757,7 @@ async function calNewP() {
 // geen klant herkend: voorstel uit de titel ("Bakkerij Peeters – etalage" → klant Bakkerij Peeters, project Etalage)
 function calNewCli(ev) {
   const P = calParse(ev && ev.title), cap = x => x ? x[0].toUpperCase() + x.slice(1) : '';
-  const clean = x => String(x || '').replace(/\b(dag|day|deel|part)\s*\d+\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+  const clean = x => String(x || '').replace(/(^|\s)#\d+\b/g, ' ').replace(/\b(dag|day|deel|part)\s*\d+\b/gi, '').replace(/\s{2,}/g, ' ').trim();
   const cli = clean(P.cli || P.core); if (cli.length < 2) return {};
   return { cli, proj: cap(clean(P.proj)) };
 }
@@ -2975,7 +2981,7 @@ function pfDay() { const r = running(), ev = D.icsOn ? calOf() : null; return ym
 async function pfAuto(p, fk) {
   const pr = project(p), c = client(pr.clientId) || {}; S.pfFind[fk] = { busy: true };
   try {
-    const r = await call('pfFind', fk.split('|')[1], c.name || '', pr.name || '');
+    const r = await call('pfFind', fk.split('|')[1], c.name || '', pr.name || '', +pr.nr || 0);
     S.pfFind[fk] = r;
     if (r.path) { await pfSave(p, r.path); toast('Projectmap gevonden: ' + r.path.split('/').pop()); }
   } catch (e) { S.pfFind[fk] = { err: e.message || String(e) }; }
@@ -5001,11 +5007,11 @@ function renderProjList() {
   $('qCli').value = fc && client(fc).id ? fc : '';
   const done = id => D.entries.filter(e => e.projectId == id && e.end);
   const L = D.projects.filter(p => (!$('qCli').value || p.clientId == $('qCli').value) &&
-      (!ql || String(p.name).toLowerCase().includes(ql) || String(client(p.clientId).name).toLowerCase().includes(ql)))
+      (!ql || String(p.name).toLowerCase().includes(ql) || String(client(p.clientId).name).toLowerCase().includes(ql) || (p.nr && ('#' + p.nr == ql || String(p.nr) == ql.replace('#', '')))))
     .sort((a, b) => byName(a, b) || client(a.clientId).name.localeCompare(client(b.clientId).name, 'nl'));
   $('dd').innerHTML = L.map(p => { const c = client(p.clientId), E = done(p.id), m = E.reduce((a, e) => a + mins(e), 0),
       o = E.filter(e => !isInv(e.invoiced)).reduce((a, e) => a + mins(e), 0), t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null;
-    return `<div class="pl${p.id == S.selP ? ' on' : ''}" onclick="pickP('${p.id}')"><span class="plm"><span>${q ? mark(p.name, q) : esc(p.name)}</span>
+    return `<div class="pl${p.id == S.selP ? ' on' : ''}" onclick="pickP('${p.id}')"><span class="plm"><span>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${q ? mark(p.name, q) : esc(p.name)}</span>
         <span class="sm"><span class="dot" style="background:${colorOf(c)}"></span> ${q ? mark(c.name, q) : esc(c.name)}${t ? ' · ' + esc(t.name) : ''}</span></span>
       <span class="plr"><b>${hm(m)}</b>${o ? `<span class="sm">nog ${hm(o)}</span>` : ''}</span></div>`; }).join('')
     || `<div class="sm">${D.projects.length ? 'Geen project gevonden.' : 'Nog geen projecten.'}</div>`;
@@ -5096,7 +5102,7 @@ function renderClients() {
             <button class="danger" onclick="delProject('${p.id}')">Project verwijderen</button></div>`
         : `<div class="prj${p.id == S.selP ? ' psel' : ''}" data-p="${p.id}" style="--tc:${t ? t.color : 'var(--line)'}">
             <div class="prj-main">
-              <div class="prj-name">${esc(p.name)}</div>
+              <div class="prj-name">${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</div>
               <div class="prj-meta"><span class="pm pmh">${hm(m)}</span><span class="pm pmd">${pg.length} ${pg.length == 1 ? 'dag' : 'dagen'}</span>${last ? `<span class="pm pml">laatst ${last.slice(8, 10)}/${last.slice(5, 7)}/${last.slice(2, 4)}</span>` : ''}</div>
               <div class="prj-tags">${t ? `<span class="ptag" title="${esc(tariffDesc(t))}">${esc(t.name)}</span>` : '<span class="ptag none">Geen standaardtarief</span>'}${o ? `<span class="popen">nog te factureren ${hm(o)}</span>` : m ? '<span class="pdone">alles gefactureerd</span>' : ''}</div>
             </div>
