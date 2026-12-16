@@ -1720,6 +1720,7 @@ main{overflow-x:clip}
   <button class="calnew" onclick="calNew()">+ Job</button>
  </div>
  <div id="calDv" class="caldv"></div>
+ <div id="calErr" class="err" hidden></div>
  <div id="cal"></div>
  <p class="sm">Klik op een job om de dagkaart te bewerken, of op een leeg vak om een job toe te voegen. Op een dag die nog moet komen, kan je ook een project maken.</p>
 </section>
@@ -4806,6 +4807,9 @@ function renderCal() {
     $('cal').innerHTML = calMonth(days, all, today);
   }
   calDv();
+  // geplande afspraken uit de agenda: tonen waarom ze ontbreken, in plaats van stil niets te tonen
+  const ce = $('calErr'); ce.hidden = !(D.icsOn && S.planErr);
+  ce.textContent = S.planErr ? 'Geplande afspraken uit je agenda konden niet gelezen worden: ' + S.planErr + (/onbekende actie/i.test(S.planErr) ? '. De achterkant in Apps Script kent deze functie nog niet: de nieuwste Code.gs moet nog geplakt of gepusht worden.' : '') : '';
 }
 /* dagvergoedingen van de maand die je bekijkt (in de weekweergave: de maand van de donderdag van die week) */
 function calDv() {
@@ -4905,8 +4909,8 @@ function planLoad(force) {
   if (!D.icsOn || STALE) { S.plan = null; return; }
   if (!force && (S.planBusy || (S.planAt && Date.now() - S.planAt < 600000 && S.planDay == ymd(new Date())))) return;
   S.planBusy = true;
-  call('calRange', ymd(new Date()), 56).then(L => { S.plan = L || []; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
-    .catch(() => {}).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); if (!$('v11').hidden) renderPv(); });
+  call('calRange', ymd(new Date()), 56).then(L => { S.plan = L || []; S.planErr = ''; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
+    .catch(e => { S.planErr = e.message || String(e); S.planAt = Date.now(); S.planDay = ymd(new Date()); }).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); if (!$('v11').hidden) renderPv(); });
 }
 function calPlans(days) {
   if (!D.icsOn || !S.plan) return [];
