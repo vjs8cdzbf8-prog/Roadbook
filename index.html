@@ -1316,7 +1316,14 @@ main{overflow-x:clip}
 @media (min-width:900px){
  main:has(>#v11:not([hidden])){max-width:none}
  #pvFiles.pv{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start}
- .pvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+ .pvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+ .pvrow>.card{display:flex;flex-direction:column}
+ .pvrow #pvNote{flex:1;min-height:110px}
+ /* rechts naast de bestanden: samen even hoog als het vak met de bestanden; het uploadvak vult de ruimte */
+ #pvFiles.pv{align-items:stretch}
+ .pvside{display:flex;flex-direction:column}
+ .pvside #pfUp{flex:1;display:flex;flex-direction:column;align-self:stretch}
+ .pvside #pfUp .pfu{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:120px}
  .pvrow>.card{margin:0}
  #pvList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
  #pvList>div{border-right:1px solid var(--line)}
@@ -1341,6 +1348,7 @@ main{overflow-x:clip}
 .pvra{display:grid;grid-template-columns:1fr 64px;gap:6px}
 .pvra select,.pvra input{margin:0}
 .pvra input[type=date],.pvra button{grid-column:1/-1;margin:0}
+.pvrb{width:100%;margin:0;color:var(--sig);border-color:color-mix(in srgb,var(--sig) 40%,var(--line));font-weight:600}
 .pvhead .pvst{margin-top:10px}
 .pvsim{margin-top:12px}
 .pvsr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
@@ -3491,10 +3499,11 @@ function pvRentHtml(p) {
   const M = mats(), d = S.pvDay && S.pvDay >= today ? S.pvDay : (pvPlans(p.id)[0] || {}).d || today;
   const list = R.length ? `<div class="pvrl">${R.map(x => `<div><span><b>${+x.qty}×</b> ${esc(x.name)}<small>${esc(cap(fmtDay(ymd(x.date))))} · ${eur((+x.price || 0) * (+x.qty || 0))}</small></span><button class="ico" title="Verwijderen" aria-label="Verwijderen" onclick="pvRentDel('${x.id}')">✕</button></div>`).join('')}</div>`
     : '<p class="sm" style="margin:0 0 6px">Nog geen verhuur gepland.</p>';
-  const add = M.length ? `<div class="pvra"><select id="pvRM" aria-label="Materiaal">${M.map(m => `<option value="${m.id}">${esc(m.name)}${m.price ? ' · ' + eur(+m.price) : ''}</option>`).join('')}</select>
-      <input id="pvRQ" inputmode="decimal" value="1" aria-label="Aantal"><input type="date" id="pvRD" value="${esc(d)}" min="${today}" aria-label="Dag"><button onclick="pvRentAdd()">+ Toevoegen</button></div><div id="pvRErr" class="err"></div>`
+  const add = !S.pvRentOpen ? (M.length ? `<button class="pvrb" onclick="S.pvRentOpen=true;renderPv()">+ Materiaal toevoegen</button>` : '<p class="sm" style="margin:0">Nog geen materiaal. Voeg het eerst toe bij Inventory.</p>')
+    : M.length ? `<div class="pvra"><select id="pvRM" aria-label="Materiaal">${M.map(m => `<option value="${m.id}">${esc(m.name)}${m.price ? ' · ' + eur(+m.price) : ''}</option>`).join('')}</select>
+      <input id="pvRQ" inputmode="decimal" value="1" aria-label="Aantal"><input type="date" id="pvRD" value="${esc(d)}" min="${today}" aria-label="Dag"><button onclick="pvRentAdd()">+ Toevoegen</button><button onclick="S.pvRentOpen=false;renderPv()">Sluiten</button></div><div id="pvRErr" class="err"></div><p class="sm" style="margin:6px 0 0">Telt mee op die dag, net als verhuur die je op het Timer-scherm toevoegt.</p>`
     : '<p class="sm" style="margin:0">Nog geen materiaal. Voeg het eerst toe bij Inventory.</p>';
-  return `<div class="card"><h3>Verhuur</h3>${list}${add}<p class="sm" style="margin:6px 0 0">Telt mee op die dag, net als verhuur die je op het Timer-scherm toevoegt.</p></div>`;
+  return `<div class="card"><h3>Verhuur${R.length ? ` <span class="sm">(${R.length})</span>` : ''}</h3>${list}${add}</div>`;
 }
 const pvRentDay = (p, day) => (D.rentals || []).filter(x => x.projectId == p && ymd(x.date) == day);
 async function pvRentAdd() {
@@ -3504,7 +3513,7 @@ async function pvRentAdd() {
   if (!day) return err('pvRErr', 'Kies een dag.');
   const cur = pvRentDay(p, day), rows = cur.map(x => ({ id: x.id, qty: +x.qty, price: +x.price || 0 })).concat({ materialId: m.id, qty: q, price: +m.price || 0 });
   err('pvRErr', 'Bezig…');
-  try { await act('saveRentalDay', p, day, rows, cur.map(x => x.id), ''); toast(q + '× ' + m.name + ' toegevoegd'); }
+  try { await act('saveRentalDay', p, day, rows, cur.map(x => x.id), ''); S.pvRentOpen = false; renderPv(); toast(q + '× ' + m.name + ' toegevoegd'); }
   catch (e) { err('pvRErr', e.message || String(e)); }
 }
 async function pvRentDel(id) {
