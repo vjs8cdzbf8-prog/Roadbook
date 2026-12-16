@@ -2972,15 +2972,21 @@ function pfFolderTimer() {
   const day = pfDayTimer(), pre = day.slice(5, 7) + '_' + day.slice(8, 10);
   // dezelfde dag van een ander jaar telt niet (12_07 van 2025 is niet 12_07 van 2026)
   const f = L.find(x => pfBase(x).startsWith(pre) && (!pfYear(x) || pfYear(x) == day.slice(0, 4))) || L.find(x => !pfDated(x)) || '';
-  return { folder: f, p, others: other(f) };
+  if (f || !L.length) return { folder: f, p, others: other(f) };
+  // geen map voor vandaag, wel een andere map van het project (bv. dag 3 van een job die al loopt): de meest recente
+  // van vóór vandaag, anders de eerstvolgende. Ondertussen zoekt de app in Dropbox nog naar een map van vandaag.
+  const D2 = L.map(x => ({ x, d: pfFolderDay(x) })), past = D2.filter(o => o.d && o.d <= day).sort((a, b) => b.d.localeCompare(a.d));
+  const g = (past[0] || D2.filter(o => o.d).sort((a, b) => a.d.localeCompare(b.d))[0] || D2[0]).x;
+  return { folder: g, p, others: other(g), fb: true };
 }
 function pfShowFolder(path) { const p = pfFolder().p; if (!p) return; const k = pvOn() ? 'pvShow' : 'pfShow', M = S[k] = S[k] || {}; if (path) M[p] = path; else delete M[p]; renderPf(); }
 function renderPf() {
   renderJobBtns();
   const pv = pvOn(), w = pv ? $('pvFiles') : $('pfWrap'); if (!w) return;
   if (!D.dbxLinked || STALE) { w.hidden = true; return; }
-  const { folder, p, older, others = [] } = pfFolder();
+  const { folder, p, older, others = [], fb } = pfFolder();
   if (!folder && !p) { w.hidden = true; return; }
+  if (fb && p) { const k = p + '|' + pfDay(); if (!(S.pfFind = S.pfFind || {})[k]) pfAuto(p, k); }  // toch nog een map van vandaag zoeken
   const fk = !folder && p ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
   if (fk && !fd) pfAuto(p, fk);
   w.hidden = false;
