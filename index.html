@@ -3491,13 +3491,27 @@ function jobEv() {
   const r = running(), p = r ? r.projectId : curProj(); if (!p) return ev;
   const m = calMatch(ev); return m.pid ? (m.pid == p ? ev : null) : !m.cid || m.cid == (project(p) || {}).clientId ? ev : null;
 }
+// is dit een callsheet? "CS" vooraan in de naam, of "callsheet" / "crew sheet" erin
+const csIs = n => /^cs(?=[\s_.-]|\d)/i.test(String(n)) || /(call|crew)[\s_-]?sheet/i.test(String(n));
+// datum in de naam van een callsheet: 2026-12-16, 20261216, 16-12-2026 of (zoals de mappen) 12_16 (dan het jaar van de werkdag)
+function csDay(n, day) {
+  const s = String(n).replace(/\.[a-z0-9]+$/i, ''), ok = (y, m, d) => +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 ? y + '-' + m + '-' + d : '';
+  let m = s.match(/(?:^|\D)(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)(?!\d)/); if (m) return ok(m[1], m[2], m[3]);
+  m = s.match(/(?:^|\D)(\d\d)[-_. ](\d\d)[-_. ](20\d\d)(?!\d)/); if (m) return ok(m[3], m[2], m[1]);
+  m = s.match(/(?:^|\D)(\d\d)_(\d\d)(?!\d)/); if (m) return ok(String(day || ymd(new Date())).slice(0, 4), m[1], m[2]);
+  return '';
+}
 // callsheet in de projectmap: de naam uit de notities, anders een bestand met "callsheet" in de naam, anders de enige pdf met de klant- of projectnaam
 function jobSheet() {
   if (!D.dbxLinked || STALE) return null;
   const { folder, p } = pfFolderTimer(), ev = jobEv(), info = ev ? calInfo(ev) : {}, F = ((S.pf[folder] || {}).files || []).filter(f => !f.dir);
   if (info.callsheet && info.map) return { folder: info.map, path: info.map + '/' + info.callsheet };
   if (!folder) return null;
-  const own = /\(uit agenda\)/i, L = F.filter(f => /(call|crew)[\s_-]?sheet/i.test(f.name)), real = L.filter(f => !own.test(f.name));
+  // callsheets met een datum in de naam (bv. "CS 2026-12-16.pdf"): die van vandaag, anders de laatste van vóór vandaag
+  const day = pfDayTimer(), CS = F.filter(f => csIs(f.name)).map(f => ({ f, d: csDay(f.name, day) })).filter(o => o.d);
+  const hit = CS.find(o => o.d == day) || CS.filter(o => o.d < day).sort((a, b) => b.d.localeCompare(a.d))[0];
+  if (hit) return { folder, path: hit.f.path };
+  const own = /\(uit agenda\)/i, L = F.filter(f => csIs(f.name) && !(CS.some(o => o.f == f))), real = L.filter(f => !own.test(f.name));
   const T = p ? calToks(pLabel(p)).filter(w => w.length >= 4) : [];
   const named = F.filter(f => pfExt(f.name) == 'pdf' && !L.includes(f) && T.some(w => calNorm(f.name).split(' ').includes(w)) && !/rider|plot|patch|quote|offerte|factuur|invoice|plan\b/i.test(f.name));
   const newest = A => A.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
