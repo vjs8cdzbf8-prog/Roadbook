@@ -1333,7 +1333,7 @@ main{overflow-x:clip}
 @media (min-width:900px){
  main:has(>#v11:not([hidden])){max-width:none}
  #pvFiles.pv{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start}
- .pvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+ .pvrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;align-items:stretch}
  .pvrow>.card{display:flex;flex-direction:column}
  .pvrow #pvNote{flex:1;min-height:110px}
  /* rechts naast de bestanden: samen even hoog als het vak met de bestanden; het uploadvak vult de ruimte */
@@ -1359,6 +1359,10 @@ main{overflow-x:clip}
 .pvfl button.sel{background:var(--accentbg);border-color:var(--sig);color:var(--text);font-weight:600}
 .pvrow{margin-top:12px}
 .pvrow h3{display:flex;align-items:center;gap:8px}
+.pvtl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.pvtl>span:nth-child(2){flex:1;min-width:0}.pvtl small{display:block;color:var(--muted);font-size:12px}
+.pvtar select{margin-bottom:6px}
+.pvtf{margin-top:12px}.pvtf .tform{border:0;padding:0;margin:0}
 #pvNote{width:100%;resize:vertical;margin:0}
 .pvrl{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 .pvrl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -3493,7 +3497,9 @@ function renderPv() {
   const dbx = !D.dbxLinked ? `<div class="card"><h3>${DBX_SVG}Projectbestanden</h3><p class="sm" style="margin:0 0 8px">Koppel eerst Dropbox in Settings om mappen te maken en bestanden te zien.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button></div>` : '';
   // tekstvak dat je aan het typen bent niet kwijtraken als het scherm opnieuw getekend wordt
   const a = document.activeElement, keep = a && a.id && $('pvCard').contains(a) ? { id: a.id, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
-  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}</div>${pvSimHtml(p)}`;
+  const tf = S.tWhere == 'pv' && S.tEdit != null ? `<div class="card pvtf">${tariffFormHtml()}</div>` : '';
+  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}${pvTarHtml(p)}</div>${tf}${pvSimHtml(p)}`;
+  if (tf) tDraftBack();
   if (keep && $(keep.id)) { const el = $(keep.id); el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
   renderPf();
 }
@@ -3586,6 +3592,23 @@ async function pvNoteSave() {
   catch (e) { D.notes = old; if ($('pvNoteSt')) $('pvNoteSt').textContent = 'niet bewaard'; }
 }
 // ---- verhuur op voorhand: materiaal op een geplande dag van het project ----
+// tarieven van het project: standaardtarief kiezen, tarief bewerken, tarief enkel voor dit project maken
+function pvTarHtml(p) {
+  const c = client(p.clientId), T = tariffsFor(p.clientId, p.id), t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null, J = jsAttr;
+  const own = (D.tariffs || []).filter(x => x.projectId == p.id && (!t || x.id != t.id));
+  const line = (x, tag) => `<div class="pvtl"><span class="dot" style="background:${x.color}"></span><span><b>${esc(x.name)}</b>${tag ? ` <span class="sm">${tag}</span>` : ''}<small>${esc(tariffDesc(x))}</small></span>
+    <button class="ico pen" title="Tarief bewerken" aria-label="Tarief ${esc(x.name)} bewerken" onclick='openTariff(${J(x.id)},${J(c.id)},"pv")'></button></div>`;
+  return `<div class="card pvtar"><h3>Tarief</h3>
+    <label class="l" style="margin-top:0">Standaardtarief<select id="pvTar" onchange="pvTarSet(this.value)"><option value="">Geen standaardtarief</option>${T.map(x => `<option value="${x.id}"${t && x.id == t.id ? ' selected' : ''}>${esc(x.name)}${x.projectId ? ' (enkel dit project)' : x.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>
+    ${t ? line(t, t.projectId ? 'enkel dit project' : t.clientId ? 'voor ' + esc(c.name) : 'voor alle klanten') : '<p class="sm" style="margin:6px 0">Zonder standaardtarief rekent de app geen bedragen voor dit project.</p>'}
+    ${own.length ? `<div class="sm" style="margin:8px 0 2px">Andere tarieven van dit project</div>${own.map(x => line(x, '')).join('')}` : ''}
+    <button class="pvrb" onclick='openTariff("",${J(c.id)},"pv",${J(p.id)})'>+ Tarief enkel voor dit project</button></div>`;
+}
+async function pvTarSet(v) {
+  const p = project(S.pvP); if (!p.id) return;
+  try { await act('updateProject', p.id, p.name, p.clientId, v); toast(v ? 'Standaardtarief: ' + tariff(v).name : 'Geen standaardtarief meer'); }
+  catch (e) { toast(e.message || String(e)); renderPv(); }
+}
 function pvRentHtml(p) {
   const today = ymd(new Date()), R = (D.rentals || []).filter(x => x.projectId == p.id && ymd(x.date) >= today).sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)) || byName(a, b));
   const M = mats(), d = S.pvDay && S.pvDay >= today ? S.pvDay : (pvPlans(p.id)[0] || {}).d || today;
@@ -5811,7 +5834,7 @@ function tariffFormHtml() {
 }
 function tDraftBack() { if (S.tDraft) Object.entries(S.tDraft).forEach(([id, v]) => { if ($(id) && id != 'tfDef') $(id).value = v; }); }
 /* opnieuw tekenen waar het formulier staat (andere soort of kleur gekozen) */
-function tRedraw() { if (S.tWhere == 'c') renderClients(); else renderTariffs(); }
+function tRedraw() { if (S.tWhere == 'c') renderClients(); else if (S.tWhere == 'pv') renderPv(); else renderTariffs(); }
 function tClose() { S.tEdit = null; S.tKind = null; S.tCol = null; S.tDraft = null; S.tClient = null; S.tProj = ''; S.tWhere = null; render(); if (curView == 9) renderTariffs(); }
 /* ingevulde waarden bewaren als het formulier opnieuw getekend wordt (andere soort of kleur) */
 function tKeep() { S.tDraft = {}; if ($('tfDef')) S.tDraft.tfDef = $('tfDef').checked; ['tfName', 'tfClient', 'tfProj', 'tfPrice', 'tfHours', 'tfOt', 'tfGrace', 'tfKm'].forEach(id => { if ($(id)) S.tDraft[id] = $(id).value; }); }
@@ -5833,6 +5856,7 @@ async function saveTariffForm() {
 function openTariff(id, cid, where, pid) {
   S.tProj = pid || '';
   S.tEdit = id; S.tClient = cid || null; S.tKind = null; S.tCol = null; S.tDraft = null; S.tWhere = where || 't';
+  if (S.tWhere == 'pv') { renderPv(); const f = document.querySelector('#pvCard .tform'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); if ($('tfName')) $('tfName').focus({ preventScroll: true }); } return; }
   if (S.tWhere == 'c') { S.editC = false; S.editP = null; S.addP = false; renderClients();
     const f = document.querySelector('#cCard .tform'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); if ($('tfName')) $('tfName').focus({ preventScroll: true }); } return; }
   if (curView != 9) show(9);
