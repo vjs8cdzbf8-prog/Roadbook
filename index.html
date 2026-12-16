@@ -1841,6 +1841,8 @@ function setD(x) {
 }
 async function act(fn, ...args) {
   const r = await call(fn, ...args);
+  if (fn == 'addProject' && r && r.id && !S.skipAutoMap) { const d = S.mapDay; setTimeout(() => pfAutoMake(r.id, d)); }
+  if (fn == 'addProject') S.mapDay = null;
   if (r && r.data) { setD(r.data); render(); return r.id; }
   setD(r); render();
 }
@@ -3001,7 +3003,9 @@ function renderPRoot() {
   const ex = (D.pRoot || '/Werk/{jaar}').replace(/\{jaar\}/gi, ymd(new Date()).slice(0, 4)).replace(/\{maand\}/gi, ymd(new Date()).slice(5, 7));
   b.innerHTML = `<input id="pRoot" value="${esc(D.pRoot || '')}" placeholder="/Werk/{jaar}" autocomplete="off">
     <div class="row2"><button onclick="pfPick(null,'root')">Bladeren</button><button onclick="savePRoot($('pRoot').value)">Opslaan</button></div>
-    <p class="sm" style="margin-top:6px">${D.pRoot ? 'Nieuwe mappen komen in' : 'Bijvoorbeeld'}: ${esc(ex)}/${esc(ymd(new Date()).slice(5, 7) + '_' + ymd(new Date()).slice(8, 10))} Klant - Project</p><div id="pRootErr" class="err"></div>`;
+    <p class="sm" style="margin-top:6px">${D.pRoot ? 'Nieuwe mappen komen in' : 'Bijvoorbeeld'}: ${esc(ex)}/${esc(ymd(new Date()).slice(5, 7) + '_' + ymd(new Date()).slice(8, 10))} Klant - Project</p><div id="pRootErr" class="err"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="pAuto" style="width:auto;margin:0"${autoMapOn() ? ' checked' : ''}${D.pRoot ? '' : ' disabled'} onchange="setAutoMap(this.checked)"> Bij elk nieuw project meteen een Dropbox-map maken</label>
+    <p class="sm" style="margin-top:4px">${D.pRoot ? 'De map krijgt de datum die je kiest (of van de afspraak), anders die van vandaag. Geldt op dit toestel: zet het ook aan op je andere toestellen.' : 'Kies eerst hierboven de map voor projectmappen.'}</p>`;
 }
 async function savePRoot(v) {
   try { setD(await call('pfRoot', String(v || '').trim())); } catch (e) { return err('pRootErr', e.message || String(e)); }
@@ -3010,6 +3014,14 @@ async function savePRoot(v) {
 function pfRootPicked(path) {
   const y = $('pRootYear') && $('pRootYear').checked; closeModal();
   savePRoot(y ? path.replace(/\/(19|20)\d\d$/, '') + '/{jaar}' : path);
+}
+// Setting "bij elk nieuw project meteen een Dropbox-map": bewaard op dit toestel
+const autoMapOn = () => { try { return localStorage.getItem('pfAutoMake') == '1'; } catch (e) { return false; } };
+function setAutoMap(on) { try { localStorage.setItem('pfAutoMake', on ? '1' : '0'); } catch (e) {} toast(on ? 'Nieuwe projecten krijgen meteen een Dropbox-map' : 'Geen automatische Dropbox-map meer'); }
+async function pfAutoMake(pid, day) {
+  if (!autoMapOn() || !D.dbxLinked || !D.pRoot || STALE) return;
+  try { setD(await call('pfMake', pid, day || ymd(new Date()))); render(); toast('Dropbox-map aangemaakt voor ' + pLabel(pid)); }
+  catch (e) { toast('Dropbox-map niet gelukt: ' + (e.message || String(e))); }
 }
 function pfView(v) { try { localStorage.setItem('pfView', v); } catch (e) {} renderPf(); }
 async function pfLoad(folder, force) {
@@ -3333,21 +3345,22 @@ function pvNew(day) {
     <input id="pnNewC" placeholder="Naam van de nieuwe klant" autocomplete="off" hidden>
     <label class="l">Naam van het project<input id="pnName" autocomplete="off"></label>
     <label class="l">Datum <span class="sm">(mag leeg)</span><input type="date" id="pnDay" value="${esc(day || '')}"></label>
-    ${D.dbxLinked ? `<label class="chk"><input type="checkbox" id="pnMap"${canMap ? ' checked' : ' disabled'}> Meteen een Dropbox-map maken voor die datum</label>${canMap ? '' : '<p class="sm">Kies eerst in Settings de hoofdmap voor projectmappen.</p>'}` : ''}
+    ${D.dbxLinked ? `<label class="chk"><input type="checkbox" id="pnMap"${canMap && (autoMapOn() || day) ? ' checked' : ''}${canMap ? '' : ' disabled'}> Meteen een Dropbox-map maken <span class="sm">(met die datum, of vandaag)</span></label>${canMap ? '' : '<p class="sm">Kies eerst in Settings de hoofdmap voor projectmappen.</p>'}` : ''}
     <div class="row2" style="margin-top:12px"><button onclick="pvSave()">Project aanmaken</button><button onclick="closeModal()">Annuleren</button></div><div id="pnErr" class="err"></div></div>`);
   setTimeout(() => $(cid ? 'pnName' : 'pnCli') && $(cid ? 'pnName' : 'pnCli').focus(), 50);
 }
 async function pvSave() {
-  let cid = $('pnCli').value; const cn = $('pnNewC').value.trim(), n = $('pnName').value.trim(), day = $('pnDay').value, mk = !!day && $('pnMap') && $('pnMap').checked;
+  let cid = $('pnCli').value; const cn = $('pnNewC').value.trim(), n = $('pnName').value.trim(), day = $('pnDay').value, mk = !!$('pnMap') && $('pnMap').checked;
   if (!cid) return err('pnErr', 'Kies een klant.');
   if (cid == '__new' && !cn) return err('pnErr', 'Geef de naam van de nieuwe klant in.');
   if (!n) return err('pnErr', 'Geef een projectnaam in.');
   err('pnErr', 'Bezig…');
   try {
     if (cid == '__new') { cid = await act('addClient', cn); if (!cid) return err('pnErr', 'De klant kon niet aangemaakt worden.'); }
-    const pid = await act('addProject', cid, n); if (!pid) return err('pnErr', 'Het project kon niet aangemaakt worden.');
+    S.skipAutoMap = true; let pid; try { pid = await act('addProject', cid, n); } finally { S.skipAutoMap = false; }
+    if (!pid) return err('pnErr', 'Het project kon niet aangemaakt worden.');
     closeModal(); toast('Project aangemaakt: ' + pLabel(pid));
-    openPv(pid); if (day) { S.pvDay = day; renderPv(); }
+    openPv(pid); S.pvDay = day || ymd(new Date()); renderPv();
     if (mk) await pvMakeMap();
   } catch (e) { err('pnErr', e.message || String(e)); }
 }
@@ -4728,6 +4741,7 @@ async function planMake(i, cid) {
   const ev = S.plan[i], pn = ($('plP') ? $('plP').value : '').trim();
   if (!cid) { const cn = ($('plC') ? $('plC').value : '').trim(); if (!cn) return toast('Geef een klantnaam in'); cid = await act('addClient', cn); if (!cid) return; }
   if (!pn) return toast('Geef een projectnaam in');
+  S.mapDay = ymd(new Date(ev.start));
   const pid = await act('addProject', cid, pn); if (!pid) return;
   try { setD(await call('calLearn', calNorm(ev.title), pid)); } catch (e) {}
   closeModal(); toast('Project aangemaakt: ' + pLabel(pid)); renderCal();
