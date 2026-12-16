@@ -1339,6 +1339,21 @@ main{overflow-x:clip}
 .pvra select,.pvra input{margin:0}
 .pvra input[type=date],.pvra button{grid-column:1/-1;margin:0}
 .pvhead .pvst{margin-top:10px}
+.pvsim{margin-top:12px}
+.pvsr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pvsr small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.pvsb{display:flex;gap:6px;flex:none}.pvsb button{width:auto;margin:0}
+.pnsim{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--accentbg);font-size:14px}
+.pnsim>div{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
+.pnsim button{width:auto;margin:0;padding:4px 10px}
+.pnsim small{color:var(--muted)}.pnsim>small{display:block;margin-top:6px}
+.pvcp{max-width:560px}
+.cpl{display:flex;flex-direction:column;max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.cpl label,.cpall{display:flex;align-items:center;gap:10px;padding:8px 10px;font-size:14px}
+.cpl label{border-bottom:1px solid var(--line)}.cpl label:last-child{border-bottom:0}
+.cpl input,.cpall input{width:auto;margin:0}
+.cpl span{flex:1;min-width:0;overflow-wrap:anywhere}.cpl small{display:block;color:var(--muted);font-size:12px}
+.cpl i{font-style:normal;font-size:13px;color:var(--muted)}
 #pvCard>.card{margin-bottom:12px}
 #pvFiles{display:grid;gap:12px}
 #pvFiles>.card{margin:0}
@@ -3374,7 +3389,7 @@ function renderPv() {
   const dbx = !D.dbxLinked ? `<div class="card"><h3>${DBX_SVG}Projectbestanden</h3><p class="sm" style="margin:0 0 8px">Koppel eerst Dropbox in Settings om mappen te maken en bestanden te zien.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button></div>` : '';
   // tekstvak dat je aan het typen bent niet kwijtraken als het scherm opnieuw getekend wordt
   const a = document.activeElement, keep = a && a.id && $('pvCard').contains(a) ? { id: a.id, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
-  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}</div>`;
+  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}</div>${pvSimHtml(p)}`;
   if (keep && $(keep.id)) { const el = $(keep.id); el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
   renderPf();
 }
@@ -3386,6 +3401,72 @@ function pvMkHtml() {
        <input type="date" id="pvDate" value="${esc(d)}" aria-label="Datum van de map" onchange="if(this.value){S.pvDay=this.value;renderPv()}" style="margin:8px 0 0">
        <button onclick="pvMakeMap()" style="margin:8px 0 0">Map aanmaken</button>`;
   return `<div class="card pf pvnew"><h3>${DBX_SVG}Nieuwe map</h3>${b}<a href="#" class="sm" style="display:inline-block;margin-top:8px" onclick="pfPick();return false">of een bestaande map koppelen</a></div>`;
+}
+// ---- gelijkaardige projecten: zelfde of bijna dezelfde naam (jaartallen en projectnummers tellen niet mee) ----
+const simNorm = n => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/#\d+/g, ' ').replace(/\b(19|20)\d\d\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const simToks = n => [...new Set(simNorm(n).split(' ').filter(w => w.length >= 3 && !/^\d+$/.test(w)))];
+function simScore(a, b) {
+  const A = simNorm(a), B = simNorm(b); if (!A || !B) return 0; if (A == B) return 1;
+  const ta = simToks(a), tb = simToks(b); if (!ta.length || !tb.length) return 0;
+  const n = ta.filter(w => tb.includes(w)).length;
+  return n / Math.min(ta.length, tb.length) >= .6 ? .5 + .4 * n / Math.max(ta.length, tb.length) : 0;
+}
+function simProjects(name, cid, not) {
+  return D.projects.filter(p => p.id != not).map(p => ({ p, s: simScore(name, p.name) + (cid && p.clientId == cid ? .05 : 0) }))
+    .filter(o => o.s >= .5).sort((a, b) => b.s - a.s || byName(a.p, b.p)).slice(0, 6).map(o => o.p);
+}
+const lastDay = id => (D.entries || []).filter(e => e.projectId == id && e.end).reduce((m, e) => { const d = ymd(new Date(e.start)); return d > m ? d : m; }, '');
+function pvSimHtml(p) {
+  const L = simProjects(p.name, p.clientId, p.id); if (!L.length) return '';
+  return `<div class="card pvsim"><h3>Gelijkaardige projecten</h3><p class="sm" style="margin:0 0 8px">Zelfde of bijna dezelfde naam. Neem er bestanden uit over naar de map van dit project.</p>
+    ${L.map(x => { const n = pfOf(x.id).length, ld = lastDay(x.id);
+      return `<div class="pvsr"><span><b>${x.nr ? `<span class="pnr">#${x.nr}</span> ` : ''}${esc(x.name)}</b><small><span class="dot" style="background:${colorOf(client(x.clientId))}"></span> ${esc(client(x.clientId).name)}${ld ? ' · laatst ' + dmShort(ld) + ' ' + ld.slice(0, 4) : ''} · ${n ? n + (n == 1 ? ' map' : ' mappen') : 'geen map'}</small></span>
+        <span class="pvsb">${n && D.dbxLinked ? `<button onclick="pvCopy('${x.id}')">Bestanden</button>` : ''}<button onclick="openPv('${x.id}')">Openen</button></span></div>`; }).join('')}</div>`;
+}
+// in het venster "Nieuw project": waarschuwen als er al zo'n project is (bv. een job die elk jaar terugkomt)
+function pvSimShow() {
+  const b = $('pnSim'); if (!b) return;
+  const n = $('pnName').value.trim(), cid = $('pnCli').value, L = n.length >= 3 ? simProjects(n, cid != '__new' ? cid : '', null) : [];
+  b.innerHTML = L.length ? `<div class="pnsim"><b>Bestaat al:</b>${L.slice(0, 3).map(x => `<div><span>${esc(x.name)} <small>${esc(client(x.clientId).name)}${lastDay(x.id) ? ' · ' + lastDay(x.id).slice(0, 4) : ''}</small></span><button onclick="closeModal();openPv('${x.id}')">Openen</button></div>`).join('')}
+    <small>Komt het project terug? Open het bestaande en maak er een nieuwe map met de nieuwe datum bij. Of maak toch een nieuw project; het oude staat dan bij "Gelijkaardige projecten".</small></div>` : '';
+}
+// ---- bestanden overnemen uit een ander project (downloaden en opnieuw uploaden naar de map van dit project) ----
+async function pvCopy(src, folder) {
+  const L = pfOf(src); folder = folder || L[0]; if (!folder) return toast('Dat project heeft nog geen Dropbox-map');
+  const cp = S.cp = { src, folder, files: null, sel: {}, st: {} };
+  pvCopyDraw();
+  try { const r = await call('pfList', folder); if (S.cp !== cp) return; cp.files = r.files.filter(f => !f.dir); }
+  catch (e) { if (S.cp === cp) { cp.err = e.message || String(e); } }
+  pvCopyDraw();
+}
+function pvCopyDraw() {
+  const cp = S.cp; if (!cp) return;
+  const L = pfOf(cp.src), target = pvFolder().folder, J = jsAttr, busy = Object.values(cp.st).some(v => v == 'bezig…' || v == 'wacht…');
+  const chips = L.length > 1 ? `<div class="pvfl">${L.map(x => `<button class="${x == cp.folder ? 'sel' : ''}" onclick='pvCopy(${J(cp.src)},${J(x)})'>${esc(pfLabel(x))}</button>`).join('')}</div>` : `<p class="sm" style="margin:4px 0 8px">${esc(pfLabel(cp.folder))}</p>`;
+  const list = cp.err ? `<p class="err">${esc(cp.err)}</p>` : !cp.files ? '<p class="sm">Bestanden laden…</p>' : !cp.files.length ? '<p class="sm">Geen bestanden in deze map.</p>'
+    : `<label class="cpall"><input type="checkbox" onchange="S.cp.files.forEach(f=>S.cp.sel[f.path]=this.checked);pvCopyDraw()"${cp.files.every(f => cp.sel[f.path]) ? ' checked' : ''}> Alles</label>
+       <div class="cpl">${cp.files.map(f => `<label><input type="checkbox"${cp.sel[f.path] ? ' checked' : ''} onchange='S.cp.sel[${J(f.path)}]=this.checked;pvCopyDraw()'><span>${esc(f.name)}<small>${[pfKind(f), pfSize(f.size)].filter(Boolean).join(' · ')}</small></span><i>${esc(cp.st[f.path] || '')}</i></label>`).join('')}</div>`;
+  const n = Object.keys(cp.sel).filter(k => cp.sel[k] && (cp.files || []).some(f => f.path == k)).length;
+  const foot = !target ? '<p class="sm" style="margin-top:10px">Dit project heeft nog geen Dropbox-map. Maak er eerst een (rechts bij de bestanden).</p>'
+    : `<p class="sm" style="margin:10px 0 6px">Naar: ${esc(pfBase(target))}</p><button onclick="pvCopyGo()"${n && !busy ? '' : ' disabled'}>${busy ? 'Bezig met kopiëren…' : n ? `${n} ${n == 1 ? 'bestand' : 'bestanden'} kopiëren` : 'Kies bestanden'}</button>`;
+  showModal(`<div class="modal card pvcp" role="dialog" aria-label="Bestanden overnemen"><div class="hd"><h3 style="margin:0">Bestanden van ${esc(pLabel(cp.src))}</h3><button class="ico" onclick="S.cp=null;closeModal()" aria-label="Sluiten">✕</button></div>${chips}${list}${foot}</div>`);
+}
+async function pvCopyGo() {
+  const cp = S.cp, target = pvFolder().folder; if (!cp || !target) return;
+  const F = cp.files.filter(f => cp.sel[f.path]); F.forEach(f => cp.st[f.path] = 'wacht…'); pvCopyDraw();
+  let ok = 0;
+  for (const f of F) {
+    cp.st[f.path] = 'bezig…'; if (S.cp === cp) pvCopyDraw();
+    try {
+      const data = await call('pfData', cp.folder, f.path), blob = await (await fetch(data)).blob();
+      const link = await call('pfUpLink', target, f.name);
+      const r = await fetch(link, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
+      cp.st[f.path] = r.ok ? '✓' : 'mislukt'; if (r.ok) ok++;
+    } catch (e) { cp.st[f.path] = 'mislukt'; }
+    if (S.cp === cp) pvCopyDraw();
+  }
+  toast(ok == F.length ? ok + (ok == 1 ? ' bestand' : ' bestanden') + ' gekopieerd naar ' + pfBase(target) : 'Niet alles gelukt: ' + ok + ' van ' + F.length + ' gekopieerd');
+  pfLoad(target, true);
 }
 // ---- notities bij het project: één notitie per project (sleutel 0000-00-00|project, dus los van de dagkaarten) ----
 const pvNoteKey = p => '0000-00-00|' + p;
@@ -3439,9 +3520,9 @@ function pvNew(day) {
   const cid = curView == 11 ? $('pvCli').value : '';
   const canMap = D.dbxLinked && !!D.pRoot;
   showModal(`<div class="modal card pvdlg" role="dialog" aria-label="Nieuw project"><div class="hd"><h3 style="margin:0">Nieuw project</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
-    <label class="l">Klant<select id="pnCli" onchange="$('pnNewC').hidden=this.value!='__new';if(this.value=='__new')$('pnNewC').focus()"><option value="">Kies een klant…</option>${[...D.clients].sort(byName).map(c => `<option value="${c.id}"${c.id == cid ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ Nieuwe klant…</option></select></label>
+    <label class="l">Klant<select id="pnCli" onchange="$('pnNewC').hidden=this.value!='__new';if(this.value=='__new')$('pnNewC').focus();pvSimShow()"><option value="">Kies een klant…</option>${[...D.clients].sort(byName).map(c => `<option value="${c.id}"${c.id == cid ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ Nieuwe klant…</option></select></label>
     <input id="pnNewC" placeholder="Naam van de nieuwe klant" autocomplete="off" hidden>
-    <label class="l">Naam van het project<input id="pnName" autocomplete="off"></label>
+    <label class="l">Naam van het project<input id="pnName" autocomplete="off" oninput="pvSimShow()"></label><div id="pnSim"></div>
     <label class="l">Datum <span class="sm">(mag leeg)</span><input type="date" id="pnDay" value="${esc(day || '')}"></label>
     ${D.dbxLinked ? `<label class="chk"><input type="checkbox" id="pnMap"${canMap && (autoMapOn() || day) ? ' checked' : ''}${canMap ? '' : ' disabled'}> Meteen een Dropbox-map maken <span class="sm">(met die datum, of vandaag)</span></label>${canMap ? '' : '<p class="sm">Kies eerst in Settings de hoofdmap voor projectmappen.</p>'}` : ''}
     <div class="row2" style="margin-top:12px"><button onclick="pvSave()">Project aanmaken</button><button onclick="closeModal()">Annuleren</button></div><div id="pnErr" class="err"></div></div>`);
