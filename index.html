@@ -3124,6 +3124,12 @@ async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Obje
 // bestand openen: venster meteen openen (anders blokkeert iOS het), dan de tijdelijke link erin zetten
 // bestand: eerst de tijdelijke link ophalen, dan kiezen tussen Bekijken (preview hier in de app) en Openen (in de browser
 // of de Dropbox-app). Een leeg venster vooraf openen werkt niet op iPhone (bleef about:blank), daarom een gewone link.
+// bytes van een bestand in Dropbox (via Google), bewaard zodat een tweede keer meteen gaat
+function pfBytes(folder, path) {
+  const f = ((S.pf[folder] || {}).files || []).find(x => x.path == path) || {}, key = 'pf|' + path + '|' + (f.rev || f.at || '');
+  if (!S.pdfData[key]) { const p = S.pdfData[key] = call('pfData', folder, path); p.catch(() => { delete S.pdfData[key]; }); }
+  return S.pdfData[key].then(u => Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0)));
+}
 async function pfOpen(folder, path) {
   const name = String(path).split('/').pop(), ext = pfExt(name);
   const kind = /^(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(ext) ? 'img' : ext == 'pdf' ? 'pdf' : /^(mp4|mov|m4v)$/.test(ext) ? 'vid' : '';
@@ -3134,9 +3140,10 @@ async function pfOpen(folder, path) {
   const btn = 'display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:12px;border-radius:10px;font-weight:600;text-decoration:none;font-size:15px';
   const open = `<a href="${esc(url)}" target="_blank" rel="noopener" onclick="setTimeout(closeModal,300)" style="${btn};background:var(--sig);color:#fff;border:1px solid var(--sig)">Open</a>`;
   const view = kind == 'img' ? `<img src="${esc(url)}" alt="${esc(name)}" style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px">`
-    : kind == 'pdf' ? `<iframe src="${esc(url)}" title="${esc(name)}" style="display:block;width:100%;height:70vh;margin-top:12px;border:1px solid var(--line);border-radius:8px"></iframe>`
+    : kind == 'pdf' ? `<div class="pdfv pdfjs" id="pdfView" role="document" aria-label="${esc(name)}" style="height:70vh"><p class="pdfmsg">PDF laden…</p></div>`
     : kind == 'vid' ? `<video src="${esc(url)}" controls playsinline style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px"></video>` : '';
-  pfOpen.v = () => box(`${view}<div style="display:flex;gap:8px;margin-top:12px">${open}</div>`, true);
+  // pdf: zelf tekenen (pdf.js) met de bytes via Google, want een Dropbox-link in een kader toont op de iPhone enkel een downloadpagina
+  pfOpen.v = () => { box(`${view}<div style="display:flex;gap:8px;margin-top:12px">${open}</div>`, true); if (kind == 'pdf') pdfRender(pfBytes(folder, path), e => esc('Het voorbeeld kon niet geladen worden' + (e && e.message ? ': ' + e.message : '') + '. Probeer Open.')); };
   box(`<div style="display:flex;gap:8px;margin-top:12px">${view ? `<button onclick="pfOpen.v()" style="${btn};width:auto">View</button>` : ''}${open}</div>
     <p class="sm" style="margin:8px 0 0">${view ? 'View toont het bestand hier in de app; Open opent het in je browser of de Dropbox-app.' : 'Dit soort bestand kan de app niet zelf tonen; Open opent het in je browser of de Dropbox-app.'}</p>`);
 }
