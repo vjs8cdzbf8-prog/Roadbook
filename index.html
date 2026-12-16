@@ -1328,8 +1328,8 @@ main{overflow-x:clip}
  .pvside #pfUp{flex:1;display:flex;flex-direction:column;align-self:stretch}
  .pvside #pfUp .pfu{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:120px}
  .pvrow>.card{margin:0}
- #pvList .pvsec:not(.lv){display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
- #pvList .pvsec:not(.lv)>div{border-right:1px solid var(--line)}
+ #pvList .pvsec.two{display:grid;grid-template-columns:1fr 1fr}
+ #pvList .pvsec.two>div:nth-child(odd){border-right:1px solid var(--line)}
 }
 #pvCard{margin-bottom:12px}
 .pvside{display:grid;gap:12px}
@@ -1397,6 +1397,13 @@ main{overflow-x:clip}
 #pvList .pvsec>div>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pvList .pvsec>div:last-child{border-bottom:0}
 #pvList .pvgh{align-items:center}
+/* kleine tegels: naam, klant, datum + uren onder elkaar */
+#pvList .pvsec.tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border-bottom:0}
+#pvList .pvsec.tile>div.plt{flex-direction:column;justify-content:flex-start;align-items:stretch;gap:1px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+#pvList .plt>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#pvList .plt .sm{font-size:12px}
+#pvList .plt.on .pln{font-weight:700}
+@media (min-width:900px){ #pvList .pvsec.tile{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))} }
 #pvList .pvgh .pfv button{padding:1px 8px;font-size:13px}
 #pvList .pll{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.2fr) 80px;align-items:center;gap:12px;padding:8px 12px}
 #pvList .pll>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3392,14 +3399,19 @@ function renderPv() {
       if (x.next) return x.next.localeCompare(y.next);
       return y.last.localeCompare(x.last) || byName(a, b); });
   // weergave per blok (Gepland / Geweest): tegels (naast elkaar) of lijst (één rij per project, met kolommen); onthouden op dit toestel
-  let lv = false;
-  const vt = k => { const l = pvLV(k); return `<span class="pfv" role="group" aria-label="Weergave"><button class="${l ? '' : 'sel'}" title="Tegels" onclick="event.stopPropagation();pvView('${k}','tile')">▦</button><button class="${l ? 'sel' : ''}" title="Lijst" onclick="event.stopPropagation();pvView('${k}','list')">☰</button></span>`; };
-  const sec = (k, ps) => { lv = pvLV(k); return `<div class="pvsec${lv ? ' lv' : ''}">${ps.map(row).join('')}</div>`; };
+  // drie weergaven: tile = kleine tegels, two = twee kolommen, list = één rij per project
+  let vm = 'tile', lv = false;
+  const VMS = [['tile', 'Tegels', '▦'], ['two', 'Twee kolommen', '◫'], ['list', 'Lijst', '☰']];
+  const vt = k => { const m = pvLV(k); return `<span class="pfv" role="group" aria-label="Weergave">${VMS.map(([v, t, i]) => `<button class="${m == v ? 'sel' : ''}" title="${t}" onclick="event.stopPropagation();pvView('${k}','${v}')">${i}</button>`).join('')}</span>`; };
+  const sec = (k, ps) => { vm = pvLV(k); lv = vm == 'list'; return `<div class="pvsec ${vm}${lv ? ' lv' : ''}">${ps.map(row).join('')}</div>`; };
   const row = p => { const c = client(p.clientId), o = info[p.id];
     if (lv) return `<div class="pl pll${p.id == S.pvP ? ' on' : ''}" onclick="openPv('${p.id}')"><span class="pln">${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${q ? mark(p.name, q) : esc(p.name)}</span>
       <span class="sm plc"><span class="dot" style="background:${colorOf(c)}"></span> ${q ? mark(c.name, q) : esc(c.name)}</span>
       <span class="sm pld">${o.next ? `<b style="color:var(--sig)">${o.next == today ? 'vandaag' : dmShort(o.next)}</b> gepland` : o.last ? 'laatst ' + dmShort(o.last) + (o.last.slice(0, 4) != today.slice(0, 4) ? ' ' + o.last.slice(0, 4) : '') : 'nog geen datum'}</span>
       <span class="plh">${o.m ? hm(o.m) : ''}</span></div>`;
+    if (vm == 'tile') return `<div class="pl plt${p.id == S.pvP ? ' on' : ''}" onclick="openPv('${p.id}')"><span class="pln">${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${q ? mark(p.name, q) : esc(p.name)}</span>
+      <span class="sm plc"><span class="dot" style="background:${colorOf(c)}"></span> ${q ? mark(c.name, q) : esc(c.name)}</span>
+      <span class="sm pld">${o.next ? `<b style="color:var(--sig)">${o.next == today ? 'vandaag' : dmShort(o.next)}</b>` : o.last ? dmShort(o.last) + (o.last.slice(0, 4) != today.slice(0, 4) ? ' ' + o.last.slice(0, 4) : '') : 'geen datum'}${o.m ? ` · <b>${hm(o.m)}</b>` : ''}</span></div>`;
     const r = o.next ? `<b class="sm" style="color:var(--sig)">${o.next == today ? 'vandaag' : dmShort(o.next)}</b><span class="sm">gepland</span>`
       : o.m ? `<b>${hm(o.m)}</b><span class="sm">laatst ${dmShort(o.last)}</span>` : '<span class="sm">nog geen datum</span>';
     return `<div class="pl${p.id == S.pvP ? ' on' : ''}" onclick="openPv('${p.id}')"><span class="plm"><span>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${q ? mark(p.name, q) : esc(p.name)}</span>
@@ -3554,7 +3566,7 @@ async function pvRentDel(id) {
   catch (e) {}
 }
 // k = 'up' (Gepland) of 'past' (Geweest); elk blok onthoudt zijn eigen keuze op dit toestel
-const pvLV = k => { try { return (localStorage.getItem('pvListView_' + k) || localStorage.getItem('pvListView')) == 'list'; } catch (e) { return false; } };
+const pvLV = k => { let v; try { v = localStorage.getItem('pvListView_' + k) || localStorage.getItem('pvListView'); } catch (e) {} return ['tile', 'two', 'list'].includes(v) ? v : 'tile'; };
 function pvView(k, v) { try { localStorage.setItem('pvListView_' + k, v); } catch (e) {} renderPv(); }
 async function pvMakeMap() {
   const d = $('pvDate') && $('pvDate').value; if (!d) return toast('Kies een datum');
