@@ -6312,7 +6312,11 @@ async function delProject(id) {
   const nt = (D.tariffs || []).filter(t => t.projectId == id).length;
   const what = [nt ? nt + (nt == 1 ? ' eigen tarief' : ' eigen tarieven') : '', n ? n + (n == 1 ? ' job' : ' jobs') : '', x ? x + (x == 1 ? ' onkost' : ' onkosten') : '', r ? r + ' keer verhuur' : ''].filter(Boolean).join(', ');
   if (!confirm(`Project ${project(id).name} verwijderen?` + (what ? `\n\nDit verwijdert ook: ${what}.` : '') + '\n\nDit kan je niet ongedaan maken.')) return;
-  await act('deleteProject', id); S.editP = null; render(); toast('Project verwijderd');
+  // meteen weg op het scherm; Google werkt op de achtergrond bij (mislukt het, dan komt het project terug met een melding)
+  const keep = x => x.projectId != id;
+  if (!opt(d => ({ projects: d.projects.filter(p => p.id != id), entries: d.entries.filter(keep), expenses: d.expenses.filter(keep),
+    rentals: (d.rentals || []).filter(keep), tariffs: (d.tariffs || []).filter(keep) }), null, 'deleteProject', id)) return;
+  S.editP = null; render(); toast('Project verwijderd');
 }
 
 function pickC(id) {
