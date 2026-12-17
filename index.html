@@ -3798,15 +3798,51 @@ async function csGo(d) {
   if (P.pick) toast('Callsheet ' + csName(d) + P.ext + ' bewaard bij ' + pLabel(P.p));
 }
 // projecten met een Dropbox-map: eerst die met geplande jobs, dan de rest (nieuwste map eerst)
-function csProjOpts(sel) {
+function csProjList() {
   const L = D.projects.filter(p => pfOf(p.id)[0]), today = ymd(new Date());
   const next = p => (pvPlans(p.id).find(x => x.d >= today) || {}).d || '';
   const up = L.filter(p => next(p)).sort((a, b) => next(a).localeCompare(next(b)));
   const rest = L.filter(p => !next(p)).sort((a, b) => (pfFolderDay(pfOf(b.id)[0]) || '').localeCompare(pfFolderDay(pfOf(a.id)[0]) || '')).slice(0, 80);
-  const o = p => `<option value="${esc(p.id)}"${p.id == sel ? ' selected' : ''}>${esc(pLabel(p.id))}${next(p) ? ' · ' + esc(csFmt(next(p))) : ''}</option>`;
+  return up.map(p => ({ id: p.id, label: pLabel(p.id), next: csFmt(next(p)), up: true })).concat(rest.map(p => ({ id: p.id, label: pLabel(p.id), next: '', up: false })));
+}
+function csProjOpts(sel) {
+  const L = csProjList(), up = L.filter(p => p.up), rest = L.filter(p => !p.up);
+  const o = p => `<option value="${esc(p.id)}"${p.id == sel ? ' selected' : ''}>${esc(p.label)}${p.next ? ' · ' + esc(p.next) : ''}</option>`;
   return (sel ? '' : '<option value="" selected>Kies een project…</option>') + (up.length ? `<optgroup label="Gepland">${up.map(o).join('')}</optgroup>` : '')
     + (rest.length ? `<optgroup label="Andere projecten">${rest.map(o).join('')}</optgroup>` : '');
 }
+// Mac-app: het callsheet-paneel onder het menubalkicoon vraagt hier projecten en dagen op en laat hier uploaden
+// bestandenlijst ophalen en wachten tot ze er is (ook als ze al aan het laden was)
+async function rbPfReady(f, force) { await pfLoad(f, force); while ((S.pf[f] || {}).busy) await new Promise(o => setTimeout(o, 150)); }
+window.rbCs = {
+  info() {
+    if (!D || !Array.isArray(D.projects) || !conn()) return null;
+    if (!D.dbxLinked) return { err: 'Koppel eerst Dropbox in Settings' };
+    const r = running(), p = (pvOn() ? S.pvP : r ? r.projectId : curProj()) || (D.icsOn && calOf() ? calMatch(calOf()).pid : '') || '';
+    return { def: p && pfOf(p)[0] ? p : '', projects: csProjList() };
+  },
+  async days(pid) {
+    const folder = pfOf(pid)[0]; if (!folder) return [];
+    if (!S.pf[folder] || !S.pf[folder].at) await rbPfReady(folder);
+    const days = csDays(folder, pid, true), have = csHave(folder), td = ymd(new Date());
+    const def = days.find(x => x >= td && !have[x]) || days.find(x => x >= td) || days[0];
+    return days.map(d => ({ d, label: csFmt(d, true), kind: d == pfFolderDay(folder) ? 'Projectdatum (start)' : d < td ? 'Geweest' : 'Gepland', name: csName(d), have: !!have[d], def: d == def }));
+  },
+  async upload(pid, d, x) {
+    const folder = pfOf(pid)[0]; if (!folder) throw new Error('Dit project heeft nog geen Dropbox-map');
+    if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) throw new Error('Kies een dag');
+    const file = new File([Uint8Array.from(atob(x.b64), c => c.charCodeAt(0))], x.name, { type: x.type || '' });
+    const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase(), name = csName(d) + ext;
+    await rbPfReady(folder, true);
+    const old = csHave(folder)[d] || [];
+    if (old.length) await call('pfMove', folder, old.map(f => f.path), true);
+    const link = await call('pfUpLink', folder, name);
+    let r; try { r = await fetch(link, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file }); } catch (e) { throw new Error('Geen internet: de callsheet is niet geüpload'); }
+    if (!r.ok) throw new Error('Dropbox nam het bestand niet aan (' + r.status + ')');
+    pfLoad(folder, true); if (old.length) pfLoad(folder + '/' + PF_ARCH, true);
+    return name + ' bewaard bij ' + pLabel(pid) + (old.length ? '. De vorige staat in Archived.' : '');
+  },
+};
 // Mac-app: bestand naar het Dock- of menubalkicoon gesleept
 window.rbDrop = list => {
   if (!D || !Array.isArray(D.projects) || !conn()) return false;
