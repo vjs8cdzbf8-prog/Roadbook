@@ -206,9 +206,7 @@ final class CsMenu: NSObject {
     func install() {
         let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let b = it.button {
-            let img = NSImage(systemSymbolName: "doc.badge.arrow.up", accessibilityDescription: "Roadbook: callsheet uploaden")
-            img?.isTemplate = true
-            b.image = img
+            b.image = flightcaseIcon()
             b.toolTip = "Callsheet uploaden"
             let drop = DropView(frame: b.bounds)
             drop.autoresizingMask = [.width, .height]
@@ -233,6 +231,33 @@ final class CsMenu: NSObject {
         NSApp.activate(ignoringOtherApps: true)
         Browser.shared.webView.window?.makeKeyAndOrderFront(nil)
     }
+}
+
+// het Roadbook-logo (flightcase) als menubalkicoon: één kleur, macOS kleurt het mee met de menubalk
+func flightcaseIcon(size: CGFloat = 18) -> NSImage {
+    let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
+        let k = r.width / 18
+        func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat) -> NSBezierPath {
+            NSBezierPath(roundedRect: NSRect(x: x * k, y: y * k, width: w * k, height: h * k), xRadius: rad * k, yRadius: rad * k)
+        }
+        NSColor.black.set()
+        rr(6.6, 13.6, 4.8, 2.2, 0.9).fill()                    // handvat
+        let body = rr(1.6, 4.4, 14.8, 9.6, 2.6)                // koffer
+        body.lineWidth = 1.6 * k; body.stroke()
+        let line = NSBezierPath()                              // lijn over de koffer
+        line.move(to: NSPoint(x: 1.6 * k, y: 10.6 * k)); line.line(to: NSPoint(x: 16.4 * k, y: 10.6 * k))
+        line.lineWidth = 1.4 * k; line.stroke()
+        let up = NSBezierPath()                                // pijltje
+        up.move(to: NSPoint(x: 7.4 * k, y: 6.7 * k)); up.line(to: NSPoint(x: 9 * k, y: 8.2 * k)); up.line(to: NSPoint(x: 10.6 * k, y: 6.7 * k))
+        up.lineWidth = 1.4 * k; up.lineCapStyle = .round; up.lineJoinStyle = .round; up.stroke()
+        for x in [4.6, 13.4] {                                 // wieltjes
+            NSBezierPath(ovalIn: NSRect(x: (x - 1.9) * k, y: 0.6 * k, width: 3.8 * k, height: 3.8 * k)).fill()
+        }
+        return true
+    }
+    img.isTemplate = true
+    img.accessibilityDescription = "Roadbook: callsheet uploaden"
+    return img
 }
 
 // vangt klikken en gesleepte bestanden op het menubalkicoon op
