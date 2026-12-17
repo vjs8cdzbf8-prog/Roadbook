@@ -550,11 +550,16 @@ function updateProject_(id, name, clientId, tariffId) {
 }
 
 // ---------- timer ----------
-function startTimer_(projectId, location, carpool) {
+// tijdstip van een offline gedrukte Start of Stop (anders nu); nooit in de toekomst en hoogstens 7 dagen terug
+function when_(at) {
+  const now = new Date(), d = at ? new Date(at) : null;
+  return d && !isNaN(d) && d <= now && now - d < 7 * 864e5 ? d : now;
+}
+function startTimer_(projectId, location, carpool, at) {
   return withLock_(() => {
     if (!projectId) throw new Error('Kies eerst een project');
     if (list_('Entries').some(e => e.start && !e.end)) throw new Error('Er loopt al een timer');
-    const id = uid_(), now = new Date(), d = draft_(), loc = String(location || d.loc || '').trim(), cp = String(carpool === undefined ? d.cp || '' : carpool || '').trim(), key = dayOf_(now) + '|' + projectId + '|' + id;
+    const id = uid_(), now = when_(at), d = draft_(), loc = String(location || d.loc || '').trim(), cp = String(carpool === undefined ? d.cp || '' : carpool || '').trim(), key = dayOf_(now) + '|' + projectId + '|' + id;
     insert_('Entries', { id, projectId, start: now, end: '', location: loc, invoiced: false, km: jobKm_(cp, loc, true), carpool: cp });
     // wat vooraf klaargezet is, hoort vanaf nu bij deze job
     if (d.note) insert_('Notes', { key, note: d.note });
@@ -658,11 +663,12 @@ function fillKm_(id) {
   });
 }
 
-function stopTimer_() {
+function stopTimer_(at) {
   return withLock_(() => {
     const running = list_('Entries').find(e => e.start && !e.end);
     if (!running) throw new Error('Er loopt geen timer');
-    update_('Entries', 'id', [running.id], { end: new Date() });
+    const end = when_(at), s = new Date(running.start);
+    update_('Entries', 'id', [running.id], { end: end < s ? new Date() : end });
     // vanaf nu begint de Timer met lege onkosten en verhuur
     props_().setProperty('timerReset', new Date().toISOString());
     return part_('entries', 'since');

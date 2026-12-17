@@ -1908,7 +1908,7 @@ let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ 
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
 const tmpId = () => 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-function saveBar() { if (!STALE && typeof syncBar == 'function') syncBar(OPTN ? 'Opslaan…' : ''); }
+function saveBar() { if (STALE || typeof syncBar != 'function') return; if (OPTN && !OBX.length) syncBar('Opslaan…'); else obxBar(); }
 window.addEventListener('beforeunload', e => { if (PEND) { e.preventDefault(); e.returnValue = ''; } });
 // Op de achtergrond bijwerken zonder een open venster of een veld waarin je typt te storen
 function renderBg() {
@@ -1955,7 +1955,7 @@ async function post(c, fn, args) {
   try {
     r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: c.key, fn, args }),
       credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal });
-  } catch (e) { throw new Error(navigator.onLine === false ? 'Geen internetverbinding' : 'Google is niet bereikbaar, probeer opnieuw'); }
+  } catch (e) { const x = new Error(navigator.onLine === false ? 'Geen internetverbinding' : 'Google is niet bereikbaar, probeer opnieuw'); x.net = true; throw x; }
   finally { clearTimeout(t); }
   try { j = await r.json(); } catch (e) { throw new Error('Onverwacht antwoord van Google (' + r.status + '). Klopt de Google-link?'); }
   if (!j.ok) { if (j.error == 'unauthorized') { setTimeout(showConnect); throw new Error('Toegangscode geweigerd'); } throw new Error(j.error || 'Er ging iets mis bij Google'); }
@@ -1964,8 +1964,94 @@ async function post(c, fn, args) {
 function send(fn, ...args) {
   const c = conn();
   if (!c) { showConnect(); return Promise.reject(new Error('Dit toestel is nog niet gekoppeld')); }
-  return post(c, fn, args).catch(e => { toast(e.message || e); throw e; });
+  const w = !READS.includes(fn), q = OBX_FN.includes(fn);
+  // er wachten al offline wijzigingen: deze achteraan aansluiten, zodat de volgorde klopt
+  if (w && OBX.length) {
+    if (q) { obxPush(fn, args); return Promise.resolve(undefined); }
+    return obxFlush().then(() => { if (OBX.length) { const x = new Error('Geen internet: dit kan pas als je weer online bent'); toast(x.message); throw x; } return send(fn, ...args); });
+  }
+  return post(c, fn, args).catch(e => {
+    if (w && q && e.net) { obxPush(fn, args); toast('Geen internet: dit wordt verstuurd zodra je weer online bent'); return undefined; }
+    if (e.net) { OFFLINE = true; obxBar(); }
+    if (!(e.net && !w)) toast(e.net ? 'Geen internet: dit kan pas als je weer online bent' : e.message || e); throw e;
+  });
 }
+/* ---- Offline: de laatste gegevens bewaren op dit toestel, en wijzigingen laten wachten tot er weer internet is ---- */
+// Deze wijzigingen mogen wachten: ze staan al op het scherm en hebben het antwoord van de server niet nodig.
+const OBX_FN = ['startTimer', 'stopTimer', 'saveDay', 'updateExpense', 'deleteExpense', 'deleteItems', 'saveRentalDay', 'setInvoiced', 'saveNote', 'saveDraft', 'setLocation', 'setRunningStart', 'moveRunning'];
+const OBX_KEY = 'roadbook-outbox', CACHE_KEY = 'roadbook-cache';
+let OBX = [], OBXMAP = {}, BOOTC = false, OFFLINE = false;
+try { const o = JSON.parse(localStorage.getItem(OBX_KEY) || 'null'); if (o && Array.isArray(o.q)) { OBX = o.q; OBXMAP = o.map || {}; } } catch (e) {}
+function obxSave() { try { localStorage.setItem(OBX_KEY, JSON.stringify({ q: OBX, map: OBXMAP })); } catch (e) {} obxBar(); }
+function obxPush(fn, args) {
+  const it = { fn, args, at: new Date().toISOString() };
+  if (fn == 'startTimer' && S.obxTmp) { it.tmp = S.obxTmp; it.at = S.obxStart || it.at; }
+  OBX.push(it); OFFLINE = true; obxSave(); cacheSave();
+}
+// tijdelijke nummers (tmp_…) van jobs die offline gestart zijn: vervangen door het echte nummer zodra de server het kent
+const obxMap = a => { let t = JSON.stringify(a === undefined ? null : a); Object.keys(OBXMAP).forEach(k => { t = t.split(k).join(OBXMAP[k]); }); return JSON.parse(t); };
+let obxP = null;
+function obxFlush() {
+  if (obxP) return obxP;
+  if (!OBX.length) return Promise.resolve();
+  return obxP = (async () => {
+    let sent = 0; const bad = [];
+    while (OBX.length) {
+      const it = OBX[0]; let args = obxMap(it.args), r;
+      // start en stop: het uur waarop je drukte, niet het uur waarop er weer internet is
+      if (it.fn == 'startTimer') args = [args[0], args[1], args[2], it.at];
+      if (it.fn == 'stopTimer') args = [it.at];
+      try { r = await post(conn(), it.fn, args); }
+      catch (e) {
+        if (e.net) { OFFLINE = true; break; }
+        OBX.shift(); DIRTY = true;
+        // start mislukt: de stop die erbij hoort ook niet versturen (die zou een andere timer stoppen)
+        if (it.fn == 'startTimer') { const k = OBX.findIndex(x => x.fn == 'stopTimer'); if (k >= 0) OBX.splice(k, 1); }
+        obxSave();
+        bad.push(obxLabel(it.fn) + ': ' + (e.message || e)); continue;
+      }
+      if (it.fn == 'startTimer' && it.tmp && r && Array.isArray(r.entries)) { const run = r.entries.find(x => x.start && !x.end); if (run) { OBXMAP[it.tmp] = run.id; TMPID[it.tmp] = run.id; } }
+      OBX.shift(); sent++; OFFLINE = false; obxSave();
+    }
+    if (!OBX.length) { OBXMAP = {}; obxSave(); }
+    const ok = sent ? (sent == 1 ? '1 offline wijziging verstuurd' : sent + ' offline wijzigingen verstuurd') : '';
+    if (bad.length) toast((ok ? ok + '. ' : '') + 'Niet opgeslagen: ' + bad.join('; '));
+    else if (ok) toast(ok);
+  })().finally(() => { obxP = null; });
+}
+const obxLabel = fn => ({ startTimer: 'start', stopTimer: 'stop', saveDay: 'dagkaart', updateExpense: 'onkost', deleteExpense: 'onkost', deleteItems: 'verwijderen', saveRentalDay: 'verhuur', setInvoiced: 'gefactureerd', saveNote: 'notitie', saveDraft: 'klaarzetten', setLocation: 'locatie', setRunningStart: 'startuur', moveRunning: 'project' })[fn] || fn;
+function obxBar() {
+  if (typeof syncBar != 'function' || STALE) return;
+  const n = OBX.length;
+  if (n) syncBar((OFFLINE ? 'Offline · ' : 'Versturen · ') + (n == 1 ? '1 wijziging wacht' : n + ' wijzigingen wachten'), true);
+  else if (OFFLINE) syncBar('Offline · laatste gegevens van ' + cacheWhen(), true);
+  else syncBar('');
+}
+// laatste gegevens op dit toestel bewaren (per gekoppelde Google-link), zodat de app meteen opent, ook zonder internet
+const connId = () => { const c = conn(); return c ? (c.url.match(/s\/([\w-]+)\/exec/) || [])[1] || c.url : ''; };
+let cacheAt = 0;
+function cacheSave() {
+  clearTimeout(cacheSave.h);
+  cacheSave.h = setTimeout(() => {
+    if (STALE || !D || !Array.isArray(D.entries) || !(lastSync || BOOTC)) return;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ u: connId(), t: Date.now(), s: lastSync || cacheAt, d: D })); } catch (e) {}
+  }, 800);
+}
+const cacheWhen = () => { const t = lastSync || cacheAt; if (!t) return 'eerder'; const d = new Date(t), td = ymd(new Date()) == ymd(d);
+  return (td ? '' : dmShort(ymd(d)) + ' ') + hhmm(d.toISOString()); };
+function bootCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (!c || c.u != connId() || !c.d || !Array.isArray(c.d.entries)) return false;
+    D = c.d; cacheAt = c.s || c.t; BOOTC = true; STALE = false;
+    followRunning.k = ''; if (!running()) resetTimerForm();
+    followRunning(); render(); splashOff(); obxBar();
+    return true;
+  } catch (e) { return false; }
+}
+window.addEventListener('online', () => { OFFLINE = false; load(); });
+window.addEventListener('offline', () => { OFFLINE = true; obxBar(); });
+setInterval(() => { if (OBX.length && navigator.onLine !== false && !syncP) load(); }, 30000);
 function showConnect(msg) {
   const c = conn(); $('connect').hidden = false;
   if (c && !$('cUrl').value) $('cUrl').value = c.url;
@@ -1983,7 +2069,7 @@ async function connectSave() {
 }
 function unlinkDevice() {
   if (!confirm('Dit toestel ontkoppelen? Je gegevens blijven in je Google Sheet. Daarna vul je de Google-link en toegangscode opnieuw in.')) return;
-  localStorage.removeItem(CONN_KEY); location.reload();
+  localStorage.removeItem(CONN_KEY); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OBX_KEY); location.reload();
 }
 // de server stuurt soms alleen de gewijzigde onderdelen terug (__part): die in D vervangen, de rest blijft
 function setD(x) {
@@ -2055,6 +2141,7 @@ function render() {
   renderTariffs();
   renderDV();
   subTitle();
+  cacheSave();
 }
 
 // ---------- QR-code (byte-modus, foutcorrectie M), naar het standaardalgoritme ----------
@@ -4318,8 +4405,11 @@ async function start() {
   D.draft = {};
   haptic.tick(); render(); bump($('timer'), 'go');
   let d;
+  S.obxTmp = tmp.id; S.obxStart = tmp.start;
   try { d = await call('startTimer', p, tmp.location, tmp.carpool); }
   catch (e) { D.entries = D.entries.filter(x => x !== tmp); Object.assign(D, before); if (notePend && keyId(notePend.k) == tmp.id) notePend = null; if (locPend && locPend.id == tmp.id) locPend = null; render(); return; }
+  finally { S.obxTmp = null; S.obxStart = null; }
+  if (!d) { cacheSave(); return; }  // offline: wacht in de wachtrij, de job loopt al op het scherm
   const r = d.entries.find(x => !had.has(x.id) && x.projectId == p && !x.end);
   if (r) {
     TMPID[tmp.id] = r.id;
@@ -6386,6 +6476,8 @@ function syncBar(t, retry) {
 async function sync() {
   for (;;) {
     while (PEND) await new Promise(f => setTimeout(f, 200));
+    await obxFlush();
+    if (OBX.length) { const x = new Error('Geen internetverbinding'); x.net = true; throw x; }
     const m = MUT, d = await call('getData');
     if (!d || typeof d != 'object' || !Array.isArray(d.entries)) {  /* antwoord zonder gegevens: meestal een verkeerde of oude Google-link */
       const c = conn(), id = c ? (c.url.match(/s\/([\w-]+)\/exec/) || [])[1] || '' : '';
@@ -6393,10 +6485,12 @@ async function sync() {
     }
     // intussen iets gewijzigd: dit antwoord kan ouder zijn, dus opnieuw ophalen
     if (m != MUT || PEND) continue;
-    const first = STALE || !lastSync, keep = !first && D.draft;
+    const boot = BOOTC; BOOTC = false;
+    const first = (STALE || !lastSync) && !boot, keep = !first && D.draft;
     D = d; STALE = false;
     if (keep) D.draft = keep;  /* wat je op dit toestel voor de volgende job kiest, niet laten overschrijven */
-    if (first && !running()) { followRunning.k = ''; resetTimerForm(); } else if (first) setTimeout(() => calLoad(), 0); lastSync = Date.now(); followRunning(); if (first) render(); else renderBg(); splashOff();
+    if (first && !running()) { followRunning.k = ''; resetTimerForm(); } else if (first) setTimeout(() => calLoad(), 0); lastSync = Date.now(); OFFLINE = false; followRunning(); if (first) render(); else renderBg(); splashOff(); cacheSave(); obxBar();
+    if (boot && running()) setTimeout(() => calLoad(), 0);
     return;
   }
 }
@@ -6404,10 +6498,13 @@ function load() {
   if (!conn()) { showConnect(); return Promise.resolve(); }
   if (syncP) return syncP;
   if (STALE) syncBar('Bijwerken…');
-  return syncP = sync().then(() => syncBar(''), e => { if (STALE) syncBar('Bijwerken mislukt, tik om opnieuw te proberen', true); loadErr(e); })
+  return syncP = sync().then(() => obxBar(), e => {
+      // offline met gegevens op het scherm: geen foutmelding, enkel de balk bovenaan
+      if (e && e.net && (lastSync || BOOTC || cacheAt)) { OFFLINE = true; obxBar(); return; }
+      if (STALE) syncBar('Bijwerken mislukt, tik om opnieuw te proberen', true); loadErr(e); })
     .finally(() => { syncP = null; });
 }
-if (conn()) load(); else showConnect();
+if (conn()) { bootCache(); load(); } else showConnect();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
