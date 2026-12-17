@@ -1362,7 +1362,18 @@ main{overflow-x:clip}
 .pvtl{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .pvtl>span:nth-child(2){flex:1;min-width:0}.pvtl small{display:block;color:var(--muted);font-size:12px}
 .pvtar select{margin-bottom:6px}
-.pvtf{margin-top:12px}.pvtf .tform{border:0;padding:0;margin:0}
+.pvtf{margin-top:12px}
+.pvarch{margin-top:12px}
+.pvarh{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit}
+.pvarh h3{margin:0}.pvarh>span:first-child{color:var(--muted);width:12px}.pvarh .sm{margin-left:auto}
+.pvarch .pfsel{margin:12px 0 8px}
+.pvar{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 16px;margin-top:6px}
+.pvarr{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;color:inherit}
+.pvarr b{flex:none;font-size:11px;font-weight:700;color:#fff;border-radius:5px;padding:4px 6px;min-width:34px;text-align:center}
+.pvarr span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.pvarr small{display:block;color:var(--muted);font-size:12px}
+.pvarr .pfck{position:static;flex:none;border-color:var(--line);background:var(--card);color:var(--card)}
+.pvarr.on{background:var(--accentbg)}.pvarr.on .pfck{background:var(--accent);border-color:var(--accent);color:#fff}.pvtf .tform{border:0;padding:0;margin:0}
 #pvNote{width:100%;resize:vertical;margin:0}
 .pvrl{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 .pvrl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -3054,7 +3065,7 @@ function renderPf() {
   const { folder: pfolder, p, older, others = [] } = pfFolder();
   // submap "Archived" van de projectmap bekijken (zonder de projectmap te veranderen)
   if (S.pfArchOf && S.pfArchOf != pfolder) S.pfArchOf = '';
-  const arch = !!pfolder && S.pfArchOf == pfolder, folder = arch ? pfolder + '/' + PF_ARCH : pfolder;
+  const arch = !pv && !!pfolder && S.pfArchOf == pfolder, folder = arch ? pfolder + '/' + PF_ARCH : pfolder;
   if (S.pfSelIn != folder) { S.pfSel = null; S.pfSelIn = folder; }
   if (!folder && !p) { w.hidden = true; return; }
   const fk = !folder && p ? p + '|' + pfDay() : '', fd = fk ? (S.pfFind = S.pfFind || {})[fk] : null;
@@ -3076,7 +3087,7 @@ function renderPf() {
   else if (st.err) body = `<p class="err">${esc(st.err)}</p><button style="width:auto;margin:6px 0 0" onclick="pfLoad(${esc(JSON.stringify(folder))},true)">Opnieuw proberen</button>`;
   else {
     const isArch = f => f.dir && f.name.toLowerCase() == PF_ARCH.toLowerCase();
-    const F = arch ? st.files : st.files.filter(f => isArch(f)).concat(st.files.filter(f => !isArch(f))), th = st.th || {}, sel = S.pfSel;
+    const F = arch ? st.files : pv ? st.files.filter(f => !isArch(f)) : st.files.filter(f => isArch(f)).concat(st.files.filter(f => !isArch(f))), th = st.th || {}, sel = S.pfSel;
     const icon = f => f.dir ? `<div class="im" style="background:var(--accentbg);color:var(--accent)">${FOLDER_SVG}</div>`
       : th[f.path] ? `<div class="im" style="background-image:url(${th[f.path]})"></div>`
       : `<div class="im">${PF_EXT[pfExt(f.name)] ? `<b style="background:${PF_EXT[pfExt(f.name)][1]}">${PF_EXT[pfExt(f.name)][0]}</b>` : `<b style="background:#888">${esc((pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`}</div>`;
@@ -3105,7 +3116,8 @@ function renderPf() {
   const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">Terug naar de projectmap</button></div>` : '';
   if (pv) {
     const all = pfOf(p), chips = all.length > 1 ? `<div class="pvfl">${all.map(x => `<button class="${x == pfolder ? 'sel' : ''}" onclick='pfShowFolder(${jsAttr(x)})'>${FOLDER_SVG.replace('width="20" height="20"', 'width="15" height="15"')}${esc(pfLabel(x))}</button>`).join('')}</div>` : '';
-    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${up}${all.length ? '' : pvMkHtml()}</div>`; return;
+    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${up}${all.length ? '' : pvMkHtml()}</div>`;
+    if ($('pvArch')) $('pvArch').innerHTML = pvArchHtml(pfolder); return;
   }
   w.className = folder ? 'up' : '';
   w.innerHTML = `<div class="card pf" id="pfc">${head}${note}${body}${prev}</div>${up}`;
@@ -3185,11 +3197,37 @@ async function pfMove(toArch) {
     S.pfSel = null;
   } catch (e) {
     const m = e.message || String(e);
-    toast(/Onbekende actie/.test(m) ? 'Archiveren is nog niet ingesteld: het bestand Archief.gs moet nog in Apps Script.' : m);
+    toast(/Onbekende actie/.test(m) ? 'Archiveren is nog niet ingesteld in Apps Script.' : m);
   }
   S.pfMoving = false;
   [main, main + '/' + PF_ARCH].forEach(k => { if (S.pf[k]) S.pf[k].at = 0; });
   pfLoad(main, true); pfLoad(main + '/' + PF_ARCH, true); renderPf();
+}
+// ---- Projecten: gearchiveerde bestanden in een apart, inklapbaar blok onder Gepland/Notities/Verhuur/Tarief ----
+function pvArchHtml(main) {
+  if (!main) return '';
+  const af = main + '/' + PF_ARCH, st = S.pf[af], mst = S.pf[main];
+  const has = !!(mst && mst.files && mst.files.some(f => f.dir && f.name.toLowerCase() == PF_ARCH.toLowerCase()));
+  if (!has && !(st && st.files && st.files.some(f => !f.dir))) return '';
+  if (has && (!st || Date.now() - (st.at || 0) > 120000) && !(st && st.busy)) setTimeout(() => pfLoad(af));
+  if (S.pvArchIn != af) { S.pvArchIn = af; S.pvArchSel = null; }
+  const F = st && st.files ? st.files.filter(f => !f.dir) : null, sel = S.pvArchSel, J = jsAttr, open = !!S.pvArchOpen;
+  const badge = f => { const e = PF_EXT[pfExt(f.name)]; return `<b style="background:${e ? e[1] : '#888'}">${esc(e ? e[0] : (pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`; };
+  const rows = !F ? '<p class="sm" style="margin:6px 0 0">Laden…</p>' : !F.length ? '<p class="sm" style="margin:6px 0 0">Nog niets gearchiveerd.</p>'
+    : `<div class="pvar">${F.map(f => `<button class="pvarr${sel && sel.includes(f.path) ? ' on' : ''}" onclick='${sel ? `pvArchT(${J(f.path)})` : `pfOpen(${J(af)},${J(f.path)})`}'>${sel ? `<i class="pfck">${sel.includes(f.path) ? '✓' : ''}</i>` : ''}${badge(f)}<span>${esc(f.name)}<small>${[pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span></button>`).join('')}</div>`;
+  const bar = !F || !F.length ? '' : !sel ? `<div class="pfsel"><button class="ico" onclick="S.pvArchSel=[];renderPf()">☑ Selecteren</button></div>`
+    : `<div class="pfsel on"><span><b>${sel.length}</b> gekozen</span><button class="ico" onclick="S.pvArchSel=S.pvArchSel.length==${F.length}?[]:${esc(JSON.stringify(F.map(f => f.path)))};renderPf()">Alles</button><button class="ico" onclick="S.pvArchSel=null;renderPf()">Annuleer</button><button class="pfgo" ${sel.length && !S.pfMoving ? '' : 'disabled'} onclick="pvArchBack()">${S.pfMoving ? 'Bezig…' : '↩ Terugzetten'}</button></div>`;
+  return `<div class="card pvarch"><button class="pvarh" onclick="S.pvArchOpen=!S.pvArchOpen;renderPf()" aria-expanded="${open}"><span>${open ? '▾' : '▸'}</span><h3>Gearchiveerd</h3><span class="sm">${F ? F.length + (F.length == 1 ? ' bestand' : ' bestanden') : ''}</span></button>
+    ${open ? bar + rows : ''}</div>`;
+}
+function pvArchT(path) { const L = S.pvArchSel || [], i = L.indexOf(path); if (i < 0) L.push(path); else L.splice(i, 1); S.pvArchSel = L; renderPf(); }
+async function pvArchBack() {
+  const main = pfFolder().folder, L = (S.pvArchSel || []).slice(); if (!main || !L.length || S.pfMoving) return;
+  S.pfMoving = true; renderPf();
+  try { const r = await call('pfMove', main, L, false), n = (r && r.moved) || 0; toast(`${n} ${n == 1 ? 'bestand' : 'bestanden'} teruggezet`); S.pvArchSel = null;
+    if (r && r.failed && r.failed.length) setTimeout(() => toast('Niet gelukt: ' + r.failed.join(', ')), 2500); }
+  catch (e) { toast(e.message || String(e)); }
+  S.pfMoving = false; pfLoad(main, true); pfLoad(main + '/' + PF_ARCH, true); renderPf();
 }
 function pfGo(path) { const p = pfFolder().p; if (p) pfSave(p, path); }
 async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Object.assign({}, was, { [p]: [path].concat(pfOf(p).filter(x => x != path)) }); if (S.pfShow) delete S.pfShow[p]; if (S.pvShow) delete S.pvShow[p]; renderPf();
@@ -3498,7 +3536,7 @@ function renderPv() {
   // tekstvak dat je aan het typen bent niet kwijtraken als het scherm opnieuw getekend wordt
   const a = document.activeElement, keep = a && a.id && $('pvCard').contains(a) ? { id: a.id, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
   const tf = S.tWhere == 'pv' && S.tEdit != null ? `<div class="card pvtf">${tariffFormHtml()}</div>` : '';
-  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}${pvTarHtml(p)}</div>${tf}${pvSimHtml(p)}`;
+  $('pvCard').innerHTML = head + dbx + `<div id="pvFiles" hidden></div><div class="pvrow">${plan}${note}${pvRentHtml(p)}${pvTarHtml(p)}</div>${tf}<div id="pvArch"></div>${pvSimHtml(p)}`;
   if (tf) tDraftBack();
   if (keep && $(keep.id)) { const el = $(keep.id); el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
   renderPf();
