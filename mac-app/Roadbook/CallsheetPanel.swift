@@ -20,6 +20,7 @@ final class CsModel: ObservableObject {
     @Published var error = false
     @Published var busy = false
     @Published var loading = false
+    @Published var hover = false  // bestand boven het upload-vak
 
     private var web: WKWebView { Browser.shared.webView }
 
@@ -106,7 +107,6 @@ final class CsModel: ObservableObject {
 
 struct CallsheetPanel: View {
     @ObservedObject var m: CsModel
-    @State private var hover = false
     private let accent = Color(red: 0.91, green: 0.35, blue: 0.05)
 
     var body: some View {
@@ -165,9 +165,9 @@ struct CallsheetPanel: View {
                 Button("Bestand kiezen…") { m.choose() }.disabled(m.busy)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 16)
-            .background(RoundedRectangle(cornerRadius: 10).fill(accent.opacity(hover ? 0.16 : 0.06)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(accent.opacity(m.hover ? 0.16 : 0.06)))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-            .onDrop(of: [UTType.fileURL], isTargeted: $hover) { providers in
+            .onDrop(of: [UTType.fileURL], isTargeted: $m.hover) { providers in
                 guard let p = providers.first else { return false }
                 _ = p.loadObject(ofClass: URL.self) { url, _ in
                     if let url = url { DispatchQueue.main.async { m.upload([url]) } }
