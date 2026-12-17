@@ -43,6 +43,11 @@
 @media (max-width:899px){#pfUp{display:none}.pfcs .pfu{display:none}}
 #pfUp{align-self:start}
 .pfside{display:grid;gap:16px;align-content:start}.pfside>.card{margin:0}
+.pft.off,.pfr.off{position:relative}
+.pft.off::after,.pfr.off .pfn::after{content:'✓ offline';font-size:10px;font-weight:600;color:#fff;background:#1d9e75;border-radius:6px;padding:2px 5px}
+.pft.off::after{position:absolute;top:6px;left:6px}
+.pfr.off .pfn::after{display:inline-block;margin-left:6px;vertical-align:1px}
+.offrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .pfbtn{width:100%;margin:10px 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .pvside .pfcs .pfu{padding:12px 10px}
 .csm .hd{display:flex;align-items:center;gap:10px}.csm .hd h3{flex:1}
@@ -1783,6 +1788,9 @@ main{overflow-x:clip}
   <h3>Projectmappen (Dropbox)</h3>
   <p class="sm">Hier komen de mappen "maand_dag Klant - Project", bv. 12_07 Studio Lemaire - Festival opbouw. Los van de map voor je dagvergoedingen. Met {jaar} komt er per jaar een submap.</p>
   <div id="pRootBox"></div>
+  <h4 style="margin:16px 0 4px">Offline bestanden</h4>
+  <p class="sm" style="margin:0 0 8px">De bestanden van de projecten van vandaag en de komende dagen worden op dit toestel bewaard. Ze openen dan meteen, ook zonder internet.</p>
+  <div id="offBox"></div>
  </div>
  <div class="card">
   <h3>Agenda (iCloud)</h3>
@@ -2122,7 +2130,7 @@ function render() {
   if (STALE) { renderTimer(); subTitle(); return; }
   renderTimer(); renderOverview(); renderCal(); renderClients(); renderPv(); renderStats(); renderInvView();
   if (document.activeElement !== $('home')) $('home').value = D.home || '';
-  renderIcs(); renderPRoot();
+  renderIcs(); renderPRoot(); renderOffSet();
   $('demoTag').hidden = !D.demo;
   $('demoTxt').textContent = D.demo
     ? 'Staat aan. Je werkt met verzonnen klanten in een aparte demospreadsheet. Alles wat je nu doet, komt daarin terecht; je echte gegevens blijven onaangeroerd.'
@@ -3224,9 +3232,9 @@ function renderPf() {
     const on = f => sel && sel.includes(f.path) ? ' on' : '', ck = f => sel && !f.dir ? `<i class="pfck">${on(f) ? '✓' : ''}</i>` : '';
     const addTxt = 'Bestand toevoegen';
     body = v == 'list'
-      ? `<div class="pfl${sel ? ' sel' : ''}">${F.map(f => `<button class="pfr${on(f)}${isArch(f) ? ' arch' : ''}" ${open(f)}>${ck(f)}${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
+      ? `<div class="pfl${sel ? ' sel' : ''}">${F.map(f => `<button class="pfr${on(f)}${isArch(f) ? ' arch' : ''}${!f.dir && offHas(f) ? ' off' : ''}" ${open(f)}>${ck(f)}${icon(f)}<span class="pfn">${esc(f.name)}<small>${[pfKind(f), pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span><i>›</i></button>`).join('')}
          ${sel || arch ? '' : `<button class="pfr add" onclick="pfAdd()"><div class="im" style="font-size:22px">+</div><span class="pfn">${addTxt}</span></button>`}</div>`
-      : `<div class="pfg${sel ? ' sel' : ''}">${F.map(f => `<button class="pft${on(f)}${isArch(f) ? ' arch' : ''}" ${open(f)}>${ck(f)}${icon(f)}<span>${esc(f.name)}</span></button>`).join('')}
+      : `<div class="pfg${sel ? ' sel' : ''}">${F.map(f => `<button class="pft${on(f)}${isArch(f) ? ' arch' : ''}${!f.dir && offHas(f) ? ' off' : ''}" ${open(f)}>${ck(f)}${icon(f)}<span>${esc(f.name)}</span></button>`).join('')}
          ${sel || arch ? '' : `<button class="pft add" onclick="pfAdd()"><div class="im"><span style="font-size:26px">+</span>${addTxt}</div><span>&nbsp;</span></button>`}</div>`;
     if (!F.length) body = `<p class="sm" style="margin:0 0 8px">${arch ? 'Nog niets gearchiveerd.' : 'Deze map is nog leeg.'}</p>` + (arch ? '' : body);
   }
@@ -3280,11 +3288,16 @@ function pfView(v) { try { localStorage.setItem('pfView', v); } catch (e) {} ren
 async function pfLoad(folder, force) {
   const st = S.pf[folder] = S.pf[folder] || {}; if (st.busy) return; st.busy = true; if (force) st.err = '';
   try {
-    const r = await call('pfList', folder); st.files = r.files; st.err = ''; st.at = Date.now();
+    const r = await call('pfList', folder); st.files = r.files; st.err = ''; st.at = Date.now(); st.off = false;
+    if (OFFL[folder]) { OFFL[folder] = { files: r.files, at: Date.now() }; offSave(); }
     renderPf();
     const want = r.files.filter(f => !f.dir && pfThumbable(f.name) && !(st.th || {})[f.path]).map(f => f.path).slice(0, 25);
     if (want.length) { const t = await call('pfThumbs', folder, want); st.th = Object.assign(st.th || {}, t); }
-  } catch (e) { st.err = e.message || String(e); st.at = Date.now(); }
+  } catch (e) {
+    const L = OFFL[folder];
+    if (e && e.net && L) { st.files = L.files; st.err = ''; st.off = true; st.at = Date.now(); }  // offline: de bewaarde lijst tonen
+    else { st.err = e.message || String(e); st.at = Date.now(); }
+  }
   st.busy = false; renderPf();
 }
 // datum van de job: lopende job, anders de afspraak, anders vandaag
@@ -3370,11 +3383,18 @@ async function pfSave(p, path) { const was = D.pFolders || {}; D.pFolders = Obje
 // of de Dropbox-app). Een leeg venster vooraf openen werkt niet op iPhone (bleef about:blank), daarom een gewone link.
 // bytes van een bestand in Dropbox (via Google), bewaard zodat een tweede keer meteen gaat
 function pfBytes(folder, path) {
+  const f0 = ((S.pf[folder] || {}).files || []).find(x => x.path == path) || {}, m = offHas(Object.assign({ path }, f0));
+  if (m && (m.kind == 'pdf' || /^(pdf|jpe?g|png)$/.test(pfExt(path)))) return offBlob(path).then(b => b ? b.arrayBuffer().then(x => new Uint8Array(x)) : pfBytesNet(folder, path));
+  return pfBytesNet(folder, path);
+}
+function pfBytesNet(folder, path) {
   const f = ((S.pf[folder] || {}).files || []).find(x => x.path == path) || {}, key = 'pf|' + path + '|' + (f.rev || f.at || '');
   if (!S.pdfData[key]) { const p = S.pdfData[key] = call('pfData', folder, path); p.catch(() => { delete S.pdfData[key]; }); }
   return S.pdfData[key].then(u => Uint8Array.from(atob(String(u).split(',')[1] || ''), c => c.charCodeAt(0)));
 }
 async function pfOpen(folder, path) {
+  const f0 = ((S.pf[folder] || {}).files || []).find(x => x.path == path) || {}, om = offHas(Object.assign({ path }, f0));
+  if (om) { const b = await offBlob(path); if (b) return pfOpenOff(folder, path, om, b); }
   const name = String(path).split('/').pop(), ext = pfExt(name);
   const kind = /^(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(ext) ? 'img' : ext == 'pdf' ? 'pdf' : /^(mp4|mov|m4v)$/.test(ext) ? 'vid' : '';
   const box = (h, wide) => showModal(`<div class="modal card" role="dialog" aria-label="Bestand" style="${wide ? 'max-width:min(96vw,980px);width:96vw' : ''}"><div class="hd"><h3 style="margin:0;overflow-wrap:anywhere">${esc(name)}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>${h}</div>`);
@@ -3391,6 +3411,110 @@ async function pfOpen(folder, path) {
   box(`<div style="display:flex;gap:8px;margin-top:12px">${view ? `<button onclick="pfOpen.v()" style="${btn};width:auto">View</button>` : ''}${open}</div>
     <p class="sm" style="margin:8px 0 0">${view ? 'View toont het bestand hier in de app; Open opent het in je browser of de Dropbox-app.' : 'Dit soort bestand kan de app niet zelf tonen; Open opent het in je browser of de Dropbox-app.'}</p>`);
 }
+// bestand dat op dit toestel bewaard is: meteen tonen, zonder Dropbox of Google
+function pfOpenOff(folder, path, m, blob) {
+  const name = String(path).split('/').pop(), ext = pfExt(name), asPdf = m.kind == 'pdf';
+  const kind = asPdf || ext == 'pdf' ? 'pdf' : /^(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(ext) ? 'img' : /^(mp4|mov|m4v)$/.test(ext) ? 'vid' : '';
+  if (pfOpenOff.u) URL.revokeObjectURL(pfOpenOff.u);
+  const url = pfOpenOff.u = URL.createObjectURL(blob), dn = asPdf ? name.replace(/\.[a-z0-9]+$/i, '') + '.pdf' : name;
+  const btn = 'display:flex;align-items:center;justify-content:center;flex:1;margin:0;padding:12px;border-radius:10px;font-weight:600;text-decoration:none;font-size:15px';
+  const open = `<a href="${url}" target="_blank" rel="noopener" download="${esc(dn)}" style="${btn};background:var(--sig);color:#fff;border:1px solid var(--sig)">${kind ? 'Open' : 'Bewaren / openen'}</a>`;
+  const view = kind == 'img' ? `<img src="${url}" alt="${esc(name)}" style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px">`
+    : kind == 'pdf' ? `<div class="pdfv pdfjs" id="pdfView" role="document" aria-label="${esc(name)}" style="height:70vh"><p class="pdfmsg">PDF laden…</p></div>`
+    : kind == 'vid' ? `<video src="${url}" controls playsinline style="display:block;max-width:100%;max-height:70vh;margin:12px auto 0;border-radius:8px"></video>` : '';
+  showModal(`<div class="modal card" role="dialog" aria-label="Bestand" style="${view ? 'max-width:min(96vw,980px);width:96vw' : ''}"><div class="hd"><h3 style="margin:0;overflow-wrap:anywhere">${esc(name)}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    ${view}<div style="display:flex;gap:8px;margin-top:12px">${open}</div>
+    <p class="sm" style="margin:8px 0 0">✓ Offline bewaard op dit toestel${asPdf ? ' (als pdf)' : ''} · ${pfSize(blob.size)}</p></div>`);
+  if (kind == 'pdf') pdfRender(blob.arrayBuffer().then(x => new Uint8Array(x)), e => esc('Het voorbeeld kon niet geladen worden' + (e && e.message ? ': ' + e.message : '')));
+}
+/* ---- Offline bestanden: projecten van vandaag en de komende dagen op dit toestel bewaren ---- */
+const OFF_C = 'roadbook-files', OFF_KEY = 'roadbook-offfiles', OFF_LIST = 'roadbook-offlists', OFF_SET = 'roadbook-offset';
+let OFFM = {}, OFFL = {};
+try { OFFM = JSON.parse(localStorage.getItem(OFF_KEY) || '{}') || {}; OFFL = JSON.parse(localStorage.getItem(OFF_LIST) || '{}') || {}; } catch (e) {}
+const offSet = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(OFF_SET) || '{}') || {}; } catch (e) {} return Object.assign({ on: true, max: 25, days: 7 }, o); };
+function offSetSave(ch) { localStorage.setItem(OFF_SET, JSON.stringify(Object.assign(offSet(), ch))); renderOffSet(); offSync(true); }
+function offSave() { try { localStorage.setItem(OFF_KEY, JSON.stringify(OFFM)); localStorage.setItem(OFF_LIST, JSON.stringify(OFFL)); } catch (e) {} }
+const offKey = p => 'https://roadbook.offline/f?p=' + encodeURIComponent(String(p).toLowerCase());
+const offHas = f => { const m = f && f.path && OFFM[String(f.path).toLowerCase()]; return m && (!f.rev || !m.rev || m.rev == f.rev) ? m : null; };
+async function offBlob(p) { try { const r = await (await caches.open(OFF_C)).match(offKey(p)); return r ? await r.blob() : null; } catch (e) { return null; } }
+// welke projectmappen: gepland in je agenda, een map met een datum in die periode, de lopende job en het project op de Timer
+function offFolders() {
+  const set = offSet(), today = ymd(new Date()), last = dAdd(today, set.days), days = Array.from({ length: set.days + 1 }, (_, k) => dAdd(today, k)), P = new Set();
+  calPlans(days).forEach(x => { if (planLinked(x.m)) P.add(x.m.pid); });
+  D.projects.forEach(p => pfOf(p.id).forEach(f => { const d = pfFolderDay(f); if (d && d >= today && d <= last) P.add(p.id); }));
+  const r = running(); if (r) P.add(r.projectId);
+  const cp = curProj(); if (cp) P.add(cp);
+  const F = new Set(); P.forEach(p => { const f = pfOf(p)[0]; if (f) F.add(f); });
+  return [...F];
+}
+async function offFetch(folder, f) {
+  const ext = pfExt(f.name), conv = /^(docx?|docm|odt|rtf|pptx?|odp)$/.test(ext), viaG = async kind => { const u = await call('pfData', folder, f.path), b = await (await fetch(u)).blob(); return { blob: b, ct: b.type || 'application/pdf', kind }; };
+  if (conv) return viaG('pdf');  // Word en PowerPoint: als pdf bewaren, zodat de app ze zelf kan tonen
+  try {
+    const link = await call('pfLink', folder, f.path), r = await fetch(link);
+    if (!r.ok) throw new Error('Dropbox ' + r.status);
+    const b = await r.blob(); return { blob: b, ct: r.headers.get('content-type') || b.type || 'application/octet-stream', kind: 'orig' };
+  } catch (e) {
+    if (e && e.net) throw e;
+    if (/^(pdf|jpe?g|png)$/.test(ext) && f.size < 15e6) return viaG('orig');
+    throw e;
+  }
+}
+async function offSync(force) {
+  const set = offSet();
+  if (offSync.busy || !set.on || !D.dbxLinked || STALE || !('caches' in window) || navigator.onLine === false || !conn()) return;
+  if (!force && Date.now() - (offSync.at || 0) < 15 * 60e3) return;
+  offSync.busy = true; offSync.at = Date.now(); offSync.err = ''; renderOffSet();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  pdfLib().then(m => fetch(m.GlobalWorkerOptions.workerSrc)).catch(() => {});  // pdf-lezer klaarzetten voor offline gebruik
+  const c = await caches.open(OFF_C), folders = offFolders(), listed = new Set(), keep = new Set();
+  let n = 0;
+  try {
+    for (const folder of folders) {
+      let files;
+      try { files = (await call('pfList', folder)).files; } catch (e) { if (e.net) throw e; continue; }
+      listed.add(folder); OFFL[folder] = { files, at: Date.now() };
+      const st = S.pf[folder] = S.pf[folder] || {}; if (!st.busy) Object.assign(st, { files, at: Date.now(), err: '', off: false });
+      for (const f of files) {
+        if (f.dir || !(f.size <= set.max * 1e6)) continue;
+        const k = f.path.toLowerCase(); keep.add(k);
+        if (OFFM[k] && OFFM[k].rev == f.rev && await c.match(offKey(f.path))) continue;
+        offSync.now = f.name; renderOffSet();
+        try {
+          const g = await offFetch(folder, f);
+          await c.put(offKey(f.path), new Response(g.blob, { headers: { 'Content-Type': g.ct } }));
+          OFFM[k] = { rev: f.rev, size: g.blob.size, folder, kind: g.kind, name: f.name, at: Date.now() }; offSave(); n++; renderPf();
+        } catch (e) { if (e && e.net) throw e; if (e && /vol|quota/i.test(e.name + e.message)) { offSync.err = 'Er is geen plaats meer op dit toestel'; break; } }
+      }
+    }
+    // opruimen: wat niet meer bij de komende dagen hoort, of in Dropbox verdwenen is
+    for (const k of Object.keys(OFFM)) {
+      const m = OFFM[k];
+      if (!folders.includes(m.folder) || (listed.has(m.folder) && !keep.has(k))) { await c.delete(offKey(k)); delete OFFM[k]; }
+    }
+    Object.keys(OFFL).forEach(f => { if (!folders.includes(f)) delete OFFL[f]; });
+    offSave(); offSync.done = Date.now();
+  } catch (e) { offSync.err = e && e.net ? 'Geen internet, later opnieuw' : (e.message || String(e)); }
+  offSync.busy = false; offSync.now = ''; renderOffSet(); renderPf();
+  if (n && force === true) toast(n == 1 ? '1 bestand offline bewaard' : n + ' bestanden offline bewaard');
+}
+async function offClear() {
+  if (!confirm('Alle offline bewaarde bestanden van dit toestel wissen? In Dropbox blijven ze gewoon staan.')) return;
+  try { await caches.delete(OFF_C); } catch (e) {}
+  OFFM = {}; OFFL = {}; offSave(); renderOffSet(); renderPf(); toast('Offline bestanden gewist');
+}
+function renderOffSet() {
+  const b = $('offBox'); if (!b) return;
+  if (!D.dbxLinked) { b.innerHTML = '<p class="sm">Koppel eerst Dropbox (hierboven).</p>'; return; }
+  const set = offSet(), L = Object.values(OFFM), tot = L.reduce((a, m) => a + (m.size || 0), 0);
+  const sel = (id, v, opts, fn) => `<select id="${id}" onchange="${fn}">${opts.map(([x, t]) => `<option value="${x}"${x == v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  b.innerHTML = `<label class="chk"><input type="checkbox" ${set.on ? 'checked' : ''} onchange="offSetSave({on:this.checked})"> Bestanden offline bewaren</label>
+    <div class="offrow"><label class="l">Bestanden tot${sel('offMax', set.max, [[10, '10 MB'], [25, '25 MB'], [50, '50 MB'], [100, '100 MB']], 'offSetSave({max:+this.value})')}</label>
+    <label class="l">Dagen vooruit${sel('offDays', set.days, [[3, '3 dagen'], [7, '7 dagen'], [14, '14 dagen']], 'offSetSave({days:+this.value})')}</label></div>
+    <p class="sm" style="margin:6px 0">${offSync.busy ? 'Bezig met bewaren' + (offSync.now ? ': ' + esc(offSync.now) : '…') : L.length ? `✓ ${L.length} ${L.length == 1 ? 'bestand' : 'bestanden'} · ${pfSize(tot)} op dit toestel` + (offSync.done ? ' · bijgewerkt ' + hhmm(new Date(offSync.done).toISOString()) : '') : 'Nog niets offline bewaard.'}${offSync.err ? ` <span class="err">${esc(offSync.err)}</span>` : ''}</p>
+    <div class="row2"><button onclick="offSync(true)"${offSync.busy || !set.on ? ' disabled' : ''}>Nu bijwerken</button><button onclick="offClear()"${L.length ? '' : ' disabled'}>Wissen</button></div>`;
+}
+setInterval(() => offSync(), 5 * 60e3);
 // "17:00: get-in" of "19:30 – 20:30 set 1": uur en omschrijving; anders null
 function timeLine(l) {
   const m = String(l).match(/^[\s•▪●*–—-]*(\d{1,2})[:.uh]([0-5]\d)(?:\s*u(?:ur)?\b)?(?:\s*(?:[–—-]|tot)\s*(\d{1,2})[:.uh]([0-5]\d)(?:\s*u(?:ur)?\b)?)?\s*[–—:-]?\s+(\D.*)$/i);
@@ -5289,7 +5413,7 @@ function planLoad(force) {
   if (!force && (S.planBusy || (S.planAt && Date.now() - S.planAt < 600000 && S.planDay == ymd(new Date())))) return;
   S.planBusy = true;
   call('calRange', ymd(new Date()), 56).then(L => { S.plan = (L || []).filter(ev => !calDrive(ev)); S.planErr = ''; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
-    .catch(e => { S.planErr = e.message || String(e); S.planAt = Date.now(); S.planDay = ymd(new Date()); }).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); if (!$('v11').hidden) renderPv(); });
+    .catch(e => { S.planErr = e.message || String(e); S.planAt = Date.now(); S.planDay = ymd(new Date()); }).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); if (!$('v11').hidden) renderPv(); setTimeout(() => offSync(), 1500); });
 }
 function calPlans(days) {
   if (!D.icsOn || !S.plan) return [];
@@ -6491,6 +6615,7 @@ async function sync() {
     if (keep) D.draft = keep;  /* wat je op dit toestel voor de volgende job kiest, niet laten overschrijven */
     if (first && !running()) { followRunning.k = ''; resetTimerForm(); } else if (first) setTimeout(() => calLoad(), 0); lastSync = Date.now(); OFFLINE = false; followRunning(); if (first) render(); else renderBg(); splashOff(); cacheSave(); obxBar();
     if (boot && running()) setTimeout(() => calLoad(), 0);
+    setTimeout(() => { planLoad(); offSync(); }, 4000);
     return;
   }
 }
