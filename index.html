@@ -3975,11 +3975,12 @@ function renderPv() {
       : o.m ? `<b>${hm(o.m)}</b><span class="sm">laatst ${dmShort(o.last)}</span>` : '<span class="sm">nog geen datum</span>';
     return `<div class="pl${p.id == S.pvP ? ' on' : ''}" onclick="openPv('${p.id}')"><span class="plm"><span>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${q ? mark(p.name, q) : esc(p.name)}</span>
       <span class="sm"><span class="dot" style="background:${colorOf(c)}"></span> ${q ? mark(c.name, q) : esc(c.name)}</span></span><span class="plr">${r}</span></div>`; };
-  // bovenaan: wat gepland is, en nieuwe projecten zonder datum; eronder: wat al geweest is (max. 15, tenzij je zoekt of meer vraagt)
-  const up = L.filter(p => info[p.id].next || !info[p.id].m), past = L.filter(p => !up.includes(p)), MAXP = 15;
+  // bovenaan: wat gepland is (met een datum); dan nieuwe projecten zonder datum en zonder uren; eronder: wat al geweest is (max. 15, tenzij je zoekt of meer vraagt)
+  const up = L.filter(p => info[p.id].next), nd = L.filter(p => !info[p.id].next && !info[p.id].m), past = L.filter(p => !up.includes(p) && !nd.includes(p)), MAXP = 15;
   const pastShow = q || S.pvAll ? past : past.slice(0, MAXP);
   $('pvList').innerHTML = !L.length ? `<div class="sm">${D.projects.length ? 'Geen project gevonden.' : 'Nog geen projecten. Maak er een met + Nieuw project.'}</div>`
     : `<div class="pvgh"><span>Gepland</span>${up.length ? vt('up') : ''}</div>${up.length ? sec('up', up) : '<div class="sm pvnone">Niets gepland.</div>'}`
+      + (nd.length ? `<div class="pvgh"><span>Nog geen datum</span>${vt('nd')}</div>${sec('nd', nd)}` : '')
       + (past.length ? `<div class="pvgh"><span>Geweest</span>${vt('past')}</div>${sec('past', pastShow)}` : '')
       + (pastShow.length < past.length ? `<div class="pvmore" onclick="S.pvAll=true;renderPv()">Meer tonen (nog ${past.length - pastShow.length})</div>` : '')
       + (S.pvAll && !q && past.length > MAXP ? `<div class="pvmore" onclick="S.pvAll=false;renderPv()">Minder tonen</div>` : '');
