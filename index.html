@@ -1354,7 +1354,7 @@ main{overflow-x:clip}
  .pvtop:has(#pvFiles.pv:not([hidden]))>.card{grid-column:1;margin:0}
  .pvtop #pvFiles.pv:not([hidden]){display:contents}
  .pvtop #pvFiles.pv>#pfc{grid-column:1;margin:0;align-self:stretch}
- .pvtop #pvFiles.pv>.pvside{grid-column:2; grid-row:1/span 2;align-self:stretch}
+ .pvtop #pvFiles.pv>.pvside{display:flex;flex-direction:column;gap:12px;grid-column:2; grid-row:1/span 2;align-self:stretch}
  .pvtop:has(#pvFiles.pv:not([hidden])){margin-bottom:12px}
  /* kleinere tegels: meer bestanden tegelijk in beeld */
  #pvFiles .pfg{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
@@ -3593,11 +3593,20 @@ function renderPv() {
   if (!p.id && L.length) { S.pvP = L[0].id; S.pvDay = info[L[0].id].next || today; p = L[0]; }
   if (!p.id) { S.pvP = null; $('pvCard').innerHTML = `<div class="card"><p class="sm" style="margin:0">${D.projects.length ? 'Tik onderaan op een project om de planning en de bestanden te zien.' : 'Nog geen projecten. Maak er een met + Nieuw project.'}</p></div>`; return; }
   const c = client(p.clientId), o = info[p.id], t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null, J = jsAttr, P = pvPlans(p.id);
-  const head = `<div class="card cblk pvhead" style="--cc:${colorOf(c)}"><div class="pvh"><h3>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</h3>
-      <button onclick="show(3);pickP(${J(p.id)})">Bewerken</button></div>
+  let head = `<div class="card cblk pvhead" style="--cc:${colorOf(c)}"><div class="pvh"><h3>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</h3>
+      <button onclick="pvEdit(true)">Bewerken</button></div>
     <p class="pvsub"><span class="dot" style="background:${colorOf(c)}"></span> <a href="#" onclick="show(3);pickC(${J(c.id)});return false">${esc(c.name)}</a>${t ? ' · ' + esc(t.name) : ''}</p>
     <div class="pvst"><div><b>${hm(o.m)}</b><span>gewerkt</span></div><div><b>${o.days.size}</b><span>${o.days.size == 1 ? 'dag' : 'dagen'}</span></div>
       ${o.open ? `<div><b>${hm(o.open)}</b><span>nog te factureren</span></div>` : ''}${o.last ? `<div><b>${dmShort(o.last)}</b><span>laatst gewerkt</span></div>` : ''}</div></div>`;
+  // projectgegevens hier aanpassen (zonder naar Klanten te gaan)
+  if (S.pvEdit == p.id) { const T = tariffsFor(p.clientId, p.id);
+    head = `<div class="card cblk pvhead pved" style="--cc:${colorOf(c)}"><h3 style="margin:0 0 10px">Project bewerken${p.nr ? ` <span class="pnr">#${p.nr}</span>` : ''}</h3>
+      <label class="l">Naam<input id="pvEName" value="${esc(p.name)}" onkeydown="if(event.key=='Enter')pvEditSave()"></label>
+      <label class="l">Klant<select id="pvEClient" onchange="pvEClient(this.value)">${[...D.clients].sort(byName).map(o => `<option value="${o.id}"${o.id == p.clientId ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
+      <label class="l">Standaardtarief<select id="pvETariff"><option value="">Geen standaardtarief</option>${T.map(t => `<option value="${t.id}"${t.id == p.tariffId ? ' selected' : ''}>${esc(t.name)}${t.projectId ? ' (enkel dit project)' : t.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>
+      <p class="sm" style="margin:2px 0 10px">Kies je een andere klant, dan verhuizen de eigen tarieven van dit project mee. Een tarief van de vorige klant valt dan weg.</p>
+      <div class="row2"><button onclick="pvEditSave()">Opslaan</button><button onclick="pvEdit(false)">Annuleren</button></div><div id="pvEErr" class="err"></div>
+      <button class="danger" style="margin-top:14px" onclick="pvDel()">Project verwijderen</button></div>`; }
   const plan = `<div class="card"><h3>Gepland</h3>${P.length ? `<div class="pvpl">${P.map(x => x.ev
       ? `<button onclick="planOpen(${x.i})"><span>${esc(cap(fmtDay(x.d)))}${x.ev.allDay ? '' : ' · ' + hhmm(x.ev.start) + ' – ' + hhmm(x.ev.end)}${x.ev.loc ? `<br><small>${esc(x.ev.loc)}</small>` : ''}</span><small>agenda</small></button>`
       : `<button onclick='S.pvDay=${J(x.d)};pfShowFolder(${J(x.map)});renderPv()'><span>${esc(cap(fmtDay(x.d)))}<br><small>${esc(pfBase(x.map))}</small></span><small>Dropbox-map</small></button>`).join('')}</div>`
@@ -3712,6 +3721,25 @@ function pvTarHtml(p) {
     ${t ? line(t, t.projectId ? 'enkel dit project' : t.clientId ? 'voor ' + esc(c.name) : 'voor alle klanten') : '<p class="sm" style="margin:6px 0">Zonder standaardtarief rekent de app geen bedragen voor dit project.</p>'}
     ${own.length ? `<div class="sm" style="margin:8px 0 2px">Andere tarieven van dit project</div>${own.map(x => line(x, '')).join('')}` : ''}
     <button class="pvrb" onclick='openTariff("",${J(c.id)},"pv",${J(p.id)})'>+ Tarief enkel voor dit project</button></div>`;
+}
+function pvEClient(cid) {
+  const p = project(S.pvP), sel = $('pvETariff'), cur = sel.value, T = tariffsFor(cid, p.id), c = client(cid);
+  sel.innerHTML = '<option value="">Geen standaardtarief</option>' + T.map(t => `<option value="${t.id}">${esc(t.name)}${t.projectId ? ' (enkel dit project)' : t.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('');
+  sel.value = T.some(t => t.id == cur) ? cur : '';
+}
+function pvEdit(on) {
+  S.pvEdit = on ? S.pvP : null; renderPv();
+  if (on) { const i = $('pvEName'); if (i) { i.focus(); i.select(); } }
+}
+async function pvEditSave() {
+  const p = project(S.pvP), n = $('pvEName').value.trim(), cid = $('pvEClient').value, tid = $('pvETariff').value;
+  if (!n) return err('pvEErr', 'Geef een projectnaam in.');
+  try { await act('updateProject', p.id, n, cid, tid); } catch (e) { return err('pvEErr', String(e.message || e)); }
+  S.pvEdit = null; renderPv(); toast('Project opgeslagen');
+}
+async function pvDel() {
+  const id = S.pvP; await delProject(id);
+  if (!project(id).id) { S.pvEdit = null; S.pvP = null; renderPv(); }
 }
 async function pvTarSet(v) {
   const p = project(S.pvP); if (!p.id) return;
