@@ -43,16 +43,6 @@
 @media (max-width:899px){#pfUp{display:none}.pfcs .pfu{display:none}}
 #pfUp{align-self:start}
 .pfside{display:grid;gap:16px;align-content:start}.pfside>.card{margin:0}
-/* Projecten: uploaden compact rechts in de projectkaart */
-.pvhead{display:grid;gap:14px}
-.pvup{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pvdz{display:flex;flex-direction:column;justify-content:space-between;gap:8px;border:2px dashed color-mix(in srgb,var(--sig) 55%,transparent);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--accentbg) 50%,var(--card))}
-.pvdz.over{background:var(--accentbg)}
-.pvdzt b{display:block;color:var(--accent);font-size:15px}.pvdzt small{display:block;color:var(--muted);font-size:12px;line-height:1.3;margin-top:2px}
-.pvdz button{width:100%;margin:0;padding:8px 10px;font-size:14px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.pvup .pfq{grid-column:1/-1;margin:0}
-@media (min-width:900px){.pvhead{grid-template-columns:minmax(0,1fr) minmax(340px,440px);align-items:stretch}#pvFiles.pv.one{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:899px){.pvdz{border:0;padding:0;background:none}.pvdzt{display:none}}
 .pfbtn{width:100%;margin:10px 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .pvside .pfcs .pfu{padding:12px 10px}
 .csm .hd{display:flex;align-items:center;gap:10px}.csm .hd h3{flex:1}
@@ -3140,9 +3130,7 @@ function renderPf() {
   const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">Terug naar de projectmap</button></div>` : '';
   if (pv) {
     const all = pfOf(p), chips = all.length > 1 ? `<div class="pvfl">${all.map(x => `<button class="${x == pfolder ? 'sel' : ''}" onclick='pfShowFolder(${jsAttr(x)})'>${FOLDER_SVG.replace('width="20" height="20"', 'width="15" height="15"')}${esc(pfLabel(x))}</button>`).join('')}</div>` : '';
-    // uploaden staat compact in de projectkaart bovenaan; de bestanden krijgen de volle breedte
-    w.className = all.length ? 'pv one' : 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div>${all.length ? '' : `<div class="pvside">${pvMkHtml()}</div>`}`;
-    if ($('pvUp')) $('pvUp').innerHTML = pvUpHtml(pfolder);
+    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${csUpHtml(pfolder, p, true)}${up}${all.length ? '' : pvMkHtml()}</div>`;
     if ($('pvArch')) $('pvArch').innerHTML = pvArchHtml(pfolder); return;
   }
   w.className = folder ? 'up' : '';
@@ -3479,14 +3467,6 @@ function csUpHtml(folder, p, pv) {
     <div style="font-size:24px">⇪</div><b>Sleep je callsheet hierheen</b><small>daarna kies je de datum</small></div>
     <button class="pfbtn" onclick="$('csFile').click()">⇪ Callsheet kiezen</button></div>`;
 }
-function pvUpHtml(folder) {
-  if (!folder) return '';
-  const dz = (t, sub, drop, pick, btn) => `<div class="pvdz" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');${drop}">
-    <div class="pvdzt"><b>⇪ ${t}</b><small>${sub}</small></div><button onclick="${pick}">${btn}</button></div>`;
-  return `<div class="pvup">${dz('Callsheet', 'Sleep hierheen · krijgt de naam CS_JJJJ_MM_DD', 'csPicked(event.dataTransfer.files)', "$('csFile').click()", 'Callsheet kiezen')}
-    ${dz('Bestanden', 'Sleep hierheen · tot 150 MB per bestand', 'pfUpload(event.dataTransfer.files)', 'pfAdd()', 'Bestanden kiezen')}
-    ${S.pfQ && S.pfQ.length ? `<div class="pfq">${S.pfQ.map(q => `<div><span>${esc(q.name)}</span><span>${q.st}</span></div>`).join('')}</div>` : ''}</div>`;
-}
 const csFmt = (x, long) => new Date(x + 'T12:00').toLocaleDateString('nl-BE', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' });
 // na slepen of kiezen: vragen voor welke dag (projectdatum of een andere datum)
 function csPicked(files) {
@@ -3606,11 +3586,11 @@ function renderPv() {
   if (!p.id && L.length) { S.pvP = L[0].id; S.pvDay = info[L[0].id].next || today; p = L[0]; }
   if (!p.id) { S.pvP = null; $('pvCard').innerHTML = `<div class="card"><p class="sm" style="margin:0">${D.projects.length ? 'Tik onderaan op een project om de planning en de bestanden te zien.' : 'Nog geen projecten. Maak er een met + Nieuw project.'}</p></div>`; return; }
   const c = client(p.clientId), o = info[p.id], t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null, J = jsAttr, P = pvPlans(p.id);
-  const head = `<div class="card cblk pvhead" style="--cc:${colorOf(c)}"><div class="pvhl"><div class="pvh"><h3>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</h3>
+  const head = `<div class="card cblk pvhead" style="--cc:${colorOf(c)}"><div class="pvh"><h3>${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</h3>
       <button onclick="show(3);pickP(${J(p.id)})">Bewerken</button></div>
     <p class="pvsub"><span class="dot" style="background:${colorOf(c)}"></span> <a href="#" onclick="show(3);pickC(${J(c.id)});return false">${esc(c.name)}</a>${t ? ' · ' + esc(t.name) : ''}</p>
     <div class="pvst"><div><b>${hm(o.m)}</b><span>gewerkt</span></div><div><b>${o.days.size}</b><span>${o.days.size == 1 ? 'dag' : 'dagen'}</span></div>
-      ${o.open ? `<div><b>${hm(o.open)}</b><span>nog te factureren</span></div>` : ''}${o.last ? `<div><b>${dmShort(o.last)}</b><span>laatst gewerkt</span></div>` : ''}</div></div><div id="pvUp"></div></div>`;
+      ${o.open ? `<div><b>${hm(o.open)}</b><span>nog te factureren</span></div>` : ''}${o.last ? `<div><b>${dmShort(o.last)}</b><span>laatst gewerkt</span></div>` : ''}</div></div>`;
   const plan = `<div class="card"><h3>Gepland</h3>${P.length ? `<div class="pvpl">${P.map(x => x.ev
       ? `<button onclick="planOpen(${x.i})"><span>${esc(cap(fmtDay(x.d)))}${x.ev.allDay ? '' : ' · ' + hhmm(x.ev.start) + ' – ' + hhmm(x.ev.end)}${x.ev.loc ? `<br><small>${esc(x.ev.loc)}</small>` : ''}</span><small>agenda</small></button>`
       : `<button onclick='S.pvDay=${J(x.d)};pfShowFolder(${J(x.map)});renderPv()'><span>${esc(cap(fmtDay(x.d)))}<br><small>${esc(pfBase(x.map))}</small></span><small>Dropbox-map</small></button>`).join('')}</div>`
