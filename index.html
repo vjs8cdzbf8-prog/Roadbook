@@ -47,6 +47,8 @@
 .pft.off::after,.pfr.off .pfn::after{content:'✓ offline';font-size:10px;font-weight:600;color:#fff;background:#1d9e75;border-radius:6px;padding:2px 5px}
 .pft.off::after{position:absolute;top:6px;left:6px}
 .pfr.off .pfn::after{display:inline-block;margin-left:6px;vertical-align:1px}
+.dbxd{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.dbxd .on{color:var(--ok,#1d9e75);font-weight:600}
 .offrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .pfbtn{width:100%;margin:10px 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .pvside .pfcs .pfu{padding:12px 10px}
@@ -1958,6 +1960,16 @@ function call(fn, ...args) {
 const CONN_KEY = 'roadbook-conn';
 const conn = () => { try { const c = JSON.parse(localStorage.getItem(CONN_KEY) || 'null'); return c && c.url && c.key ? c : null; } catch (e) { return null; } };
 async function post(c, fn, args) {
+  if (dbxdOn() && DBXD_FN[fn]) {
+    const t0 = performance.now();
+    try { const r = await DBXD_FN[fn](...args); dbxdMs(fn, t0, 'd'); return r; }
+    catch (e) { if (!e.dbxGone && !(e.net && navigator.onLine !== false)) throw e; }  // koppeling ongeldig of Dropbox onbereikbaar: via Google verder
+  }
+  const t0 = performance.now(), r = await postG(c, fn, args);
+  if (DBXD_FN[fn]) dbxdMs(fn, t0, 'g');
+  return r;
+}
+async function postG(c, fn, args) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 120000);
   let r, j;
   try {
@@ -2075,9 +2087,188 @@ async function connectSave() {
   $('cKey').value = ''; err('cErr'); $('connect').hidden = true;
   load();
 }
+/* ---- Dropbox rechtstreeks vanaf dit toestel: sneller dan de omweg via Google ----
+   Koppelen met PKCE (alleen de App key, geen geheim). De sleutels blijven enkel op dit toestel. */
+const DBXD_KEY = 'roadbook-dbx', DBXD_V = 'roadbook-dbx-v';
+let DBXD = (() => { try { return JSON.parse(localStorage.getItem(DBXD_KEY) || 'null'); } catch (e) { return null; } })();
+const dbxdOn = () => !!(DBXD && DBXD.rt && DBXD.key);
+function dbxdSave() { if (DBXD) localStorage.setItem(DBXD_KEY, JSON.stringify(DBXD)); else localStorage.removeItem(DBXD_KEY); }
+const DBXD_SPEED = {};
+function dbxdMs(fn, t0, how) { if (fn == 'pfList') { DBXD_SPEED[how] = Math.round(performance.now() - t0); if (curView == 6) renderDbx(); } }
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dbxdNet = () => { const x = new Error(navigator.onLine === false ? 'Geen internetverbinding' : 'Dropbox is niet bereikbaar, probeer opnieuw'); x.net = true; return x; };
+// Dropbox wil de Dropbox-API-Arg-kop in gewone ASCII: andere tekens (é, ë…) als \uXXXX
+const dbxdArg = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, ch => '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4));
+function dbxdPath(f) {
+  f = String(f || '').trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  if (f && f[0] != '/') f = '/' + f;
+  if (/[:?*"<>|]/.test(f)) throw new Error('Deze tekens mogen niet in een mapnaam: : ? * " < > |');
+  return f;
+}
+async function dbxdTokenPost(body) {
+  let r; try { r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams(body) }); } catch (e) { throw dbxdNet(); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return { code: r.status, j };
+}
+async function dbxdToken(force) {
+  if (!force && DBXD.at && DBXD.exp > Date.now() + 60e3) return DBXD.at;
+  if (!dbxdToken.p) dbxdToken.p = (async () => {
+    const r = await dbxdTokenPost({ grant_type: 'refresh_token', refresh_token: DBXD.rt, client_id: DBXD.key });
+    if (r.code != 200 || !r.j.access_token) {
+      if (r.j.error == 'invalid_grant' || r.code == 400) { DBXD = null; dbxdSave(); renderDbx(); const x = new Error('De snelle Dropbox-verbinding is niet meer geldig'); x.dbxGone = true; throw x; }
+      throw new Error('Dropbox is even niet bereikbaar. Probeer het straks opnieuw.');
+    }
+    DBXD.at = r.j.access_token; DBXD.exp = Date.now() + (Number(r.j.expires_in) || 3600) * 1000; dbxdSave();
+    return DBXD.at;
+  })().finally(() => { dbxdToken.p = null; });
+  return dbxdToken.p;
+}
+// één verzoek aan Dropbox; bij een verlopen sleutel één keer opnieuw met een verse
+async function dbxdFetch(url, opt) {
+  for (let i = 0; ; i++) {
+    const tok = await dbxdToken(i > 0), h = Object.assign({ Authorization: 'Bearer ' + tok }, DBXD.root ? { 'Dropbox-API-Path-Root': JSON.stringify({ '.tag': 'root', root: DBXD.root }) } : {}, opt.headers || {});
+    let r; try { r = await fetch(url, { method: 'POST', headers: h, body: opt.body }); } catch (e) { throw dbxdNet(); }
+    if (r.status == 401 && i == 0) continue;
+    if (r.ok) return r;
+    const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {}
+    if (r.status == 401) { const x = new Error('Dropbox vroeg om opnieuw aan te melden'); x.dbxGone = true; DBXD = null; dbxdSave(); renderDbx(); throw x; }
+    if (/missing_scope|required scope/.test(t)) throw new Error('Je Dropbox-app mist een toestemming (' + ((t.match(/required_scope\W+([\w.]+)/) || [])[1] || '?') + '). Vink die op dropbox.com/developers/apps bij Permissions aan.');
+    if (/not_found/.test(t)) throw new Error('Dit bestaat niet (meer) in Dropbox.');
+    if (/conflict/.test(t)) throw new Error('Er bestaat al een map met die naam.');
+    if (/insufficient_space/.test(t)) throw new Error('Je Dropbox is vol');
+    if (r.status == 429) throw new Error('Dropbox vraagt even te wachten. Probeer het zo opnieuw.');
+    throw new Error('Dropbox gaf een fout (' + r.status + (j.error_summary ? ': ' + j.error_summary : '') + ')');
+  }
+}
+const dbxdApi = async (ep, body) => (await dbxdFetch('https://api.dropboxapi.com/2/' + ep, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+const dbxdGet = (ep, arg) => dbxdFetch('https://content.dropboxapi.com/2/' + ep, { headers: { 'Dropbox-API-Arg': dbxdArg(arg) } });
+const PF_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', txt: 'text/plain' };
+const PF_CONV = /^(docx?|docm|odt|rtf|pptx?|odp)$/;
+// bestand ophalen als blob; Word en PowerPoint als pdf (door Dropbox omgezet)
+async function dbxdBlob(path) {
+  const ext = pfExt(path), conv = PF_CONV.test(ext);
+  const r = await dbxdGet(conv ? 'files/get_preview' : 'files/download', { path }), b = await r.blob();
+  const type = conv ? 'application/pdf' : PF_MIME[ext] || b.type || 'application/octet-stream';
+  return { blob: b.type == type ? b : new Blob([b], { type }), kind: conv ? 'pdf' : 'orig' };
+}
+const blobUrl = b => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(fr.error); fr.readAsDataURL(b); });
+async function dbxdList(path, folders) {
+  let j = await dbxdApi('files/list_folder', { path, include_deleted: false, limit: 500 }), out = [];
+  for (let n = 0; ; n++) {
+    out = out.concat(j.entries || []);
+    if (!j.has_more || n > 4) break;
+    j = await dbxdApi('files/list_folder/continue', { cursor: j.cursor });
+  }
+  return out;
+}
+// dezelfde functies als in Apps Script, maar dan rechtstreeks
+const DBXD_FN = {
+  async pfList(folder) {
+    folder = dbxdPath(folder); if (!folder) throw new Error('Geen map');
+    const out = (await dbxdList(folder)).map(e => ({ name: e.name, path: e.path_display, dir: e['.tag'] == 'folder', size: e.size || 0,
+      at: e.server_modified || e.client_modified || '', rev: e.rev || '' }));
+    out.sort((a, b) => (b.dir - a.dir) || String(b.at).localeCompare(String(a.at)));
+    return { folder, files: out };
+  },
+  async pfThumbs(folder, paths) {
+    paths = (paths || []).slice(0, 25); const out = {};
+    if (!paths.length) return out;
+    const r = await dbxdFetch('https://content.dropboxapi.com/2/files/get_thumbnail_batch', { headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entries: paths.map(path => ({ path, format: 'jpeg', size: 'w256h256', mode: 'fitone_bestfit' })) }) });
+    ((await r.json()).entries || []).forEach((e, i) => { if (e['.tag'] == 'success' && e.thumbnail) out[paths[i]] = 'data:image/jpeg;base64,' + e.thumbnail; });
+    return out;
+  },
+  async pfLink(folder, path) { return (await dbxdApi('files/get_temporary_link', { path })).link; },
+  async pfData(folder, path) {
+    const ext = pfExt(path);
+    if (ext != 'pdf' && !/^(jpe?g|png)$/.test(ext) && !PF_CONV.test(ext)) throw new Error('Van dit soort bestand is geen voorbeeld mogelijk');
+    return blobUrl((await dbxdBlob(path)).blob);
+  },
+  async pfUpLink(folder, name) {
+    folder = dbxdPath(folder); name = String(name || '').replace(/[\\/:?*"<>|]/g, '_').trim().slice(0, 200);
+    if (!folder || !name) throw new Error('Geen map of bestandsnaam');
+    return (await dbxdApi('files/get_temporary_upload_link', { commit_info: { path: folder + '/' + name, mode: 'add', autorename: true, mute: false }, duration: 3600 })).link;
+  },
+  async pfMove(folder, paths, toArchive) {
+    const bad = p => !/^\//.test(p) || /(^|\/)\.\.?(\/|$)/.test(p);
+    folder = String(folder || '').replace(/\/+$/, '');
+    if (!folder || bad(folder)) throw new Error('Ongeldige map');
+    const arch = folder + '/' + PF_ARCH, from = toArchive ? folder : arch, to = toArchive ? arch : folder, pre = from.toLowerCase() + '/';
+    const L = (Array.isArray(paths) ? paths : []).map(String).filter(p => !bad(p) && p.toLowerCase().startsWith(pre) && p.slice(pre.length).indexOf('/') < 0 && p.length > pre.length);
+    if (!L.length) throw new Error('Geen bestanden gekozen');
+    if (toArchive) { try { await dbxdApi('files/create_folder_v2', { path: arch, autorename: false }); } catch (e) { if (e.net) throw e; } }
+    const entries = L.map(p => ({ from_path: p, to_path: to + '/' + p.slice(pre.length) }));
+    let j = await dbxdApi('files/move_batch_v2', { entries, autorename: true });
+    const job = j['.tag'] == 'async_job_id' ? j.async_job_id : '';
+    for (let n = 0; job && j['.tag'] != 'complete' && j['.tag'] != 'failed'; n++) {
+      if (n > 60) throw new Error('Dropbox is nog bezig met verplaatsen. Kijk straks opnieuw.');
+      await new Promise(ok => setTimeout(ok, 500));
+      j = await dbxdApi('files/move_batch/check_v2', { async_job_id: job });
+    }
+    if (j['.tag'] == 'failed') throw new Error('Verplaatsen in Dropbox is niet gelukt.');
+    const res = j.entries || [], failed = [];
+    res.forEach((r, i) => { if (r['.tag'] != 'success') failed.push(entries[i].from_path.split('/').pop()); });
+    return { moved: res.length - failed.length, failed, folder: to };
+  },
+  async dbxFolders(path) {
+    path = dbxdPath(path);
+    const L = (await dbxdList(path)).filter(e => e['.tag'] == 'folder').map(e => ({ name: e.name, path: e.path_display }));
+    return { path, folders: L.sort((a, b) => a.name.localeCompare(b.name, 'nl', { sensitivity: 'base' })) };
+  },
+  async dbxMkdir(path) {
+    path = dbxdPath(path); if (!path) throw new Error('Geef de map een naam');
+    const j = await dbxdApi('files/create_folder_v2', { path, autorename: false });
+    return { path: j.metadata ? j.metadata.path_display : path };
+  },
+};
+// koppelen: stap 1 de link naar Dropbox, stap 2 de code die Dropbox toont
+async function dbxdBegin() {
+  if (!D.dbxKey) { toast('Er is nog geen Dropbox App key'); return; }
+  const v = b64u(crypto.getRandomValues(new Uint8Array(48))), ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  localStorage.setItem(DBXD_V, JSON.stringify({ key: D.dbxKey, v }));
+  S.dbxdUrl = 'https://www.dropbox.com/oauth2/authorize?client_id=' + encodeURIComponent(D.dbxKey) + '&response_type=code&token_access_type=offline&code_challenge=' + ch + '&code_challenge_method=S256';
+  renderDbx();
+}
+async function dbxdLink() {
+  const code = ($('dbxdCode').value || '').trim(); let p = null;
+  try { p = JSON.parse(localStorage.getItem(DBXD_V) || 'null'); } catch (e) {}
+  if (!code) return toast('Plak de code die Dropbox toont');
+  if (!p) return toast('Klik eerst opnieuw op Snelle verbinding aanzetten');
+  try {
+    const r = await dbxdTokenPost({ code, grant_type: 'authorization_code', code_verifier: p.v, client_id: p.key });
+    if (r.code != 200 || !r.j.refresh_token) throw new Error('Dropbox aanvaardde de code niet. Probeer opnieuw met een nieuwe code.');
+    DBXD = { key: p.key, rt: r.j.refresh_token, at: r.j.access_token, exp: Date.now() + (Number(r.j.expires_in) || 3600) * 1000, root: '', who: '' };
+    // teamaccount: alle paden vanaf de teamroot, net zoals in Apps Script
+    try {
+      const a = await (await fetch('https://api.dropboxapi.com/2/users/get_current_account', { method: 'POST', headers: { Authorization: 'Bearer ' + DBXD.at } })).json(), ri = a.root_info || {};
+      if (ri.root_namespace_id && ri.root_namespace_id != ri.home_namespace_id) DBXD.root = String(ri.root_namespace_id);
+      DBXD.who = [a.name && a.name.display_name, a.email].filter(Boolean).join(' · ');
+    } catch (e) {}
+    dbxdSave(); localStorage.removeItem(DBXD_V); S.dbxdUrl = ''; S.pf = {}; renderDbx(); toast('Snelle Dropbox-verbinding staat aan');
+  } catch (e) { toast(e.message || String(e)); }
+}
+function dbxdOff() {
+  if (!confirm('De snelle Dropbox-verbinding op dit toestel uitzetten? Bestanden gaan dan weer via Google.')) return;
+  const at = DBXD && DBXD.at;
+  if (at) fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + at } }).catch(() => {});
+  DBXD = null; dbxdSave(); renderDbx(); toast('Snelle verbinding uitgezet');
+}
+function dbxdHtml() {
+  const sp = (k, t) => DBXD_SPEED[k] != null ? `<br>Laatste bestandenlijst ${t}: <b>${(DBXD_SPEED[k] / 1000).toLocaleString('nl-BE', { maximumFractionDigits: 1 })} s</b>` : '';
+  if (dbxdOn()) return `<div class="dbxd"><div class="on">⚡ Snelle verbinding aan op dit toestel</div>
+    <p class="sm">Bestanden komen rechtstreeks van Dropbox, zonder omweg via Google.${sp('d', '')}</p>
+    <button onclick="dbxdOff()">Uitzetten</button></div>`;
+  return `<div class="dbxd"><div><b>Snelle verbinding</b></div>
+    <p class="sm">Laat dit toestel rechtstreeks met Dropbox praten, zonder omweg via Google. Bestanden laden dan een stuk sneller. Eén keer per toestel aanzetten.${sp('g', 'via Google')}</p>
+    ${S.dbxdUrl ? `<p class="sm">1. Open Dropbox en klik op <b>Toestaan</b> (Allow). Dropbox toont dan een code.</p>
+      <a class="btnlink2 dvsec" style="padding:9px 16px;border-radius:10px" href="${esc(S.dbxdUrl)}" target="_blank" rel="noopener">Dropbox openen</a>
+      <label class="l">2. Plak hier de code van Dropbox<input id="dbxdCode" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+      <div class="row2"><button onclick="dbxdLink()">Bevestigen</button><button onclick="S.dbxdUrl='';renderDbx()">Annuleren</button></div>`
+    : '<button onclick="dbxdBegin()">⚡ Snelle verbinding aanzetten</button>'}</div>`;
+}
 function unlinkDevice() {
   if (!confirm('Dit toestel ontkoppelen? Je gegevens blijven in je Google Sheet. Daarna vul je de Google-link en toegangscode opnieuw in.')) return;
-  localStorage.removeItem(CONN_KEY); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OBX_KEY); location.reload();
+  localStorage.removeItem(CONN_KEY); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OBX_KEY); localStorage.removeItem(DBXD_KEY); location.reload();
 }
 // de server stuurt soms alleen de gewijzigde onderdelen terug (__part): die in D vervangen, de rest blijft
 function setD(x) {
@@ -3449,6 +3640,7 @@ function offFolders() {
 }
 async function offFetch(folder, f) {
   const ext = pfExt(f.name), conv = /^(docx?|docm|odt|rtf|pptx?|odp)$/.test(ext), viaG = async kind => { const u = await call('pfData', folder, f.path), b = await (await fetch(u)).blob(); return { blob: b, ct: b.type || 'application/pdf', kind }; };
+  if (dbxdOn()) { const g = await dbxdBlob(f.path); return { blob: g.blob, ct: g.blob.type, kind: g.kind }; }
   if (conv) return viaG('pdf');  // Word en PowerPoint: als pdf bewaren, zodat de app ze zelf kan tonen
   try {
     const link = await call('pfLink', folder, f.path), r = await fetch(link);
@@ -6303,7 +6495,7 @@ function renderDbx() {
   const el = $('dbxState'); if (!el) return;
   if (D.dbxLinked) el.innerHTML = `<div class="on">Gekoppeld${D.dbxWho ? ' met ' + esc(D.dbxWho) : ''}</div>
     <p class="sm">${D.dbxFolder ? 'PDF\'s gaan naar ' + esc(D.dbxFolder) + '.' : 'Kies nog een map hierboven en sla op.'}</p>
-    <button onclick="if (confirm('Dropbox ontkoppelen? Je kan later opnieuw koppelen.')) act('dbxUnlink').then(() => toast('Dropbox ontkoppeld'))">Ontkoppelen</button>`;
+    <button onclick="if (confirm('Dropbox ontkoppelen? Je kan later opnieuw koppelen.')) act('dbxUnlink').then(() => toast('Dropbox ontkoppeld'))">Ontkoppelen</button>${dbxdHtml()}`;
   else if (!D.dbxKey) el.innerHTML = '<p class="sm" style="margin:0">Nog niet gekoppeld. Vul eerst de App key in en sla op.</p>';
   else el.innerHTML = `<div>Nog niet gekoppeld</div>
     ${S.dbxUrl ? `<p class="sm">1. Open Dropbox en klik daar op <b>Toestaan</b> (Allow). Dropbox toont dan een code.</p>
