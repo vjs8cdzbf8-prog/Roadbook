@@ -42,6 +42,11 @@
 @media (min-width:900px){#pfWrap.up{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
 @media (max-width:899px){#pfUp{display:none}}
 #pfUp{align-self:start}
+.pfside{display:grid;gap:16px;align-content:start}.pfside>.card{margin:0}
+.pfcs .csd{margin:6px 0 8px}.pfcs .csd small{color:var(--muted);font-weight:400}
+.csother{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.csother input{flex:1;min-width:0;margin:0;padding:6px 8px;font-size:14px}
+.pfcs .csgo{width:100%;margin:0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .pnr{font-size:.85em;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .pfo .dbxcr{color:var(--accent)!important;font-weight:500!important;text-decoration:none}
 .pfo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.pfo>.ico{margin:0}
@@ -1364,6 +1369,8 @@ main{overflow-x:clip}
 .pvtar select{margin-bottom:6px}
 .pvtf{margin-top:12px}
 .pvarch{margin-top:12px}
+.pvarhd{display:flex;align-items:center;gap:12px}.pvarhd .pvarh{flex:1;min-width:0}.pvarhd .pfv{margin-left:0;flex:none}
+.pvarch .pfg{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .pvarh{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit}
 .pvarh h3{margin:0}.pvarh>span:first-child{color:var(--muted);width:12px}.pvarh .sm{margin-left:auto}
 .pvarch .pfsel{margin:12px 0 8px}
@@ -1557,6 +1564,7 @@ main{overflow-x:clip}
  <div id="calNotes" class="card" hidden></div>
  <div id="pfWrap" hidden></div>
  <input type="file" id="pfFile" multiple hidden onchange="pfUpload(this.files);this.value=''">
+ <input type="file" id="csFile" hidden onchange="csPicked(this.files[0]);this.value=''">
 </section>
 
 <!-- 2. OVERZICHT -->
@@ -3116,11 +3124,11 @@ function renderPf() {
   const note = older ? `<div class="pfold"><span>Je bekijkt een eerdere map.</span><button class="ico" onclick="pfShowFolder('')">Terug naar de projectmap</button></div>` : '';
   if (pv) {
     const all = pfOf(p), chips = all.length > 1 ? `<div class="pvfl">${all.map(x => `<button class="${x == pfolder ? 'sel' : ''}" onclick='pfShowFolder(${jsAttr(x)})'>${FOLDER_SVG.replace('width="20" height="20"', 'width="15" height="15"')}${esc(pfLabel(x))}</button>`).join('')}</div>` : '';
-    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${up}${all.length ? '' : pvMkHtml()}</div>`;
+    w.className = 'pv'; w.innerHTML = `<div class="card pf" id="pfc">${head}${chips}${body}</div><div class="pvside">${csUpHtml(pfolder, p, true)}${up}${all.length ? '' : pvMkHtml()}</div>`;
     if ($('pvArch')) $('pvArch').innerHTML = pvArchHtml(pfolder); return;
   }
   w.className = folder ? 'up' : '';
-  w.innerHTML = `<div class="card pf" id="pfc">${head}${note}${body}${prev}</div>${up}`;
+  w.innerHTML = `<div class="card pf" id="pfc">${head}${note}${body}${prev}</div>${up ? `<div class="pfside">${csUpHtml(pfolder, p, false)}${up}</div>` : ''}`;
 }
 function renderPRoot() {
   const b = $('pRootBox'); if (!b || document.activeElement === $('pRoot')) return;
@@ -3211,15 +3219,20 @@ function pvArchHtml(main) {
   if (!has && !(st && st.files && st.files.some(f => !f.dir))) return '';
   if (has && (!st || Date.now() - (st.at || 0) > 120000) && !(st && st.busy)) setTimeout(() => pfLoad(af));
   if (S.pvArchIn != af) { S.pvArchIn = af; S.pvArchSel = null; }
-  const F = st && st.files ? st.files.filter(f => !f.dir) : null, sel = S.pvArchSel, J = jsAttr, open = !!S.pvArchOpen;
+  const F = st && st.files ? st.files.filter(f => !f.dir) : null, sel = S.pvArchSel, J = jsAttr, open = !!S.pvArchOpen, th = (st && st.th) || {};
+  let v = 'list'; try { v = localStorage.getItem('pvArchView') || 'list'; } catch (e) {}
   const badge = f => { const e = PF_EXT[pfExt(f.name)]; return `<b style="background:${e ? e[1] : '#888'}">${esc(e ? e[0] : (pfExt(f.name) || '?').toUpperCase().slice(0, 4))}</b>`; };
   const rows = !F ? '<p class="sm" style="margin:6px 0 0">Laden…</p>' : !F.length ? '<p class="sm" style="margin:6px 0 0">Nog niets gearchiveerd.</p>'
+    : v == 'grid'
+    ? `<div class="pfg${sel ? ' sel' : ''}" style="margin-top:6px">${F.map(f => `<button class="pft${sel && sel.includes(f.path) ? ' on' : ''}" onclick='${sel ? `pvArchT(${J(f.path)})` : `pfOpen(${J(af)},${J(f.path)})`}'>${sel ? `<i class="pfck">${sel.includes(f.path) ? '✓' : ''}</i>` : ''}${th[f.path] ? `<div class="im" style="background-image:url(${th[f.path]})"></div>` : `<div class="im">${badge(f)}</div>`}<span>${esc(f.name)}</span></button>`).join('')}</div>`
     : `<div class="pvar">${F.map(f => `<button class="pvarr${sel && sel.includes(f.path) ? ' on' : ''}" onclick='${sel ? `pvArchT(${J(f.path)})` : `pfOpen(${J(af)},${J(f.path)})`}'>${sel ? `<i class="pfck">${sel.includes(f.path) ? '✓' : ''}</i>` : ''}${badge(f)}<span>${esc(f.name)}<small>${[pfSize(f.size), pfWhen(f.at)].filter(Boolean).join(' · ')}</small></span></button>`).join('')}</div>`;
   const bar = !F || !F.length ? '' : !sel ? `<div class="pfsel"><button class="ico" onclick="S.pvArchSel=[];renderPf()">☑ Selecteren</button></div>`
     : `<div class="pfsel on"><span><b>${sel.length}</b> gekozen</span><button class="ico" onclick="S.pvArchSel=S.pvArchSel.length==${F.length}?[]:${esc(JSON.stringify(F.map(f => f.path)))};renderPf()">Alles</button><button class="ico" onclick="S.pvArchSel=null;renderPf()">Annuleer</button><button class="pfgo" ${sel.length && !S.pfMoving ? '' : 'disabled'} onclick="pvArchBack()">${S.pfMoving ? 'Bezig…' : '↩ Terugzetten'}</button></div>`;
-  return `<div class="card pvarch"><button class="pvarh" onclick="S.pvArchOpen=!S.pvArchOpen;renderPf()" aria-expanded="${open}"><span>${open ? '▾' : '▸'}</span><h3>Gearchiveerd</h3><span class="sm">${F ? F.length + (F.length == 1 ? ' bestand' : ' bestanden') : ''}</span></button>
+  return `<div class="card pvarch"><div class="pvarhd"><button class="pvarh" onclick="S.pvArchOpen=!S.pvArchOpen;renderPf()" aria-expanded="${open}"><span>${open ? '▾' : '▸'}</span><h3>Gearchiveerd</h3><span class="sm">${F ? F.length + (F.length == 1 ? ' bestand' : ' bestanden') : ''}</span></button>
+    ${open ? `<span class="pfv pvarv" role="group" aria-label="Weergave"><button class="${v == 'grid' ? 'sel' : ''}" title="Tegels" onclick="pvArchView('grid')">▦</button><button class="${v != 'grid' ? 'sel' : ''}" title="Lijst" onclick="pvArchView('list')">☰</button></span>` : ''}</div>
     ${open ? bar + rows : ''}</div>`;
 }
+function pvArchView(v) { try { localStorage.setItem('pvArchView', v); } catch (e) {} renderPf(); }
 function pvArchT(path) { const L = S.pvArchSel || [], i = L.indexOf(path); if (i < 0) L.push(path); else L.splice(i, 1); S.pvArchSel = L; renderPf(); }
 async function pvArchBack() {
   const main = pfFolder().folder, L = (S.pvArchSel || []).slice(); if (!main || !L.length || S.pfMoving) return;
@@ -3429,12 +3442,53 @@ async function csDraw() {
   try { const i = new Image(); i.src = await cs.data; i.alt = cs.name; i.style.cssText = 'display:block;width:100%'; if (box.isConnected) box.replaceChildren(i); }
   catch (e) { if (box.isConnected) box.innerHTML = '<p class="pdfmsg">' + fail(e) + '</p>'; }
 }
+// ---- Callsheet uploaden: krijgt meteen de juiste naam CS_JJJJ_MM_DD (zelfde extensie als het bestand) ----
+const csName = d => 'CS_' + d.replace(/-/g, '_');
+// dagen van het project: de startdag (datum van de map), geplande dagen uit de agenda en (in de Timer) de werkdag
+function csDays(folder, p, pv) {
+  const L = [pfFolderDay(folder), ...(p ? pvPlans(p).map(x => x.d) : []), pv ? '' : pfDayTimer()].filter(Boolean);
+  return [...new Set(L)].sort();
+}
+// callsheets die al in de map staan, per dag
+function csHave(folder) {
+  const M = {}; ((S.pf[folder] || {}).files || []).filter(f => !f.dir && csIs(f.name)).forEach(f => { const d = csDay(f.name, pfFolderDay(folder)); if (d) (M[d] = M[d] || []).push(f); });
+  return M;
+}
+function csUpHtml(folder, p, pv) {
+  if (!folder) return '';
+  const days = csDays(folder, p, pv), have = csHave(folder);
+  if (S.csFor != folder) { S.csFor = folder; S.csD = ''; }
+  // eerste keuze: de startdag van het project; heeft die al een callsheet, dan de eerstvolgende dag zonder
+  const def = pv ? (days.find(d => !have[d]) || days[0]) : (pfDayTimer() && !have[pfDayTimer()] ? pfDayTimer() : days.find(d => !have[d]) || pfDayTimer());
+  const d = S.csD || def || ymd(new Date());
+  const fmt = x => new Date(x + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+  const chips = days.slice(0, 8).map(x => `<button class="${x == d ? 'sel' : ''}" onclick="S.csD='${x}';renderPf()">${have[x] ? '✓ ' : ''}${esc(fmt(x))}${x == days[0] && pv ? ' <small>start</small>' : ''}</button>`).join('');
+  return `<div class="card pf pfcs"><h3>${DBX_SVG}Callsheet uploaden</h3>
+    ${chips ? `<div class="pvfl csd">${chips}</div>` : ''}
+    <label class="csother">Andere datum <input type="date" value="${d}" onchange="S.csD=this.value;renderPf()"></label>
+    <p class="pfp" style="margin:8px 0 10px">Wordt <b>${esc(csName(d))}</b>.pdf${have[d] ? ` · er staat al een callsheet voor deze dag` : ''}</p>
+    <button class="csgo" onclick="$('csFile').click()">⇪ Callsheet kiezen</button></div>`;
+}
+async function csPicked(file) {
+  if (!file) return;
+  const { folder, p } = pfFolder(); if (!folder) return;
+  const pv = pvOn(), days = csDays(folder, p, pv), have = csHave(folder);
+  const d = S.csD || (pv ? (days.find(x => !have[x]) || days[0]) : (!have[pfDayTimer()] ? pfDayTimer() : days.find(x => !have[x]) || pfDayTimer())) || ymd(new Date());
+  const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase(), name = csName(d) + ext;
+  const old = have[d] || [];
+  if (old.length) {
+    if (!confirm(`Er staat al een callsheet voor ${d.split('-').reverse().join('/')}:\n${old.map(f => f.name).join('\n')}\n\nOK = de oude naar "Archived" verplaatsen en deze in de plaats zetten.\nAnnuleer = niets doen.`)) return;
+    try { await call('pfMove', folder, old.map(f => f.path), true); } catch (e) { toast('Oude callsheet niet verplaatst: ' + (e.message || e)); return; }
+    pfLoad(folder + '/' + PF_ARCH, true);
+  }
+  S.csD = ''; await pfUpload([file], [name]);
+}
 function pfAdd() {
   $('pfFile').click();  // geen filter: op iPhone kies je dan tussen fotobibliotheek, camera en bestanden (pdf)
 }
-async function pfUpload(files) {
+async function pfUpload(files, names) {
   const { folder } = pfFolder(); if (!folder || !files || !files.length) return;
-  S.pfQ = [...files].map(f => ({ f, name: f.name, st: 'wacht…' })); renderPf();
+  S.pfQ = [...files].map((f, i) => ({ f, name: (names && names[i]) || f.name, st: 'wacht…' })); renderPf();
   for (const q of S.pfQ) {
     if (q.f.size > 150e6) { q.st = 'te groot'; renderPf(); continue; }
     q.st = 'bezig…'; renderPf(); if (matchMedia('(max-width:899px)').matches) toast('Bezig met toevoegen: ' + q.name);  // op telefoon is het vak met de voortgang verborgen
