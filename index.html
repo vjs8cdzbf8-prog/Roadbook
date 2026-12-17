@@ -3814,14 +3814,23 @@ function csProjOpts(sel) {
 // Mac-app: het callsheet-paneel onder het menubalkicoon vraagt hier projecten en dagen op en laat hier uploaden
 // bestandenlijst ophalen en wachten tot ze er is (ook als ze al aan het laden was)
 async function rbPfReady(f, force) { await pfLoad(f, force); while ((S.pf[f] || {}).busy) await new Promise(o => setTimeout(o, 150)); }
+// verse gegevens voor het paneel: de projecten van de server (niet enkel de bewaarde kopie) en de agenda (geplande dagen)
+async function rbFresh() {
+  const t0 = Date.now(), wait = ms => new Promise(o => setTimeout(o, ms));
+  if (!syncP && !OFFLINE && Date.now() - lastSync > 120000) load();
+  if (syncP) await Promise.race([syncP.catch(() => {}), wait(15000)]);
+  if (D && D.icsOn && !STALE && !OFFLINE) { planLoad(); while (S.planBusy && Date.now() - t0 < 20000) await wait(150); }
+}
 window.rbCs = {
-  info() {
+  async info() {
     if (!D || !Array.isArray(D.projects) || !conn()) return null;
+    await rbFresh();
     if (!D.dbxLinked) return { err: 'Koppel eerst Dropbox in Settings' };
     const r = running(), p = (pvOn() ? S.pvP : r ? r.projectId : curProj()) || (D.icsOn && calOf() ? calMatch(calOf()).pid : '') || '';
     return { def: p && pfOf(p)[0] ? p : '', projects: csProjList() };
   },
   async days(pid) {
+    await rbFresh();
     const folder = pfOf(pid)[0]; if (!folder) return [];
     if (!S.pf[folder] || !S.pf[folder].at) await rbPfReady(folder);
     const days = csDays(folder, pid, true), have = csHave(folder), td = ymd(new Date());
