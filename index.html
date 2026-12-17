@@ -3776,7 +3776,7 @@ function csPicked(files, pick, pid) {
   if (pick && folder && !S.pf[folder]) { S.pf[folder] = {}; pfLoad(folder).then(() => { if (S.csPend && S.csPend.folder == folder) csPicked(files, pick, p); }); }
   S.csFiles = files;
   const pv = pick || pvOn(), days = folder ? csDays(folder, p, pv) : [], have = folder ? csHave(folder) : {};
-  const def = pv ? (days.find(x => !have[x]) || days[0]) : (pfDayTimer() && !have[pfDayTimer()] ? pfDayTimer() : days.find(x => !have[x]) || pfDayTimer());
+  const td = ymd(new Date()), def = pick ? (days.find(x => x >= td && !have[x]) || days.find(x => x >= td) || days[0]) : pv ? (days.find(x => !have[x]) || days[0]) : (pfDayTimer() && !have[pfDayTimer()] ? pfDayTimer() : days.find(x => !have[x]) || pfDayTimer());
   const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase();
   S.csPend = { file, folder, ext, pick, p };
   const lbl = x => x == pfFolderDay(folder) ? 'Projectdatum (start)' : pv ? 'Gepland' : x == pfDayTimer() ? 'Werkdag' : 'Gepland';
