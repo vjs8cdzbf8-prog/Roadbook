@@ -3749,7 +3749,7 @@ async function sheetShow(folder, path) {
 const csName = d => 'CS_' + d.replace(/-/g, '_');
 // dagen van het project: de startdag (datum van de map), geplande dagen uit de agenda en (in de Timer) de werkdag
 function csDays(folder, p, pv) {
-  const L = [pfFolderDay(folder), ...(p ? pvPlans(p).map(x => x.d) : []), pv ? '' : pfDayTimer()].filter(Boolean);
+  const L = [pfFolderDay(folder), ...(p ? pvPlans(p).map(x => x.d) : []), ...(p ? csPlanMap()[p] || [] : []), pv ? '' : pfDayTimer()].filter(Boolean);
   return [...new Set(L)].sort();
 }
 // callsheets die al in de map staan, per dag
@@ -3798,9 +3798,21 @@ async function csGo(d) {
   if (P.pick) toast('Callsheet ' + csName(d) + P.ext + ' bewaard bij ' + pLabel(P.p));
 }
 // projecten met een Dropbox-map: eerst die met geplande jobs, dan de rest (nieuwste map eerst)
+// komende jobs uit de agenda, per project: elke dag die een afspraak beslaat vanaf vandaag (ook als ze eerder begon, bv. een meerdaagse job)
+function csPlanMap() {
+  const M = {}; if (!D.icsOn || !S.plan) return M;
+  const td = ymd(new Date()), now = Date.now();
+  S.plan.forEach(ev => {
+    if (+new Date(ev.end) <= now) return;
+    const pid = calMatch(ev).pid; if (!pid) return;
+    const d0 = ymd(new Date(ev.start)), d1 = ymd(new Date(Math.max(+new Date(ev.start), +new Date(ev.end) - 1)));
+    for (let d = d0 < td ? td : d0, k = 0; d <= d1 && k < 60; d = dAdd(d, 1), k++) (M[pid] = M[pid] || []).push(d);
+  });
+  return M;
+}
 function csProjList() {
-  const L = D.projects.filter(p => pfOf(p.id)[0]), today = ymd(new Date());
-  const next = p => (pvPlans(p.id).find(x => x.d >= today) || {}).d || '';
+  const L = D.projects.filter(p => pfOf(p.id)[0]), today = ymd(new Date()), PM = csPlanMap();
+  const next = p => [...(PM[p.id] || []), ...pfOf(p.id).map(pfFolderDay)].filter(d => d && d >= today).sort()[0] || '';
   const up = L.filter(p => next(p)).sort((a, b) => next(a).localeCompare(next(b)));
   const rest = L.filter(p => !next(p)).sort((a, b) => (pfFolderDay(pfOf(b.id)[0]) || '').localeCompare(pfFolderDay(pfOf(a.id)[0]) || '')).slice(0, 80);
   return up.map(p => ({ id: p.id, label: pLabel(p.id), next: csFmt(next(p)), up: true })).concat(rest.map(p => ({ id: p.id, label: pLabel(p.id), next: '', up: false })));
