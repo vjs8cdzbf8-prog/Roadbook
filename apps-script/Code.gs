@@ -2,7 +2,8 @@ const SCHEMA = {
   // extra klantgegevens: e-mail, telefoon, adres, btw/kbo-nummer en losse notities
   Clients:  ['id', 'name', 'color', 'email', 'phone', 'address', 'vat', 'note'],
   // tariffId = standaardtarief van het project (leeg = geen)
-  Projects: ['id', 'clientId', 'name', 'tariffId'],
+  // nr = vast projectnummer (#42): blijft gelijk als de naam van project, afspraak of map verandert
+  Projects: ['id', 'clientId', 'name', 'tariffId', 'nr'],
   // carpool = afspreekpunt: de km zijn dan thuis → afspreekpunt en terug; location blijft de werkplek (voor de dagvergoeding)
   Entries:  ['id', 'projectId', 'start', 'end', 'location', 'invoiced', 'km', 'carpool'],
   // entryId = de job (dagkaart) waar de onkost bij hoort; leeg = de eerste dagkaart van die dag en dat project
@@ -35,8 +36,8 @@ function doGet() {
 // ---------- API voor de app op GitHub Pages ----------
 // De pagina stuurt {key, fn, args}. Enkel met de juiste toegangscode en enkel de functies hieronder.
 // Hier staat alleen de SHA-256 van de toegangscode, niet de code zelf. Nieuwe code: vervang deze waarde en deploy opnieuw.
-const API_KEY_SHA256_ = 'VERVANG_DOOR_SHA256_VAN_TOEGANGSCODE'; // echte waarde staat enkel in Apps Script
-const API_ = { saveIcs: saveIcs_, calToday: calToday_, calLearn: calLearn_, saveSpots: saveSpots_, addClient: addClient_, addEntry: addEntry_, addExpense: addExpense_, addMaterial: addMaterial_, addProject: addProject_, addRentals: addRentals_, approveMonth: approveMonth_, dbxConnect: dbxConnect_, dbxFolders: dbxFolders_, dbxMkdir: dbxMkdir_, setPaid: setPaid_, dbxStart: dbxStart_, dbxUnlink: dbxUnlink_, deleteBeRate: deleteBeRate_, deleteClient: deleteClient_, deleteDvList: deleteDvList_, deleteExpense: deleteExpense_, deleteItems: deleteItems_, deleteMaterial: deleteMaterial_, deleteProject: deleteProject_, deleteTariff: deleteTariff_, exportDvPdf: exportDvPdf_, fillKm: fillKm_, getData: getData_, getReceipt: getReceipt_, kmFor: kmFor_, locCountries: locCountries_, makeDvPdf: makeDvPdf_, mergeCards: mergeCards_, moveClient: moveClient_, moveRunning: moveRunning_, placeFromCoords: placeFromCoords_, resetDemo: resetDemo_, saveAllowance: saveAllowance_, saveBeRate: saveBeRate_, saveDay: saveDay_, saveDbx: saveDbx_, saveDraft: saveDraft_, saveDvBank: saveDvBank_, saveDvList: saveDvList_, saveDvInfo: saveDvInfo_, saveHome: saveHome_, saveNote: saveNote_, saveRentalDay: saveRentalDay_, saveTariff: saveTariff_, setCardTariff: setCardTariff_, setDbxAuto: setDbxAuto_, setDemo: setDemo_, setDvAbroad: setDvAbroad_, setDvCap: setDvCap_, setInvoiced: setInvoiced_, setLocation: setLocation_, setRunningStart: setRunningStart_, startTimer: startTimer_, stopTimer: stopTimer_, updateClient: updateClient_, updateExpense: updateExpense_, updateMaterial: updateMaterial_, updateProject: updateProject_ };
+const API_KEY_SHA256_ = 'VERVANG_DOOR_SHA256_VAN_TOEGANGSCODE';
+const API_ = { pfRoot: pfRoot_, pfFind: pfFind_, pfMake: pfMake_, pfList: pfList_, pfThumbs: pfThumbs_, pfLink: pfLink_, pfData: pfData_, pfUpLink: pfUpLink_, pfSet: pfSet_, saveIcs: saveIcs_, calToday: calToday_, calRange: calRange_, calLearn: calLearn_, saveSpots: saveSpots_, addClient: addClient_, addEntry: addEntry_, addExpense: addExpense_, addMaterial: addMaterial_, addProject: addProject_, addRentals: addRentals_, approveMonth: approveMonth_, dbxConnect: dbxConnect_, dbxFolders: dbxFolders_, dbxMkdir: dbxMkdir_, setPaid: setPaid_, dbxStart: dbxStart_, dbxUnlink: dbxUnlink_, deleteBeRate: deleteBeRate_, deleteClient: deleteClient_, deleteDvList: deleteDvList_, deleteExpense: deleteExpense_, deleteItems: deleteItems_, deleteMaterial: deleteMaterial_, deleteProject: deleteProject_, deleteTariff: deleteTariff_, exportDvPdf: exportDvPdf_, fillKm: fillKm_, getData: getData_, getReceipt: getReceipt_, kmFor: kmFor_, locCountries: locCountries_, makeDvPdf: makeDvPdf_, mergeCards: mergeCards_, moveClient: moveClient_, moveRunning: moveRunning_, placeFromCoords: placeFromCoords_, resetDemo: resetDemo_, saveAllowance: saveAllowance_, saveBeRate: saveBeRate_, saveDay: saveDay_, saveDbx: saveDbx_, saveDraft: saveDraft_, saveDvBank: saveDvBank_, saveDvList: saveDvList_, saveDvInfo: saveDvInfo_, saveHome: saveHome_, saveNote: saveNote_, saveRentalDay: saveRentalDay_, saveTariff: saveTariff_, setCardTariff: setCardTariff_, setDbxAuto: setDbxAuto_, setDemo: setDemo_, setDvAbroad: setDvAbroad_, setDvCap: setDvCap_, setInvoiced: setInvoiced_, setLocation: setLocation_, setRunningStart: setRunningStart_, startTimer: startTimer_, stopTimer: stopTimer_, updateClient: updateClient_, updateExpense: updateExpense_, updateMaterial: updateMaterial_, updateProject: updateProject_, pfMove: pfMove_ };
 function doPost(e) {
   let out;
   try {
@@ -379,10 +380,13 @@ const DATA_ = {
   spots: () => spots_(),
   icsOn: () => !!props_().getProperty('icsUrl'),
   calMap: () => calMap_(),
+  pFolders: () => pFolders_(),
+  pRoot: () => props_().getProperty('pRoot') || '',  // hoofdmap voor projectmappen; {jaar} en {maand} worden ingevuld
   since: () => props_().getProperty('timerReset') || ''
 };
 function getData_() {
   ensureDemoReceipts_(); try { ensureDemoAllowances_(); } catch (e) {}  // demo-dagvergoedingen mogen het laden nooit blokkeren
+  try { nrFill_(); } catch (e) {}  // projectnummers voor bestaande projecten
   const r = Object.fromEntries(Object.keys(DATA_).map(k => [k, DATA_[k]()]));
   bootSave_(r);
   return r;
@@ -519,10 +523,18 @@ function addProject_(clientId, name) {
   return withLock_(() => {
     if (!clientId) throw new Error('Kies eerst een klant');
     const id = uid_();
-    insert_('Projects', { id, clientId, name: text_(name, 'Geef een projectnaam in') });
+    insert_('Projects', { id, clientId, name: text_(name, 'Geef een projectnaam in'), nr: nextNr_() });
     return { data: part_('projects'), id };
   });
 }
+
+// projectnummers: het volgende vrije nummer; projecten zonder nummer krijgen er één (oudste eerst)
+const nextNr_ = () => list_('Projects').reduce((m, p) => Math.max(m, +p.nr || 0), 0) + 1;
+function nrFill_() {
+  if (!list_('Projects').some(p => !(+p.nr))) return;
+  withLock_(() => { let n = nextNr_(); list_('Projects').filter(p => !(+p.nr)).forEach(p => update_('Projects', 'id', [p.id], { nr: n++ })); });
+}
+const nrOf_ = t => { const m = String(t || '').match(/(?:^|[^\w&])#(\d{1,6})\b/); return m ? +m[1] : 0; };
 
 function updateProject_(id, name, clientId, tariffId) {
   return withLock_(() => {
@@ -1269,6 +1281,133 @@ function saveIcs_(url) {
   try { CacheService.getUserCache().remove('calDay'); } catch (e) {}
   return part_('icsOn');
 }
+// ---------- projectbestanden in Dropbox ----------
+// Elk project kan een map in Dropbox hebben (pFolders: projectId -> pad). De app toont die bestanden onderaan het
+// Timer-scherm. Openen gaat met een tijdelijke link (4 uur geldig); uploaden gaat rechtstreeks van de browser naar
+// Dropbox met een tijdelijke uploadlink, zodat grote bestanden niet via de server hoeven.
+// per project een lijst mappen, nieuwste eerst (een project dat later opnieuw loopt krijgt een nieuwe datummap)
+function pFolders_() {
+  let m; try { m = JSON.parse(props_().getProperty('pFolders') || '{}') || {}; } catch (e) { m = {}; }
+  Object.keys(m).forEach(k => { m[k] = (Array.isArray(m[k]) ? m[k] : [m[k]]).filter(Boolean); });
+  return m;
+}
+function pfSet_(projectId, path, drop) {
+  if (!list_('Projects').some(p => p.id == projectId)) throw new Error('Project niet gevonden');
+  path = dbxFolder_(path);
+  const m = pFolders_(), L = m[projectId] || [];
+  if (!path) delete m[projectId];
+  else if (drop) m[projectId] = L.filter(x => x.toLowerCase() != path.toLowerCase());
+  else m[projectId] = [path].concat(L.filter(x => x.toLowerCase() != path.toLowerCase())).slice(0, 25);
+  if (m[projectId] && !m[projectId].length) delete m[projectId];
+  props_().setProperty('pFolders', JSON.stringify(m));
+  return part_('pFolders');
+}
+// hoofdmap voor de projectmappen ("MM_DD Klant - Project"), los van de map voor dagvergoedingen
+function pfRoot_(path) {
+  path = String(path || '').trim();
+  const t = dbxFolder_(path.replace(/\{(jaar|maand)\}/gi, 'x'));  // controle op verboden tekens
+  if (path) props_().setProperty('pRoot', dbxFolder_(path)); else props_().deleteProperty('pRoot');
+  return part_('pRoot');
+}
+const pfRootFor_ = day => { const r = props_().getProperty('pRoot') || ''; return r.replace(/\{jaar\}/gi, day.slice(0, 4)).replace(/\{maand\}/gi, day.slice(5, 7)); };
+const pfNorm_ = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// past een map bij de job? De naam begint met MM_DD en bevat het project (2), ook de klant (+1), of enkel woorden uit klant en project (2)
+function pfScore_(name, pre, client, project, nr) {
+  if (name.indexOf(pre) != 0 || /^\d/.test(name.slice(pre.length))) return 0;
+  if (nr && nrOf_(name) == nr) return 5;           // zelfde projectnummer: zeker de juiste map
+  if (nrOf_(name) && nr && nrOf_(name) != nr) return 0;  // een ander nummer: een ander project
+  const n = pfNorm_(name.slice(pre.length).replace(/#\d+/g, ' ')), pn = pfNorm_(project), cn = pfNorm_(client), all = (cn + ' ' + pn).split(' ');
+  if (!n) return 0;
+  const has = x => x && (' ' + n + ' ').includes(' ' + x + ' ');
+  return (has(pn) || n.split(' ').every(w => all.includes(w)) ? 2 : 0) + (has(cn) ? 1 : 0);
+}
+// projectmap zoeken: eerst in de hoofdmap (Settings) en naast mappen die al gekoppeld zijn, daarna in heel Dropbox
+function pfFind_(day, client, project, nr) {
+  nr = +nr || 0;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) throw new Error('Geen datum');
+  const root = pfRootFor_(day), pre = day.slice(5, 7) + '_' + day.slice(8, 10);
+  const name = pre + (nr ? ' #' + nr : '') + ' ' + [client, project].filter(Boolean).join(' - ');
+  const pick = L => { const b = L.map(f => [f, pfScore_(f.name, pre, client, project, nr)]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1])[0]; return b ? b[0].path : ''; };
+  const near = [].concat(...Object.values(pFolders_())).map(p => p.replace(/\/[^/]*$/, '')).reverse();
+  let missing = false;
+  for (const dir of uniq_([root].concat(near).filter(Boolean)).slice(0, 4)) {
+    let L; try { L = dbxFolders_(dir).folders; } catch (e) { if (!/bestaat niet/.test(e.message)) throw e; if (dir == root) missing = true; continue; }
+    const path = pick(L); if (path) return { root, path, name };
+  }
+  const seen = {}, other = p => (p.match(/\/((?:19|20)\d\d)(?=\/)/g) || []).some(y => y.slice(1) != day.slice(0, 4));  // niet de map van een ander jaar
+  for (const q of uniq_([nr ? '#' + nr : '', pre, project, client].map(x => String(x || '').trim()).filter(Boolean))) {
+    const r = dbxApi_('files/search_v2', { query: q.slice(0, 200), options: { filename_only: true, file_categories: ['folder'], max_results: 200 } });
+    (r.matches || []).map(m => m.metadata && m.metadata.metadata).filter(m => m && m['.tag'] == 'folder' && !other(m.path_display)).forEach(m => { seen[m.path_display] = { name: m.name, path: m.path_display }; });
+    const path = pick(Object.values(seen)); if (path) return { root, path, name };
+  }
+  return { root, path: '', missing, name };
+}
+// map "MM_DD Klant - Project" aanmaken in de hoofdmap en aan het project koppelen
+function pfMake_(projectId, day) {
+  const p = list_('Projects').find(x => x.id == projectId); if (!p) throw new Error('Project niet gevonden');
+  const c = list_('Clients').find(x => x.id == p.clientId) || {};
+  const root = pfRootFor_(day); if (!root) throw new Error('Kies eerst in Settings de map voor je projectmappen');
+  const name = (day.slice(5, 7) + '_' + day.slice(8, 10) + (+p.nr ? ' #' + p.nr : '') + ' ' + [c.name, p.name].filter(Boolean).join(' - ')).replace(/[\\/:?*"<>|]/g, '_');
+  let path = root + '/' + name;
+  try { path = dbxMkdir_(path).path; } catch (e) { if (!/bestaat al/.test(e.message)) throw e; }
+  return pfSet_(projectId, path);
+}
+const pfIn_ = (folder, path) => { const f = dbxFolder_(folder).toLowerCase(), p = String(path || '').toLowerCase(); return f && p.indexOf(f + '/') == 0; };
+function pfList_(folder) {
+  folder = dbxFolder_(folder); if (!folder) throw new Error('Geen map');
+  let j = dbxApi_('files/list_folder', { path: folder, include_deleted: false, limit: 500 }), out = [];
+  for (let n = 0; ; n++) {
+    out = out.concat((j.entries || []).map(e => ({ name: e.name, path: e.path_display, dir: e['.tag'] == 'folder', size: e.size || 0,
+      at: e.server_modified || e.client_modified || '', rev: e.rev || '' })));
+    if (!j.has_more || n > 3) break;
+    j = dbxApi_('files/list_folder/continue', { cursor: j.cursor });
+  }
+  out.sort((a, b) => (b.dir - a.dir) || String(b.at).localeCompare(String(a.at)));
+  return { folder, files: out };
+}
+// kleine previews (jpeg, data-URL) voor foto's en pdf's, per bestand kort bewaard
+function pfThumbs_(folder, paths) {
+  paths = (paths || []).filter(p => pfIn_(folder, p)).slice(0, 25);
+  const cache = CacheService.getUserCache(), out = {}, need = [];
+  paths.forEach(p => { const c = cache.get('th:' + p.toLowerCase()); if (c) out[p] = c; else need.push(p); });
+  if (need.length) {
+    const tok = dbxToken_();
+    const r = UrlFetchApp.fetch('https://content.dropboxapi.com/2/files/get_thumbnail_batch', { method: 'post', contentType: 'application/json',
+      headers: Object.assign({ Authorization: 'Bearer ' + tok }, dbxRootHdr_(tok)), muteHttpExceptions: true,
+      payload: JSON.stringify({ entries: need.map(path => ({ path, format: 'jpeg', size: 'w256h256', mode: 'fitone_bestfit' })) }) });
+    if (r.getResponseCode() == 200) {
+      (JSON.parse(r.getContentText()).entries || []).forEach((e, i) => {
+        if (e['.tag'] != 'success' || !e.thumbnail) return;
+        const d = 'data:image/jpeg;base64,' + e.thumbnail; out[need[i]] = d;
+        if (d.length < 90000) try { cache.put('th:' + need[i].toLowerCase(), d, 21600); } catch (x) {}
+      });
+    }
+  }
+  return out;
+}
+function pfLink_(folder, path) {
+  if (!pfIn_(folder, path)) throw new Error('Dit bestand hoort niet bij deze map');
+  return dbxApi_('files/get_temporary_link', { path }).link;
+}
+// inhoud van een bestand voor het voorbeeld in de app (data-URL): pdf en foto's zoals ze zijn, Word en PowerPoint door Dropbox omgezet naar pdf
+function pfData_(folder, path) {
+  if (!pfIn_(folder, path)) throw new Error('Dit bestand hoort niet bij deze map');
+  const ext = (String(path).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase(), img = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[ext];
+  const conv = /^(docx?|docm|odt|rtf|pptx?|odp)$/.test(ext);
+  if (ext != 'pdf' && !img && !conv) throw new Error('Van dit soort bestand is geen voorbeeld mogelijk');
+  const tok = dbxToken_(), arg = JSON.stringify({ path }).replace(/[\u007f-\uffff]/g, ch => '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4));
+  const r = UrlFetchApp.fetch('https://content.dropboxapi.com/2/files/' + (conv ? 'get_preview' : 'download'), { method: 'post', contentType: 'application/octet-stream', muteHttpExceptions: true,
+    headers: Object.assign({ Authorization: 'Bearer ' + tok, 'Dropbox-API-Arg': arg }, dbxRootHdr_(tok)) });
+  if (r.getResponseCode() != 200) throw new Error(/not_found/.test(r.getContentText()) ? 'Dit bestand bestaat niet (meer) in Dropbox.' : 'Dropbox gaf geen voorbeeld (' + r.getResponseCode() + ')');
+  const b = r.getContent(); if (b.length > 15e6) throw new Error('Dit bestand is te groot voor een voorbeeld');
+  return 'data:' + (img || 'application/pdf') + ';base64,' + Utilities.base64Encode(b);
+}
+function pfUpLink_(folder, name) {
+  folder = dbxFolder_(folder); name = String(name || '').replace(/[\\/:?*"<>|]/g, '_').trim().slice(0, 200);
+  if (!folder || !name) throw new Error('Geen map of bestandsnaam');
+  return dbxApi_('files/get_temporary_upload_link', { commit_info: { path: folder + '/' + name, mode: 'add', autorename: true, mute: false }, duration: 3600 }).link;
+}
+
 // geleerde koppelingen: genormaliseerde titel van een afspraak -> projectId
 function calMap_() { try { return JSON.parse(props_().getProperty('calMap') || '{}') || {}; } catch (e) { return {}; } }
 function calLearn_(title, projectId) {
@@ -1289,7 +1428,8 @@ function calToday_(fresh) {
   return ev;
 }
 // ics-tekst -> afspraken die op dag (yyyyMMdd) vallen, herhalingen (RRULE) inbegrepen
-function icsDay_(text, day, tz) {
+function icsDay_(text, day, tz) { return icsOn_(icsParse_(text, tz), day, tz); }
+function icsParse_(text, tz) {
   const lines = String(text).replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
   const unesc = v => v.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
   const evs = []; let cur = null;
@@ -1306,6 +1446,9 @@ function icsDay_(text, day, tz) {
     else if (name == 'DURATION') cur.dur = icsDur_(val);
     else if (name == 'EXDATE') (cur.ex = cur.ex || []).push(...val.split(',').map(v => icsDate_(v, prm, tz)));
   }
+  return evs;
+}
+function icsOn_(evs, day, tz) {
   const D0 = Utilities.parseDate(day, tz, 'yyyyMMdd').getTime(), D1 = D0 + 864e5 + 3600e3 * 2;  // marge voor zomeruur
   const dayOf = t => Utilities.formatDate(new Date(t), tz, 'yyyyMMdd');
   const moved = new Set(evs.filter(e => e['RECURRENCE-ID']).map(e => e.uid + '|' + e['RECURRENCE-ID'].t));
@@ -1324,6 +1467,23 @@ function icsDay_(text, day, tz) {
     }
   }
   return out.sort((a, b) => (b.allDay - a.allDay) || a.start.localeCompare(b.start)).slice(0, 20);
+}
+// afspraken van de komende dagen (voor de Kalender: geplande jobs in het grijs); kort bewaard
+function calRange_(from, days) {
+  const url = props_().getProperty('icsUrl'); if (!url) return [];
+  const tz = Session.getScriptTimeZone(); days = Math.max(1, Math.min(120, +days || 56));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '')) from = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const key = 'calR' + from + '|' + days, cache = CacheService.getUserCache(), c = cache.get(key);
+  if (c) return JSON.parse(c);
+  const evs = icsParse_(icsFetch_(url), tz), out = [], seen = {};
+  for (let i = 0; i < days; i++) {
+    const d = Utilities.formatDate(new Date(Utilities.parseDate(from, tz, 'yyyy-MM-dd').getTime() + i * 864e5 + 3 * 36e5), tz, 'yyyyMMdd');
+    icsOn_(evs, d, tz).forEach(e => { const k = e.title + '|' + e.start; if (seen[k]) return; seen[k] = 1;
+      out.push(Object.assign(e, { notes: e.notes.slice(0, 1500) })); });
+  }
+  const res = out.slice(0, 300), j = JSON.stringify(res);
+  if (j.length < 95000) try { cache.put(key, j, 600); } catch (e) {}
+  return res;
 }
 function icsDate_(v, prm, tz) {
   v = String(v).trim();
@@ -1596,4 +1756,33 @@ function machtigen() {
   UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
   DriveApp.getRootFolder();
   SpreadsheetApp.getActive();
+}
+
+// ---------- bestanden archiveren in de projectmap (submap "Archived") en terugzetten ----------
+// naarArchief = true: gekozen bestanden van de projectmap naar "Archived" (wordt aangemaakt); false: terug naar de projectmap.
+// Enkel bestanden die rechtstreeks in die map staan. Zelfde naam al aanwezig: Dropbox zet er een nummertje bij. Er wordt niets verwijderd.
+const PF_ARCH_ = 'Archived';
+function pfMove_(folder, paths, toArchive) {
+  const bad = p => !/^\//.test(p) || /(^|\/)\.\.?(\/|$)/.test(p);
+  folder = String(folder || '').replace(/\/+$/, '');
+  if (!folder || bad(folder)) throw new Error('Ongeldige map');
+  const arch = folder + '/' + PF_ARCH_, from = toArchive ? folder : arch, to = toArchive ? arch : folder;
+  const pre = from.toLowerCase() + '/';
+  const L = (Array.isArray(paths) ? paths : []).map(String)
+    .filter(p => !bad(p) && p.toLowerCase().startsWith(pre) && p.slice(pre.length).indexOf('/') < 0 && p.length > pre.length);
+  if (!L.length) throw new Error('Geen bestanden gekozen');
+  if (L.length > 200) throw new Error('Kies maximaal 200 bestanden tegelijk');
+  if (toArchive) { try { dbxApi_('files/create_folder_v2', { path: arch, autorename: false }); } catch (e) { /* bestaat al */ } }
+  const entries = L.map(p => ({ from_path: p, to_path: to + '/' + p.slice(pre.length) }));
+  let j = dbxApi_('files/move_batch_v2', { entries, autorename: true });
+  const job = j['.tag'] == 'async_job_id' ? j.async_job_id : '';
+  for (let n = 0; job && j['.tag'] != 'complete' && j['.tag'] != 'failed'; n++) {
+    if (n > 50) throw new Error('Dropbox is nog bezig met verplaatsen. Kijk straks opnieuw.');
+    Utilities.sleep(500);
+    j = dbxApi_('files/move_batch/check_v2', { async_job_id: job });
+  }
+  if (j['.tag'] == 'failed') throw new Error('Verplaatsen in Dropbox is niet gelukt.');
+  const res = j.entries || [], failed = [];
+  res.forEach((r, i) => { if (r['.tag'] != 'success') failed.push(entries[i].from_path.split('/').pop()); });
+  return { moved: res.length - failed.length, failed, folder: to };
 }
