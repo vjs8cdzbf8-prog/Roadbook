@@ -3771,7 +3771,9 @@ function csPicked(files, pick, pid) {
   const file = files && files[0]; if (!file) return;
   if (files.length > 1 && !pid) toast('Eén callsheet tegelijk: enkel ' + file.name + ' wordt gebruikt');
   let { folder, p } = pfFolder();
-  if (pid != null) { p = pid; folder = pfOf(pid)[0] || ''; }
+  if (pid != null) { p = pid; folder = pfOf(pid)[0] || (pick ? csCalMap(pid) : '') || ''; }
+  // van buiten de app, project zonder gekoppelde map: in Dropbox zoeken (één keer per project) en dan opnieuw tonen
+  if (pick && p && !folder && !(S.csTry = S.csTry || {})[p]) { S.csTry[p] = 1; csFolderOf(p).then(() => { if (S.csPend && S.csPend.p == p) csPicked(files, pick, p); }, () => {}); }
   if (!folder && !pick) return;
   if (pick && folder && !S.pf[folder]) { S.pf[folder] = {}; pfLoad(folder).then(() => { if (S.csPend && S.csPend.folder == folder) csPicked(files, pick, p); }); }
   S.csFiles = files;
@@ -3810,8 +3812,22 @@ function csPlanMap() {
   });
   return M;
 }
+// projectmap voor het paneel: de gekoppelde map, anders die uit de agenda-afspraak (regel "Map: …"),
+// anders zoeken in Dropbox zoals de Timer doet (en dan meteen koppelen)
+function csCalMap(pid) {
+  for (const ev of S.plan || []) if (+new Date(ev.end) > Date.now() && calMatch(ev).pid == pid) { const m = calInfo(ev).map; if (m) return m; }
+  return '';
+}
+async function csFolderOf(pid) {
+  const f = pfOf(pid)[0] || csCalMap(pid); if (f) return f;
+  const pr = project(pid); if (!pr.id) throw new Error('Project niet gevonden');
+  const c = client(pr.clientId) || {}, day = (csPlanMap()[pid] || [])[0] || ymd(new Date());
+  const r = await call('pfFind', day, c.name || '', pr.name || '', +pr.nr || 0);
+  if (r && r.path) { await pfSave(pid, r.path); return r.path; }
+  throw new Error('Geen Dropbox-map gevonden voor dit project. Koppel of maak ze in Roadbook bij het project.');
+}
 function csProjList() {
-  const L = D.projects.filter(p => pfOf(p.id)[0]), today = ymd(new Date()), PM = csPlanMap();
+  const today = ymd(new Date()), PM = csPlanMap(), L = D.projects.filter(p => pfOf(p.id)[0] || (PM[p.id] || []).length);
   const next = p => [...(PM[p.id] || []), ...pfOf(p.id).map(pfFolderDay)].filter(d => d && d >= today).sort()[0] || '';
   const up = L.filter(p => next(p)).sort((a, b) => next(a).localeCompare(next(b)));
   const rest = L.filter(p => !next(p)).sort((a, b) => (pfFolderDay(pfOf(b.id)[0]) || '').localeCompare(pfFolderDay(pfOf(a.id)[0]) || '')).slice(0, 80);
@@ -3839,18 +3855,19 @@ window.rbCs = {
     await rbFresh();
     if (!D.dbxLinked) return { err: 'Koppel eerst Dropbox in Settings' };
     const r = running(), p = (pvOn() ? S.pvP : r ? r.projectId : curProj()) || (D.icsOn && calOf() ? calMatch(calOf()).pid : '') || '';
-    return { def: p && pfOf(p)[0] ? p : '', projects: csProjList() };
+    const L = csProjList();
+    return { def: p && L.some(x => x.id == p) ? p : '', projects: L };
   },
   async days(pid) {
     await rbFresh();
-    const folder = pfOf(pid)[0]; if (!folder) return [];
+    const folder = await csFolderOf(pid);
     if (!S.pf[folder] || !S.pf[folder].at) await rbPfReady(folder);
     const days = csDays(folder, pid, true), have = csHave(folder), td = ymd(new Date());
     const def = days.find(x => x >= td && !have[x]) || days.find(x => x >= td) || days[0];
     return days.map(d => ({ d, label: csFmt(d, true), kind: d == pfFolderDay(folder) ? 'Projectdatum (start)' : d < td ? 'Geweest' : 'Gepland', name: csName(d), have: !!have[d], def: d == def }));
   },
   async upload(pid, d, x) {
-    const folder = pfOf(pid)[0]; if (!folder) throw new Error('Dit project heeft nog geen Dropbox-map');
+    const folder = await csFolderOf(pid);
     if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) throw new Error('Kies een dag');
     const file = new File([Uint8Array.from(atob(x.b64), c => c.charCodeAt(0))], x.name, { type: x.type || '' });
     const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase(), name = csName(d) + ext;
