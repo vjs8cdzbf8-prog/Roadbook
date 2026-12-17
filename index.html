@@ -3507,7 +3507,7 @@ function renderPv() {
 function pvMkHtml() {
   const p = project(S.pvP), c = client(p.clientId), d = S.pvDay || ymd(new Date());
   const b = !D.pRoot ? `<p class="sm" style="margin:0 0 8px">Kies eerst in Settings de hoofdmap voor projectmappen.</p><button style="width:auto;margin:0" onclick="menuGo(6)">Naar Settings</button>`
-    : `<p class="sm" style="margin:0">Naam: ${esc(d.slice(5, 7) + '_' + d.slice(8, 10) + ' ' + c.name + ' - ' + p.name)}</p>
+    : `<p class="sm" style="margin:0">Naam: ${esc(d.slice(5, 7) + '_' + d.slice(8, 10) + (+p.nr ? ' #' + p.nr : '') + ' ' + c.name + ' - ' + p.name)}</p>
        <input type="date" id="pvDate" value="${esc(d)}" aria-label="Datum van de map" onchange="if(this.value){S.pvDay=this.value;renderPv()}" style="margin:8px 0 0">
        <button onclick="pvMakeMap()" style="margin:8px 0 0">Map aanmaken</button>`;
   return `<div class="card pf pvnew"><h3>${DBX_SVG}Nieuwe map</h3>${b}<a href="#" class="sm" style="display:inline-block;margin-top:8px" onclick="pfPick();return false">of een bestaande map koppelen</a></div>`;
