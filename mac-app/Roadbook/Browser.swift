@@ -2,6 +2,7 @@
 // bestanden kiezen, meldingen (alert/confirm), downloads en links naar buiten.
 import AppKit
 import WebKit
+import UniformTypeIdentifiers
 
 final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     static let shared = Browser()
@@ -23,6 +24,27 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDel
         if #available(macOS 13.3, *) { webView.isInspectable = true }
         webView.pageZoom = CGFloat(UserDefaults.standard.object(forKey: "zoom") as? Double ?? 1)
         webView.load(URLRequest(url: appURL))
+    }
+
+    // bestanden van buiten de app (Dock- of menubalkicoon): doorgeven aan de webapp, die vraagt project en dag
+    func dropFiles(_ urls: [URL]) {
+        let items: [[String: String]] = urls.prefix(5).compactMap { u in
+            guard let d = try? Data(contentsOf: u), d.count < 150_000_000 else { return nil }
+            let type = (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.preferredMIMEType ?? ""
+            return ["name": u.lastPathComponent, "type": type, "b64": d.base64EncodedString()]
+        }
+        guard !items.isEmpty, let json = try? JSONSerialization.data(withJSONObject: items),
+              let arg = String(data: json, encoding: .utf8) else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        webView.window?.makeKeyAndOrderFront(nil)
+        deliver("window.rbDrop ? window.rbDrop(\(arg)) : false", tries: 40)
+    }
+    // de app kan nog aan het opstarten zijn: blijven proberen tot de webapp klaar is
+    private func deliver(_ js: String, tries: Int) {
+        webView.evaluateJavaScript(js) { r, _ in
+            if (r as? Bool) == true || tries <= 0 { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.deliver(js, tries: tries - 1) }
+        }
     }
 
     func reload() {

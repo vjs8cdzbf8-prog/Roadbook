@@ -49,6 +49,7 @@
 .pfr.off .pfn::after{display:inline-block;margin-left:6px;vertical-align:1px}
 .dbxd{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .dbxd .on{color:var(--ok,#1d9e75);font-weight:600}
+.csproj select{width:100%}
 .offrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .pfbtn{width:100%;margin:10px 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .pvside .pfcs .pfu{padding:12px 10px}
@@ -3765,20 +3766,26 @@ function csUpHtml(folder, p, pv) {
 }
 const csFmt = (x, long) => new Date(x + 'T12:00').toLocaleDateString('nl-BE', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' });
 // na slepen of kiezen: vragen voor welke dag (projectdatum of een andere datum)
-function csPicked(files) {
+// pick = van buiten de app (Mac: naar het Dock- of menubalkicoon gesleept): dan kies je ook het project
+function csPicked(files, pick, pid) {
   const file = files && files[0]; if (!file) return;
-  if (files.length > 1) toast('Eén callsheet tegelijk: enkel ' + file.name + ' wordt gebruikt');
-  const { folder, p } = pfFolder(); if (!folder) return;
-  const pv = pvOn(), days = csDays(folder, p, pv), have = csHave(folder);
+  if (files.length > 1 && !pid) toast('Eén callsheet tegelijk: enkel ' + file.name + ' wordt gebruikt');
+  let { folder, p } = pfFolder();
+  if (pid != null) { p = pid; folder = pfOf(pid)[0] || ''; }
+  if (!folder && !pick) return;
+  if (pick && folder && !S.pf[folder]) { S.pf[folder] = {}; pfLoad(folder).then(() => { if (S.csPend && S.csPend.folder == folder) csPicked(files, pick, p); }); }
+  S.csFiles = files;
+  const pv = pick || pvOn(), days = folder ? csDays(folder, p, pv) : [], have = folder ? csHave(folder) : {};
   const def = pv ? (days.find(x => !have[x]) || days[0]) : (pfDayTimer() && !have[pfDayTimer()] ? pfDayTimer() : days.find(x => !have[x]) || pfDayTimer());
   const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase();
-  S.csPend = { file, folder, ext };
+  S.csPend = { file, folder, ext, pick, p };
   const lbl = x => x == pfFolderDay(folder) ? 'Projectdatum (start)' : pv ? 'Gepland' : x == pfDayTimer() ? 'Werkdag' : 'Gepland';
   const opt = days.map(x => `<button class="csopt${x == def ? ' def' : ''}" onclick="csGo('${x}')"><span><small>${lbl(x)}</small>${esc(csFmt(x, true))}</span><i>${esc(csName(x) + ext)}${have[x] ? '<br><em>vervangt de huidige (die gaat naar Archived)</em>' : ''}</i></button>`).join('');
-  showModal(`<div class="modal card csm" role="dialog" aria-label="Datum callsheet"><div class="hd"><h3 style="margin:0">Voor welke dag is deze callsheet?</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
-    <p class="sm" style="margin:4px 0 12px;overflow-wrap:anywhere">${esc(file.name)}</p>
-    ${opt || '<p class="sm">Dit project heeft nog geen projectdatum.</p>'}
-    <div class="csoth"><b>Andere datum</b><input type="date" id="csOther" value="${def || ymd(new Date())}" oninput="$('csOthN').textContent=this.value?csName(this.value)+'${ext}':''"><button onclick="$('csOther').value&&csGo($('csOther').value)">Gebruik deze datum</button><small id="csOthN">${esc(csName(def || ymd(new Date())) + ext)}</small></div></div>`);
+  const sel = pick ? `<label class="l csproj">Project<select onchange="csPicked(S.csFiles, true, this.value)">${csProjOpts(p)}</select></label>` : '';
+  showModal(`<div class="modal card csm" role="dialog" aria-label="Datum callsheet"><div class="hd"><h3 style="margin:0">${pick ? 'Callsheet uploaden' : 'Voor welke dag is deze callsheet?'}</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <p class="sm" style="margin:4px 0 12px;overflow-wrap:anywhere">${esc(file.name)}</p>${sel}
+    ${!folder ? `<p class="sm">${p ? 'Dit project heeft nog geen Dropbox-map. Maak die eerst in Projecten.' : 'Kies voor welk project deze callsheet is.'}</p>` : (pick ? '<p class="sm" style="margin:10px 0 6px"><b>Voor welke dag?</b></p>' : '') + (opt || '<p class="sm">Dit project heeft nog geen projectdatum.</p>')}
+    <div class="csoth"${folder ? '' : ' hidden'}><b>Andere datum</b><input type="date" id="csOther" value="${def || ymd(new Date())}" oninput="$('csOthN').textContent=this.value?csName(this.value)+'${ext}':''"><button onclick="$('csOther').value&&csGo($('csOther').value)">Gebruik deze datum</button><small id="csOthN">${esc(csName(def || ymd(new Date())) + ext)}</small></div></div>`);
 }
 async function csGo(d) {
   const P = S.csPend; if (!P || !d) return; S.csPend = null; closeModal();
@@ -3787,13 +3794,34 @@ async function csGo(d) {
     try { await call('pfMove', P.folder, old.map(f => f.path), true); } catch (e) { toast('Oude callsheet niet verplaatst: ' + (e.message || e)); return; }
     pfLoad(P.folder + '/' + PF_ARCH, true);
   }
-  await pfUpload([P.file], [csName(d) + P.ext]);
+  await pfUpload([P.file], [csName(d) + P.ext], P.folder);
+  if (P.pick) toast('Callsheet ' + csName(d) + P.ext + ' bewaard bij ' + pLabel(P.p));
 }
+// projecten met een Dropbox-map: eerst die met geplande jobs, dan de rest (nieuwste map eerst)
+function csProjOpts(sel) {
+  const L = D.projects.filter(p => pfOf(p.id)[0]), today = ymd(new Date());
+  const next = p => (pvPlans(p.id).find(x => x.d >= today) || {}).d || '';
+  const up = L.filter(p => next(p)).sort((a, b) => next(a).localeCompare(next(b)));
+  const rest = L.filter(p => !next(p)).sort((a, b) => (pfFolderDay(pfOf(b.id)[0]) || '').localeCompare(pfFolderDay(pfOf(a.id)[0]) || '')).slice(0, 80);
+  const o = p => `<option value="${esc(p.id)}"${p.id == sel ? ' selected' : ''}>${esc(pLabel(p.id))}${next(p) ? ' · ' + esc(csFmt(next(p))) : ''}</option>`;
+  return (sel ? '' : '<option value="" selected>Kies een project…</option>') + (up.length ? `<optgroup label="Gepland">${up.map(o).join('')}</optgroup>` : '')
+    + (rest.length ? `<optgroup label="Andere projecten">${rest.map(o).join('')}</optgroup>` : '');
+}
+// Mac-app: bestand naar het Dock- of menubalkicoon gesleept
+window.rbDrop = list => {
+  if (!D || !Array.isArray(D.projects) || !conn()) return false;
+  const files = (list || []).map(x => new File([Uint8Array.from(atob(x.b64), c => c.charCodeAt(0))], x.name, { type: x.type || '' }));
+  if (!files.length) return true;
+  if (!D.dbxLinked) { toast('Koppel eerst Dropbox in Settings'); return true; }
+  const r = running(), p = pvOn() ? S.pvP : r ? r.projectId : curProj() || (calOf() && calMatch(calOf()).pid) || '';
+  csPicked(files, true, p || '');
+  return true;
+};
 function pfAdd() {
   $('pfFile').click();  // geen filter: op iPhone kies je dan tussen fotobibliotheek, camera en bestanden (pdf)
 }
-async function pfUpload(files, names) {
-  const { folder } = pfFolder(); if (!folder || !files || !files.length) return;
+async function pfUpload(files, names, fld) {
+  const folder = fld || pfFolder().folder; if (!folder || !files || !files.length) return;
   S.pfQ = [...files].map((f, i) => ({ f, name: (names && names[i]) || f.name, st: 'wacht…' })); renderPf();
   for (const q of S.pfQ) {
     if (q.f.size > 150e6) { q.st = 'te groot'; renderPf(); continue; }
