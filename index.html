@@ -1913,7 +1913,7 @@ const err = (id, m) => { $(id).textContent = m || ''; };
 const mark = (n, q) => { n = String(n); const i = n.toLowerCase().indexOf(q.toLowerCase());
   return !q || i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
 
-const READS = ['getData', 'calRange', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfData', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
+const READS = ['getData', 'calRange', 'calToday', 'getReceipt', 'locCountries', 'dbxFolders', 'pfFind', 'pfList', 'pfThumbs', 'pfLink', 'pfData', 'pfUpLink', 'kmFor', 'placeFromCoords', 'dbxStart'];
 let STALE = false, MUT = 0, PEND = 0, QUEUE = Promise.resolve(), OPTN = 0, OSEQ = 0, DIRTY = false;
 const OPT_KEYS = ['entries', 'expenses', 'rentals', 'notes', 'dayTariffs'];
 const isTmp = x => JSON.stringify(x === undefined ? null : x).includes('"tmp_');
@@ -2064,6 +2064,7 @@ function bootCache() {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (!c || c.u != connId() || !c.d || !Array.isArray(c.d.entries)) return false;
     D = c.d; cacheAt = c.s || c.t; BOOTC = true; STALE = false;
+    if (D.icsOn) { calCacheLoad(); setTimeout(() => planLoad(), 0); }
     followRunning.k = ''; if (!running()) resetTimerForm();
     followRunning(); render(); splashOff(); obxBar();
     return true;
@@ -2268,7 +2269,7 @@ function dbxdHtml() {
 }
 function unlinkDevice() {
   if (!confirm('Dit toestel ontkoppelen? Je gegevens blijven in je Google Sheet. Daarna vul je de Google-link en toegangscode opnieuw in.')) return;
-  localStorage.removeItem(CONN_KEY); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OBX_KEY); localStorage.removeItem(DBXD_KEY); location.reload();
+  localStorage.removeItem(CONN_KEY); localStorage.removeItem(CACHE_KEY); localStorage.removeItem(OBX_KEY); localStorage.removeItem(DBXD_KEY); localStorage.removeItem(CAL_KEY); location.reload();
 }
 // de server stuurt soms alleen de gewijzigde onderdelen terug (__part): die in D vervangen, de rest blijft
 function setD(x) {
@@ -3201,12 +3202,26 @@ function calDefault() {
   const cur = timed.find(([e]) => new Date(e.start) <= now && new Date(e.end) > now) || timed.find(([e]) => new Date(e.start) > now);
   return cur ? cur[1] : L.length ? L.findIndex(e => e.allDay) >= 0 ? L.findIndex(e => e.allDay) : L.length - 1 : -1;
 }
+/* agenda op dit toestel onthouden: bij het openen staat het project van vandaag meteen klaar, daarna wordt het bijgewerkt */
+const CAL_KEY = 'roadbook-cal';
+function calCacheSave() {
+  try { const t = ymd(new Date()); localStorage.setItem(CAL_KEY, JSON.stringify({ u: connId(), day: t, cal: S.calDay == t ? S.cal : null, plan: S.plan, planDay: S.planDay })); } catch (e) {}
+}
+function calCacheLoad() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CAL_KEY) || 'null'), t = ymd(new Date());
+    if (!c || c.u != connId()) return;
+    if (c.cal && c.day == t && !S.cal) { S.cal = c.cal; S.calDay = t; S.calI = calDefault(); }
+    if (c.plan && !S.plan) { S.plan = c.plan.filter(ev => +new Date(ev.end) > Date.now()); S.planDay = c.planDay; }
+  } catch (e) {}
+}
 async function calLoad(force) {
   if (!D || !D.icsOn || STALE) { if (D && !D.icsOn) S.cal = null; return renderCalSug(); }
   if (!force && S.calAt && Date.now() - S.calAt < 600000 && S.calDay == ymd(new Date())) { calAuto(); return renderCalSug(); }
   if (calLoad.p) return;
+  if (S.cal && S.calDay == ymd(new Date())) { calAuto(); renderCalSug(); }  // bewaarde agenda: meteen klaarzetten
   calLoad.p = true;
-  try { S.cal = ((await call('calToday', !!force)) || []).filter(e => !calRide(e)).map(e => Object.assign(e, { loc: String(e.loc || '').split(/\s*\n\s*/).filter(Boolean).join(', ') })); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; }
+  try { S.cal = ((await call('calToday', !!force)) || []).filter(e => !calRide(e)).map(e => Object.assign(e, { loc: String(e.loc || '').split(/\s*\n\s*/).filter(Boolean).join(', ') })); S.calAt = Date.now(); S.calDay = ymd(new Date()); S.calI = calDefault(); S.calErr = ''; calCacheSave(); }
   catch (e) { S.calErr = e.message || String(e); }
   calLoad.p = false; calAuto(); renderCalSug();
 }
@@ -5604,7 +5619,7 @@ function planLoad(force) {
   if (!D.icsOn || STALE) { S.plan = null; return; }
   if (!force && (S.planBusy || (S.planAt && Date.now() - S.planAt < 600000 && S.planDay == ymd(new Date())))) return;
   S.planBusy = true;
-  call('calRange', ymd(new Date()), 56).then(L => { S.plan = (L || []).filter(ev => !calDrive(ev)); S.planErr = ''; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
+  call('calRange', ymd(new Date()), 56).then(L => { S.plan = (L || []).filter(ev => !calDrive(ev)); S.planErr = ''; S.planAt = Date.now(); S.planDay = ymd(new Date()); calCacheSave(); })
     .catch(e => { S.planErr = e.message || String(e); S.planAt = Date.now(); S.planDay = ymd(new Date()); }).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); if (!$('v11').hidden) renderPv(); setTimeout(() => offSync(), 1500); });
 }
 function calPlans(days) {
@@ -6807,7 +6822,7 @@ async function sync() {
     if (keep) D.draft = keep;  /* wat je op dit toestel voor de volgende job kiest, niet laten overschrijven */
     if (first && !running()) { followRunning.k = ''; resetTimerForm(); } else if (first) setTimeout(() => calLoad(), 0); lastSync = Date.now(); OFFLINE = false; followRunning(); if (first) render(); else renderBg(); splashOff(); cacheSave(); obxBar();
     if (boot && running()) setTimeout(() => calLoad(), 0);
-    setTimeout(() => { planLoad(); offSync(); }, 4000);
+    setTimeout(() => { planLoad(); offSync(); }, boot ? 4000 : 300);
     return;
   }
 }
