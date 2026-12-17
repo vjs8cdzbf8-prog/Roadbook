@@ -40,13 +40,19 @@
 .ccm .ccb a{background:var(--sig);color:#fff;border:1px solid var(--sig)}
 #pfWrap{grid-column:1/-1;display:grid;gap:16px}
 @media (min-width:900px){#pfWrap.up{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
-@media (max-width:899px){#pfUp{display:none}}
+@media (max-width:899px){#pfUp{display:none}.pfcs .pfu{display:none}}
 #pfUp{align-self:start}
 .pfside{display:grid;gap:16px;align-content:start}.pfside>.card{margin:0}
-.pfcs .csd{margin:6px 0 8px}.pfcs .csd small{color:var(--muted);font-weight:400}
-.csother{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-.csother input{flex:1;min-width:0;margin:0;padding:6px 8px;font-size:14px}
-.pfcs .csgo{width:100%;margin:0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.pfbtn{width:100%;margin:10px 0 0;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.pvside .pfcs .pfu{padding:12px 10px}
+.csm .hd{display:flex;align-items:center;gap:10px}.csm .hd h3{flex:1}
+.csopt{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:12px 14px;text-align:left}
+.csopt span{flex:1;font-weight:600}.csopt span small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.csopt i{font-style:normal;font-size:12px;color:var(--muted);text-align:right}.csopt em{font-style:normal;color:var(--accent)}
+.csopt.def{border-color:var(--sig);background:var(--accentbg)}
+@media (max-width:600px){.csopt{flex-direction:column;align-items:flex-start;gap:4px}.csopt i{text-align:left}}
+.csoth{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.csoth b{grid-column:1/-1;font-size:14px}.csoth input{margin:0;min-width:0}.csoth button{margin:0;width:auto}.csoth small{grid-column:1/-1;color:var(--muted)}
 .pnr{font-size:.85em;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .pfo .dbxcr{color:var(--accent)!important;font-weight:500!important;text-decoration:none}
 .pfo{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.pfo>.ico{margin:0}
@@ -1564,7 +1570,7 @@ main{overflow-x:clip}
  <div id="calNotes" class="card" hidden></div>
  <div id="pfWrap" hidden></div>
  <input type="file" id="pfFile" multiple hidden onchange="pfUpload(this.files);this.value=''">
- <input type="file" id="csFile" hidden onchange="csPicked(this.files[0]);this.value=''">
+ <input type="file" id="csFile" hidden onchange="csPicked([...this.files]);this.value=''">
 </section>
 
 <!-- 2. OVERZICHT -->
@@ -3115,7 +3121,7 @@ function renderPf() {
     ${arch ? `<div class="pfarch"><button class="ico" onclick="pfArch(false)">‹ Terug naar de projectmap</button><span class="sm">Gearchiveerde bestanden</span></div>` : ''}${folder ? pfSelBar(folder, arch) : ''}`;
   const up = pfolder ? `<div class="card pf" id="pfUp"><h3>${DBX_SVG}Bestanden toevoegen</h3><p class="pfp">Komen meteen in ${esc(pfBase(pfolder) || 'de map')}</p>
     <div class="pfu" id="pfDrop" onclick="pfAdd()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');pfUpload(event.dataTransfer.files)">
-    <div style="font-size:28px">⇪</div><b>${pv ? 'Sleep hierheen' : 'Sleep bestanden hierheen'}</b><small>${pv ? 'of klik om te kiezen' : 'of klik om te kiezen · tot 150 MB per bestand'}</small></div>
+    <div style="font-size:28px">⇪</div><b>${pv ? 'Sleep hierheen' : 'Sleep bestanden hierheen'}</b><small>${pv ? 'tot 150 MB per bestand' : 'tot 150 MB per bestand'}</small></div><button class="pfbtn" onclick="pfAdd()">⇪ Bestanden kiezen</button>
     ${S.pfQ && S.pfQ.length ? `<div class="pfq">${S.pfQ.map(q => `<div><span>${esc(q.name)}</span><span>${q.st}</span></div>`).join('')}</div>` : ''}</div>` : '';
   // eerdere mappen van dit project (vorige keren), en een melding als je er één bekijkt
   const yrs = {}; others.forEach(x => (yrs[pfYear(x) || 'Zonder jaar'] = yrs[pfYear(x) || 'Zonder jaar'] || []).push(x));
@@ -3456,32 +3462,36 @@ function csHave(folder) {
 }
 function csUpHtml(folder, p, pv) {
   if (!folder) return '';
-  const days = csDays(folder, p, pv), have = csHave(folder);
-  if (S.csFor != folder) { S.csFor = folder; S.csD = ''; }
-  // eerste keuze: de startdag van het project; heeft die al een callsheet, dan de eerstvolgende dag zonder
-  const def = pv ? (days.find(d => !have[d]) || days[0]) : (pfDayTimer() && !have[pfDayTimer()] ? pfDayTimer() : days.find(d => !have[d]) || pfDayTimer());
-  const d = S.csD || def || ymd(new Date());
-  const fmt = x => new Date(x + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
-  const chips = days.slice(0, 8).map(x => `<button class="${x == d ? 'sel' : ''}" onclick="S.csD='${x}';renderPf()">${have[x] ? '✓ ' : ''}${esc(fmt(x))}${x == days[0] && pv ? ' <small>start</small>' : ''}</button>`).join('');
-  return `<div class="card pf pfcs"><h3>${DBX_SVG}Callsheet uploaden</h3>
-    ${chips ? `<div class="pvfl csd">${chips}</div>` : ''}
-    <label class="csother">Andere datum <input type="date" value="${d}" onchange="S.csD=this.value;renderPf()"></label>
-    <p class="pfp" style="margin:8px 0 10px">Wordt <b>${esc(csName(d))}</b>.pdf${have[d] ? ` · er staat al een callsheet voor deze dag` : ''}</p>
-    <button class="csgo" onclick="$('csFile').click()">⇪ Callsheet kiezen</button></div>`;
+  return `<div class="card pf pfcs"><h3>${DBX_SVG}Callsheet uploaden</h3><p class="pfp">Krijgt meteen de naam CS_JJJJ_MM_DD</p>
+    <div class="pfu" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');csPicked(event.dataTransfer.files)" onclick="$('csFile').click()">
+    <div style="font-size:24px">⇪</div><b>Sleep je callsheet hierheen</b><small>daarna kies je de datum</small></div>
+    <button class="pfbtn" onclick="$('csFile').click()">⇪ Callsheet kiezen</button></div>`;
 }
-async function csPicked(file) {
-  if (!file) return;
+const csFmt = (x, long) => new Date(x + 'T12:00').toLocaleDateString('nl-BE', long ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' });
+// na slepen of kiezen: vragen voor welke dag (projectdatum of een andere datum)
+function csPicked(files) {
+  const file = files && files[0]; if (!file) return;
+  if (files.length > 1) toast('Eén callsheet tegelijk: enkel ' + file.name + ' wordt gebruikt');
   const { folder, p } = pfFolder(); if (!folder) return;
   const pv = pvOn(), days = csDays(folder, p, pv), have = csHave(folder);
-  const d = S.csD || (pv ? (days.find(x => !have[x]) || days[0]) : (!have[pfDayTimer()] ? pfDayTimer() : days.find(x => !have[x]) || pfDayTimer())) || ymd(new Date());
-  const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase(), name = csName(d) + ext;
-  const old = have[d] || [];
+  const def = pv ? (days.find(x => !have[x]) || days[0]) : (pfDayTimer() && !have[pfDayTimer()] ? pfDayTimer() : days.find(x => !have[x]) || pfDayTimer());
+  const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || ['.pdf'])[0].toLowerCase();
+  S.csPend = { file, folder, ext };
+  const lbl = x => x == pfFolderDay(folder) ? 'Projectdatum (start)' : pv ? 'Gepland' : x == pfDayTimer() ? 'Werkdag' : 'Gepland';
+  const opt = days.map(x => `<button class="csopt${x == def ? ' def' : ''}" onclick="csGo('${x}')"><span><small>${lbl(x)}</small>${esc(csFmt(x, true))}</span><i>${esc(csName(x) + ext)}${have[x] ? '<br><em>vervangt de huidige (die gaat naar Archived)</em>' : ''}</i></button>`).join('');
+  showModal(`<div class="modal card csm" role="dialog" aria-label="Datum callsheet"><div class="hd"><h3 style="margin:0">Voor welke dag is deze callsheet?</h3><button class="ico" onclick="closeModal()" aria-label="Sluiten">✕</button></div>
+    <p class="sm" style="margin:4px 0 12px;overflow-wrap:anywhere">${esc(file.name)}</p>
+    ${opt || '<p class="sm">Dit project heeft nog geen projectdatum.</p>'}
+    <div class="csoth"><b>Andere datum</b><input type="date" id="csOther" value="${def || ymd(new Date())}" oninput="$('csOthN').textContent=this.value?csName(this.value)+'${ext}':''"><button onclick="$('csOther').value&&csGo($('csOther').value)">Gebruik deze datum</button><small id="csOthN">${esc(csName(def || ymd(new Date())) + ext)}</small></div></div>`);
+}
+async function csGo(d) {
+  const P = S.csPend; if (!P || !d) return; S.csPend = null; closeModal();
+  const old = csHave(P.folder)[d] || [];
   if (old.length) {
-    if (!confirm(`Er staat al een callsheet voor ${d.split('-').reverse().join('/')}:\n${old.map(f => f.name).join('\n')}\n\nOK = de oude naar "Archived" verplaatsen en deze in de plaats zetten.\nAnnuleer = niets doen.`)) return;
-    try { await call('pfMove', folder, old.map(f => f.path), true); } catch (e) { toast('Oude callsheet niet verplaatst: ' + (e.message || e)); return; }
-    pfLoad(folder + '/' + PF_ARCH, true);
+    try { await call('pfMove', P.folder, old.map(f => f.path), true); } catch (e) { toast('Oude callsheet niet verplaatst: ' + (e.message || e)); return; }
+    pfLoad(P.folder + '/' + PF_ARCH, true);
   }
-  S.csD = ''; await pfUpload([file], [name]);
+  await pfUpload([P.file], [csName(d) + P.ext]);
 }
 function pfAdd() {
   $('pfFile').click();  // geen filter: op iPhone kies je dan tussen fotobibliotheek, camera en bestanden (pdf)
