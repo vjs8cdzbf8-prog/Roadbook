@@ -5192,11 +5192,13 @@ function calMonth(days, all, today) {
 /* ---- geplande jobs uit de agenda (iCloud) ----
    Afspraken van vandaag tot 8 weken vooruit, enkel om te tonen: ze tellen nergens mee en komen niet in de Sheet.
    Een afspraak verdwijnt zodra ze voorbij is of er voor dat project op die dag al een dagkaart is. */
+// ritten ("Drive to …", "Rijden naar …") zijn geen jobs: niet tonen in de kalender
+const calDrive = ev => /^\s*(drive|driving|travel)\s+to\b|^\s*(rij(den)?|reis)\s+naar\b/i.test(String(ev && ev.title || ''));
 function planLoad(force) {
   if (!D.icsOn || STALE) { S.plan = null; return; }
   if (!force && (S.planBusy || (S.planAt && Date.now() - S.planAt < 600000 && S.planDay == ymd(new Date())))) return;
   S.planBusy = true;
-  call('calRange', ymd(new Date()), 56).then(L => { S.plan = L || []; S.planErr = ''; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
+  call('calRange', ymd(new Date()), 56).then(L => { S.plan = (L || []).filter(ev => !calDrive(ev)); S.planErr = ''; S.planAt = Date.now(); S.planDay = ymd(new Date()); })
     .catch(e => { S.planErr = e.message || String(e); S.planAt = Date.now(); S.planDay = ymd(new Date()); }).finally(() => { S.planBusy = false; if (!$('v10').hidden) renderCal(); if (!$('v11').hidden) renderPv(); });
 }
 function calPlans(days) {
