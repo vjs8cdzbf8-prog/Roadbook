@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Roadbook</string>
+	<key>CFBundleDisplayName</key>
+	<string>Roadbook</string>
+	<key>CFBundleIdentifier</key>
+	<string>be.pointsource.roadbook</string>
+	<key>CFBundleExecutable</key>
+	<string>Roadbook</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocationUsageDescription</key>
+	<string>Roadbook gebruikt je locatie om de werkplek bij je timer in te vullen.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Roadbook gebruikt je locatie om de werkplek bij je timer in te vullen.</string>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>vjs8cdzbf8-prog.github.io</string>
+	</array>
+</dict>
+</plist>
