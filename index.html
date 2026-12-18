@@ -913,6 +913,11 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
   background-image:linear-gradient(45deg,transparent 50%,var(--tc) 50%),linear-gradient(135deg,var(--tc) 50%,transparent 50%);
   background-position:calc(100% - 13px) 55%,calc(100% - 8px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 .tchip.none{font-weight:500}
+/* tekst en pijltje in een leesbare variant van de tariefkleur */
+.tchip,.ptag{--ink:var(--tcl,var(--tc))}
+@media (prefers-color-scheme:dark){.tchip,.ptag{--ink:var(--tcd,var(--tc))}}
+.tchip{color:var(--ink);border-color:var(--ink);background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%)}
+.ptag{color:var(--ink)}
 .tsum{text-align:right;display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
 .tsum b{font-variant-numeric:tabular-nums}
 .tsum small{font-size:11px;color:var(--muted)}
@@ -1079,7 +1084,7 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
 .prj-meta .pmd{--pmi:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%2010h18M8%203v4M16%203v4%22/%3E%3C/svg%3E")}
 .prj-meta .pml::before{display:none}
 .prj-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ptag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--tc);border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 10%,var(--card))}
+.ptag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--ink,var(--tc));border:1px solid var(--ink,var(--tc));background:color-mix(in srgb,var(--tc) 10%,var(--card))}
 .ptag.none{color:var(--muted);border-color:var(--line);background:transparent;font-weight:500}
 .popen{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--red,#e5161d);background:var(--redbg,#fde4e4)}
 .pdone{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
@@ -5113,7 +5118,7 @@ function tariffRow(r) {
   if (!hasT && !r.fac) return '';
   const t = tariff(r.tid), dd = tariff(project(r.p).tariffId), def = fitsP(dd, r.p) ? dd : null, a = tariffAmount(t, r.m, r.km);
   const val = tarVal(r.k);
-  const chip = hasT ? `<select class="tchip${t ? '' : ' none'}" style="--tc:${t ? tCol(t) : 'var(--muted)'}" aria-label="Tarief" onchange="cardTariff('${r.k}', this.value)">
+  const chip = hasT ? `<select class="tchip${t ? '' : ' none'}" style="${t ? tVars(tCol(t)) : '--tc:var(--muted)'}" aria-label="Tarief" onchange="cardTariff('${r.k}', this.value)">
       <option value=""${val == '' ? ' selected' : ''}>${def ? esc(def.name) + ' (standaard)' : 'Geen tarief'}</option>
       ${tariffsFor(project(r.p).clientId, r.p).filter(x => !def || x.id != def.id || val).map(x => `<option value="${x.id}"${val == x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
       ${def ? `<option value="none"${val == 'none' ? ' selected' : ''}>Geen tarief</option>` : ''}</select>` : '<span></span>';
@@ -6319,7 +6324,7 @@ function renderClients() {
             <button class="ico tadd" onclick="openTariff('', '${c.id}', 'c', '${p.id}')">+ Tarief enkel voor dit project</button></section>
             <div class="row2"><button onclick="saveProject('${p.id}')">Opslaan</button><button onclick="S.editP=null;render()">Annuleren</button></div><div id="epErr" class="err"></div>
             <button class="danger" onclick="delProject('${p.id}')">Project verwijderen</button></div>`
-        : `<div class="prj${p.id == S.selP ? ' psel' : ''}" data-p="${p.id}" style="--tc:${t ? tCol(t) : 'var(--line)'}">
+        : `<div class="prj${p.id == S.selP ? ' psel' : ''}" data-p="${p.id}" style="${t ? tVars(tCol(t)) : '--tc:var(--line)'}">
             <div class="prj-main">
               <div class="prj-name">${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</div>
               <div class="prj-meta"><span class="pm pmh">${hm(m)}</span><span class="pm pmd">${pg.length} ${pg.length == 1 ? 'dag' : 'dagen'}</span>${last ? `<span class="pm pml">laatst ${last.slice(8, 10)}/${last.slice(5, 7)}/${last.slice(2, 4)}</span>` : ''}</div>
@@ -6495,6 +6500,17 @@ function openSettings() {
 const TGEN = '#6b7280';
 const tColFor = (cid, pid) => { const c = pid && project(pid) ? project(pid).clientId : cid; return c && D.clients.some(x => x.id == c) ? colorOf(client(c)) : TGEN; };
 const tCol = t => t ? tColFor(t.clientId, t.projectId) : 'var(--muted)';
+// leesbare tekstkleur bij een tariefkleur: lichter in de donkere modus, donkerder in de lichte (anders is bv. donkerblauw op zwart onleesbaar)
+function tInk(hex, dark) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return hex;
+  const n = parseInt(m[1], 16), c0 = [n >> 16, n >> 8 & 255, n & 255], bg = dark ? [31, 34, 38] : [255, 255, 255];
+  const lum = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const con = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); };
+  let c = c0;
+  for (let k = 0; k <= 1.0001 && con(c, bg) < 4.5; k += .05) c = c0.map(x => Math.round(x + ((dark ? 255 : 0) - x) * k));
+  return '#' + c.map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const tVars = col => `--tc:${col};--tcl:${tInk(col, false)};--tcd:${tInk(col, true)}`;
 const TCOL = ['#e8590c', '#378add', '#1d9e75', '#7f77dd', '#d4537e', '#c08a1e', '#5f5e5a'];
 function renderTariffs() {
   const T = [...(D.tariffs || [])].sort(byName), used = id => D.projects.filter(p => p.tariffId == id).length;
