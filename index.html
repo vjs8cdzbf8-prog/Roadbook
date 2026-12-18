@@ -913,6 +913,16 @@ label.btn{cursor:pointer;margin:0;display:flex;align-items:center;justify-conten
   background-image:linear-gradient(45deg,transparent 50%,var(--tc) 50%),linear-gradient(135deg,var(--tc) 50%,transparent 50%);
   background-position:calc(100% - 13px) 55%,calc(100% - 8px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 .tchip.none{font-weight:500}
+button.tchip{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.tmenu{position:fixed;z-index:1000;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.25);max-height:60vh;overflow:auto}
+.tmenu button{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;font-weight:400}
+.tmenu button:hover,.tmenu button:focus-visible{background:var(--bg);outline:none}
+.tmenu button.on{background:var(--accentbg)}
+.tmenu .dot{width:12px;height:12px;background:var(--tc)}
+@media (prefers-color-scheme:dark){.tmenu .dot{background:var(--tcd,var(--tc))}}.tmenu .dot.no{border:1.5px solid var(--muted);background:none}
+.tmenu .tmt{flex:1;min-width:0;display:flex;flex-direction:column}
+.tmenu .tmt b{font-size:14px;font-weight:600}.tmenu small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmenu i{font-style:normal;width:14px;color:var(--accent);font-weight:700}
 /* tekst en pijltje in een leesbare variant van de tariefkleur */
 .tchip,.ptag{--ink:var(--tcl,var(--tc))}
 @media (prefers-color-scheme:dark){.tchip,.ptag{--ink:var(--tcd,var(--tc))}}
@@ -5114,15 +5124,41 @@ function cardHead(r) {
 }
 /* tarief op de dagkaart: tik op het label om een ander tarief te kiezen */
 /* onderaan de dagkaart: tarief (tik om te wijzigen) en het bedrag dat je moet factureren */
+// keuzes voor het tarief van een dagkaart: '' = standaard van het project, 'none' = geen tarief, anders een tarief-id
+function tOpts(r) {
+  const dd = tariff(project(r.p).tariffId), def = fitsP(dd, r.p) ? dd : null, val = tarVal(r.k);
+  return [{ v: '', label: def ? def.name + ' (standaard)' : 'Geen tarief', t: def }]
+    .concat(tariffsFor(project(r.p).clientId, r.p).filter(x => !def || x.id != def.id || val).map(x => ({ v: x.id, label: x.name, t: x })))
+    .concat(def ? [{ v: 'none', label: 'Geen tarief', t: null }] : []);
+}
+// eigen keuzemenu (de lijst van macOS/iOS toont geen kleuren): gekleurd bolletje, naam, prijs en een vinkje
+function tMenu(ev, k) {
+  ev.stopPropagation();
+  const old = $('tMenu'); if (old) { const same = old.dataset.k == k; old.remove(); if (same) return; }
+  const r = groups().find(g => g.k == k); if (!r) return;
+  const val = tarVal(k), b = ev.currentTarget.getBoundingClientRect(), m = document.createElement('div');
+  m.id = 'tMenu'; m.className = 'tmenu'; m.dataset.k = k; m.setAttribute('role', 'menu');
+  m.innerHTML = tOpts(r).map(o => `<button type="button" role="menuitemradio" aria-checked="${o.v == val}" class="${o.v == val ? 'on' : ''}" onclick="tPick('${k}','${o.v}')">
+    <span class="dot${o.t ? '' : ' no'}" style="${o.t ? tVars(tCol(o.t)) : ''}"></span><span class="tmt"><b>${esc(o.label)}</b>${o.t ? `<small>${esc(tariffDesc(o.t))}</small>` : ''}</span><i>${o.v == val ? '✓' : ''}</i></button>`).join('');
+  document.body.appendChild(m);
+  const w = Math.min(320, innerWidth - 16), h = m.offsetHeight;
+  m.style.width = w + 'px';
+  m.style.left = Math.max(8, Math.min(b.left, innerWidth - w - 8)) + 'px';
+  m.style.top = (b.bottom + 6 + m.offsetHeight > innerHeight - 8 ? Math.max(8, b.top - 6 - m.offsetHeight) : b.bottom + 6) + 'px';
+  (m.querySelector('.on') || m.querySelector('button')).focus({ preventScroll: true });
+}
+function tMenuClose() { const m = $('tMenu'); if (m) m.remove(); }
+function tPick(k, v) { tMenuClose(); if (v != tarVal(k)) cardTariff(k, v); }
+document.addEventListener('click', e => { if ($('tMenu') && !e.target.closest('#tMenu')) tMenuClose(); });
+document.addEventListener('keydown', e => { if (e.key == 'Escape' && $('tMenu')) { e.stopImmediatePropagation(); tMenuClose(); } }, true);
+addEventListener('scroll', () => tMenuClose(), true); addEventListener('resize', () => tMenuClose());
 function tariffRow(r) {
   const hasT = (D.tariffs || []).length && r.E.length;
   if (!hasT && !r.fac) return '';
   const t = tariff(r.tid), dd = tariff(project(r.p).tariffId), def = fitsP(dd, r.p) ? dd : null, a = tariffAmount(t, r.m, r.km);
   const val = tarVal(r.k);
-  const chip = hasT ? `<select class="tchip${t ? '' : ' none'}" style="${t ? tVars(tCol(t)) : '--tc:var(--muted)'}" aria-label="Tarief" onchange="cardTariff('${r.k}', this.value)">
-      <option value=""${val == '' ? ' selected' : ''}>${def ? esc(def.name) + ' (standaard)' : 'Geen tarief'}</option>
-      ${tariffsFor(project(r.p).clientId, r.p).filter(x => !def || x.id != def.id || val).map(x => `<option value="${x.id}"${val == x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
-      ${def ? `<option value="none"${val == 'none' ? ' selected' : ''}>Geen tarief</option>` : ''}</select>` : '<span></span>';
+  const cur = tOpts(r).find(o => o.v == val) || tOpts(r)[0];
+  const chip = hasT ? `<button type="button" class="tchip${t ? '' : ' none'}" style="${t ? tVars(tCol(t)) : '--tc:var(--muted)'}" aria-label="Tarief: ${esc(cur.label)}" aria-haspopup="menu" onclick="tMenu(event,'${r.k}')">${esc(cur.label)}</button>` : '<span></span>';
   const tot = a && t.kind == 'total';
   const parts = [tot ? `deel ${eur(r.ts)} van de totaalprijs ${eur(t.price)} (verdeeld over ${r.tn} ${r.tn == 1 ? 'dag' : 'dagen'})` : a ? (t.kind == 'day' ? 'tarief ' + eur(a.sum - a.kmSum) + (a.ot ? ' (incl. ' + a.ot + (a.ot == 1 ? ' overuur)' : ' overuren)') : '') : 'vaste prijs ' + eur(a.sum - a.kmSum)) : '',
     a && a.kmSum ? 'km ' + eur(a.kmSum) : '', r.rs ? 'verhuur ' + eur(r.rs) : '', r.xs ? 'onkosten ' + eur(r.xs) : ''].filter(Boolean);
