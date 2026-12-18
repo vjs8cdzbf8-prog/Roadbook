@@ -1534,6 +1534,7 @@ main{overflow-x:clip}
 .edrow small{font-size:13px;color:var(--muted);font-weight:400}
 .edrow em{font-style:normal;font-weight:600;white-space:nowrap;color:var(--accent)}
 .eds textarea{margin:0}
+.tmerge{display:flex;gap:8px;align-items:center}.tmerge select{flex:1;min-width:0;margin:0}.tmerge .ico{padding:9px 12px}
 .tcolinf{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:14px;color:var(--muted)}.tcolinf .dot{width:14px;height:14px;flex:none}
 /* iPhone (Safari): datum- en uurvakjes hebben een eigen minimale breedte en lopen anders buiten hun kader */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:42px;text-align:left}
@@ -6560,6 +6561,10 @@ function tariffFormHtml() {
     ${day ? '<p class="sm">Na de inbegrepen uren telt elk begonnen uur als overuur zodra je er zoveel minuten in zit.</p>' : ''}
     </section><section class="eds"><h4>Kleur</h4><p class="tcolinf"><span class="dot" style="background:${tColFor(cid, pid)}"></span>${cid && client(cid) ? 'Kleur van ' + esc(client(cid).name) + ' (pas je aan bij de klant)' : 'Vaste kleur voor algemene tarieven'}</p></section>
     <div class="row2"><button onclick="saveTariffForm()">Opslaan</button><button onclick="tClose()">Annuleren</button></div>
+    ${S.tEdit && mergeCands(S.tEdit).length ? `<section class="eds"><h4>Samenvoegen</h4>
+      <p class="sm" style="margin:0 0 6px">Dubbel tarief? Alle dagkaarten en projecten met dit tarief krijgen het tarief dat je hier kiest. Daarna wordt dit tarief verwijderd.</p>
+      <div class="tmerge"><select id="tfMerge" aria-label="Samenvoegen met">${mergeCands(S.tEdit).map(x => `<option value="${x.id}">${esc(x.name)} · ${esc(tariffDesc(x))}${tSame(tariff(S.tEdit), x) ? ' (zelfde prijzen)' : ''}</option>`).join('')}</select>
+      <button class="ico" onclick="mergeTariff('${S.tEdit}', $('tfMerge').value)">Samenvoegen</button></div></section>` : ''}
     ${S.tEdit ? `<button class="ico" style="color:var(--danger);margin-top:6px" onclick="delTariff('${S.tEdit}')">Tarief verwijderen</button>` : ''}
     <div id="tfErr" class="err"></div></div>`;
 }
@@ -6593,6 +6598,28 @@ function openTariff(id, cid, where, pid) {
   if (curView != 9) show(9);
   renderTariffs();
   setTimeout(() => $('tarForm').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+/* dubbele tarieven samenvoegen: kandidaten = andere tarieven die op dezelfde klant van toepassing zijn */
+const tSame = (a, b) => ['kind', 'price', 'hours', 'ot', 'grace', 'km'].every(f => String(a[f] == null ? '' : a[f]) === String(b[f] == null ? '' : b[f]));
+function mergeCands(id) {
+  const t = tariff(id); if (!t) return [];
+  return (D.tariffs || []).filter(x => x.id != id && (t.clientId ? !x.clientId || x.clientId == t.clientId : !x.clientId) && (!x.projectId || x.projectId == t.projectId))
+    .sort((a, b) => tSame(t, b) - tSame(t, a) || String(a.name).localeCompare(String(b.name)));
+}
+async function mergeTariff(from, to) {
+  const a = tariff(from), b = tariff(to); if (!a || !b) return;
+  const cards = (D.dayTariffs || []).filter(x => x.tariffId == from), projs = D.projects.filter(p => p.tariffId == from);
+  const pOf = k => String(k).split('|')[1];
+  const bad = cards.filter(x => !fitsP(b, pOf(x.key))).length + projs.filter(p => !fitsP(b, p.id)).length;
+  if (bad) return err('tfErr', `"${b.name}" past niet bij ${bad} dagkaart(en) of project(en) van "${a.name}". Kies een ander tarief.`);
+  if (!confirm(`Dit tarief samenvoegen met "${b.name}" (${tariffDesc(b)})?\n\n${cards.length} dagkaart(en) en ${projs.length} project(en) die nu dit tarief hebben, krijgen dat andere tarief. Daarna wordt dit tarief verwijderd.`)) return;
+  err('tfErr', 'Bezig met samenvoegen…');
+  try {
+    for (const p of projs) await call('updateProject', p.id, p.name, p.clientId, to);
+    for (const x of cards) await call('setCardTariff', x.key, to);
+    await act('deleteTariff', from);
+  } catch (e) { await load().catch(() => {}); return err('tfErr', 'Samenvoegen niet helemaal gelukt: ' + (e && e.message || e) + '. Probeer opnieuw: wat al overgezet is, blijft goed.'); }
+  tClose(); toast(`Samengevoegd: alles staat nu op "${b.name}"`);
 }
 async function delTariff(id) {
   if (!confirm('Dit tarief verwijderen? Dagkaarten en projecten met dit tarief krijgen geen tarief meer.')) return;
