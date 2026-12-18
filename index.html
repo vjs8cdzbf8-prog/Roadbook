@@ -1529,6 +1529,7 @@ main{overflow-x:clip}
 .edrow small{font-size:13px;color:var(--muted);font-weight:400}
 .edrow em{font-style:normal;font-weight:600;white-space:nowrap;color:var(--accent)}
 .eds textarea{margin:0}
+.tcolinf{display:flex;align-items:center;gap:8px;margin:2px 0 4px;font-size:14px;color:var(--muted)}.tcolinf .dot{width:14px;height:14px;flex:none}
 /* iPhone (Safari): datum- en uurvakjes hebben een eigen minimale breedte en lopen anders buiten hun kader */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:42px;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
@@ -4173,7 +4174,7 @@ async function pvNoteSave() {
 function pvTarHtml(p) {
   const c = client(p.clientId), T = tariffsFor(p.clientId, p.id), t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null, J = jsAttr;
   const own = (D.tariffs || []).filter(x => x.projectId == p.id && (!t || x.id != t.id));
-  const line = (x, tag) => `<div class="pvtl"><span class="dot" style="background:${x.color}"></span><span><b>${esc(x.name)}</b>${tag ? ` <span class="sm">${tag}</span>` : ''}<small>${esc(tariffDesc(x))}</small></span>
+  const line = (x, tag) => `<div class="pvtl"><span class="dot" style="background:${tCol(x)}"></span><span><b>${esc(x.name)}</b>${tag ? ` <span class="sm">${tag}</span>` : ''}<small>${esc(tariffDesc(x))}</small></span>
     <button class="ico pen" title="Tarief bewerken" aria-label="Tarief ${esc(x.name)} bewerken" onclick='openTariff(${J(x.id)},${J(c.id)},"pv")'></button></div>`;
   return `<div class="card pvtar"><h3>Tarief</h3>
     <label class="l" style="margin-top:0">Standaardtarief<select id="pvTar" onchange="pvTarSet(this.value)"><option value="">Geen standaardtarief</option>${T.map(x => `<option value="${x.id}"${t && x.id == t.id ? ' selected' : ''}>${esc(x.name)}${x.projectId ? ' (enkel dit project)' : x.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>
@@ -5112,7 +5113,7 @@ function tariffRow(r) {
   if (!hasT && !r.fac) return '';
   const t = tariff(r.tid), dd = tariff(project(r.p).tariffId), def = fitsP(dd, r.p) ? dd : null, a = tariffAmount(t, r.m, r.km);
   const val = tarVal(r.k);
-  const chip = hasT ? `<select class="tchip${t ? '' : ' none'}" style="--tc:${t ? t.color : 'var(--muted)'}" aria-label="Tarief" onchange="cardTariff('${r.k}', this.value)">
+  const chip = hasT ? `<select class="tchip${t ? '' : ' none'}" style="--tc:${t ? tCol(t) : 'var(--muted)'}" aria-label="Tarief" onchange="cardTariff('${r.k}', this.value)">
       <option value=""${val == '' ? ' selected' : ''}>${def ? esc(def.name) + ' (standaard)' : 'Geen tarief'}</option>
       ${tariffsFor(project(r.p).clientId, r.p).filter(x => !def || x.id != def.id || val).map(x => `<option value="${x.id}"${val == x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}
       ${def ? `<option value="none"${val == 'none' ? ' selected' : ''}>Geen tarief</option>` : ''}</select>` : '<span></span>';
@@ -6298,7 +6299,7 @@ function renderClients() {
   </div>
   <div class="card cblk ctar">
     <div class="cbh"><span class="tbico"></span><h3>Tarieven</h3><span class="sm">${own.length ? own.length + (own.length == 1 ? ' eigen tarief' : ' eigen tarieven') : 'standaardtarieven'}</span></div>
-    ${own.map(t => `<div class="line hd"><div><span class="dot" style="background:${t.color}"></span> <b>${esc(t.name)}</b>${projTag(t)}<br><span class="sm">${esc(tariffDesc(t))}</span></div>
+    ${own.map(t => `<div class="line hd"><div><span class="dot" style="background:${tCol(t)}"></span> <b>${esc(t.name)}</b>${projTag(t)}<br><span class="sm">${esc(tariffDesc(t))}</span></div>
       ${S.tWhere == 'c' && S.tEdit == t.id ? '' : `<button class="ico pen" onclick="openTariff('${t.id}', '${c.id}', 'c')" aria-label="Tarief ${esc(t.name)} bewerken" title="Bewerken"></button>`}</div>
       ${S.tWhere == 'c' && S.tEdit == t.id ? tariffFormHtml() : ''}`).join('') || '<p class="sm">Geen eigen tarieven; de standaardtarieven gelden.</p>'}
     ${S.tWhere == 'c' && S.tEdit === '' ? tariffFormHtml() : `<button class="ico tadd" onclick="openTariff('', '${c.id}', 'c')">+ Tarief voor ${esc(c.name)}</button>`}
@@ -6318,7 +6319,7 @@ function renderClients() {
             <button class="ico tadd" onclick="openTariff('', '${c.id}', 'c', '${p.id}')">+ Tarief enkel voor dit project</button></section>
             <div class="row2"><button onclick="saveProject('${p.id}')">Opslaan</button><button onclick="S.editP=null;render()">Annuleren</button></div><div id="epErr" class="err"></div>
             <button class="danger" onclick="delProject('${p.id}')">Project verwijderen</button></div>`
-        : `<div class="prj${p.id == S.selP ? ' psel' : ''}" data-p="${p.id}" style="--tc:${t ? t.color : 'var(--line)'}">
+        : `<div class="prj${p.id == S.selP ? ' psel' : ''}" data-p="${p.id}" style="--tc:${t ? tCol(t) : 'var(--line)'}">
             <div class="prj-main">
               <div class="prj-name">${p.nr ? `<span class="pnr">#${p.nr}</span> ` : ''}${esc(p.name)}</div>
               <div class="prj-meta"><span class="pm pmh">${hm(m)}</span><span class="pm pmd">${pg.length} ${pg.length == 1 ? 'dag' : 'dagen'}</span>${last ? `<span class="pm pml">laatst ${last.slice(8, 10)}/${last.slice(5, 7)}/${last.slice(2, 4)}</span>` : ''}</div>
@@ -6490,10 +6491,14 @@ function openSettings() {
 }
 
 // ---------- Tarieven (Settings) ----------
+// kleur van een tarief: tarief van een klant (of van een project van die klant) = kleur van die klant; algemeen tarief = vaste kleur
+const TGEN = '#6b7280';
+const tColFor = (cid, pid) => { const c = pid && project(pid) ? project(pid).clientId : cid; return c && D.clients.some(x => x.id == c) ? colorOf(client(c)) : TGEN; };
+const tCol = t => t ? tColFor(t.clientId, t.projectId) : 'var(--muted)';
 const TCOL = ['#e8590c', '#378add', '#1d9e75', '#7f77dd', '#d4537e', '#c08a1e', '#5f5e5a'];
 function renderTariffs() {
   const T = [...(D.tariffs || [])].sort(byName), used = id => D.projects.filter(p => p.tariffId == id).length;
-  const row = t => `<div class="line hd"><div><span class="dot" style="background:${t.color}"></span> <b>${esc(t.name)}</b>${projTag(t)}<br>
+  const row = t => `<div class="line hd"><div><span class="dot" style="background:${tCol(t)}"></span> <b>${esc(t.name)}</b>${projTag(t)}<br>
       <span class="sm">${esc(tariffDesc(t))}${used(t.id) ? ' · standaard bij ' + used(t.id) + ' project' + (used(t.id) == 1 ? '' : 'en') : ''}</span></div>
       <button class="ico pen" onclick="openTariff('${t.id}', '', 't')" aria-label="Tarief ${esc(t.name)} bewerken" title="Bewerken"></button></div>`;
   const q = ($('tarQ') ? $('tarQ').value : '').trim().toLowerCase(), hit = x => !q || String(x || '').toLowerCase().includes(q);
@@ -6537,7 +6542,7 @@ function tariffFormHtml() {
     ${kind == 'total' ? `<p class="sm">De totaalprijs wordt gelijk verdeeld over alle gewerkte dagen van het project. Komt er een dag bij, dan veranderen ook de bedragen van vorige dagen, zelfs als die al gefactureerd zijn.${cid ? '' : ' Kies eerst een klant en een project.'}</p>` : ''}
     <p class="sm">Per km rekent de app met de kilometers heen en terug van die dag. Leeg = geen kilometers aanrekenen.</p>
     ${day ? '<p class="sm">Na de inbegrepen uren telt elk begonnen uur als overuur zodra je er zoveel minuten in zit.</p>' : ''}
-    </section><section class="eds"><h4>Kleur</h4><div class="tcols">${TCOL.map(c => `<button type="button" class="tcol${c == (S.tCol || t.color) ? ' on' : ''}" style="background:${c}" aria-label="Kleur ${c}" onclick="S.tCol='${c}';tKeep();tRedraw()"></button>`).join('')}</div></section>
+    </section><section class="eds"><h4>Kleur</h4><p class="tcolinf"><span class="dot" style="background:${tColFor(cid, pid)}"></span>${cid && client(cid) ? 'Kleur van ' + esc(client(cid).name) + ' (pas je aan bij de klant)' : 'Vaste kleur voor algemene tarieven'}</p></section>
     <div class="row2"><button onclick="saveTariffForm()">Opslaan</button><button onclick="tClose()">Annuleren</button></div>
     ${S.tEdit ? `<button class="ico" style="color:var(--danger);margin-top:6px" onclick="delTariff('${S.tEdit}')">Tarief verwijderen</button>` : ''}
     <div id="tfErr" class="err"></div></div>`;
@@ -6557,7 +6562,7 @@ async function saveTariffForm() {
   try {
     await act('saveTariff', { id: S.tEdit || '', name: $('tfName').value, kind: $('tfKind').value, price: $('tfPrice').value,
       hours: $('tfHours') ? $('tfHours').value : '', ot: $('tfOt') ? $('tfOt').value : '', grace: $('tfGrace') ? $('tfGrace').value : '',
-      color: S.tCol || t.color || TCOL[0], clientId: $('tfClient').value, km: $('tfKm').value,
+      color: tColFor($('tfClient').value, pid), clientId: $('tfClient').value, km: $('tfKm').value,
       projectId: pid, def: $('tfDef') ? $('tfDef').checked : undefined });
   } catch (e) { return err('tfErr', String(e.message || e)); }
   tClose(); toast('Tarief bewaard');
