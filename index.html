@@ -5299,7 +5299,10 @@ function subPick(i) {
 }
 function subForm() {
   const { t, i, c } = S.sub, nw = i < 0;
+  // bestaande onkost: naar een andere dagkaart verplaatsen (gebeurt meteen, los van Opslaan)
+  const jobs = t == 'x' && c.id ? xJobs().filter(j => j.k != S.edit) : [];
   const fields = t == 'x' ? `
+    ${jobs.length ? `<label class="l">Verplaatsen naar job<select onchange="subMove(this.value)"><option value="">Kies een dagkaart…</option>${jobs.map(j => `<option value="${j.k}">${esc(dmShort(j.d) + ' · ' + pLabel(j.p))}</option>`).join('')}</select></label>` : ''}
     <label class="l">Omschrijving<input value="${esc(c.desc)}" oninput="S.sub.c.desc=this.value"></label>
     <label class="l">Bedrag (€)<input id="suA" inputmode="decimal" value="${esc(c.amt)}" oninput="S.sub.c.amt=this.value"></label>
     <h4>Bonnetje</h4>
@@ -5318,6 +5321,16 @@ function subForm() {
     <div id="suErr" class="err"></div></div>`);
   S.xId = null;
   if (t == 'x' && $('xRc')) { S.xId = c.id || null; loadXReceipt({ id: S.xId, receiptId: c.receiptId }); }
+}
+function subMove(k) {
+  if (!k) return;
+  const { i, c } = S.sub, x = D.expenses.find(y => y.id == c.id); if (!x) return;
+  const [d, p] = k.split('|'), amt = num(c.amt) > 0 ? num(c.amt) : Number(x.amount), desc = String(c.desc || '').trim();
+  const ch = { amount: amt, description: desc, projectId: p, date: new Date(d + 'T12:00:00').toISOString() };
+  if (!opt(dd => ({ expenses: patch(dd.expenses, [x.id], ch) }), e => alert('De onkost "' + desc + '" is niet verplaatst: ' + (e && e.message || e)),
+    'updateExpense', x.id, { amount: amt, description: desc, date: d, projectId: p, invoiced: isInv(x.invoiced) })) return;
+  S.draft.X.splice(i, 1);  // hoort niet meer bij deze dagkaart
+  subBack(); renderOverview(); toast('Onkost verplaatst naar ' + dmShort(d) + ' · ' + pLabel(p));
 }
 function subSet(f, v) { S.sub.c[f] = v; $('suS').textContent = eur(SUB.r.sum(S.sub.c)); }
 function subMat(id) { const m = mats().find(m => m.id == id); Object.assign(S.sub.c, { materialId: m.id, name: m.name, price: fmtP(m.price) }); subForm(); }
