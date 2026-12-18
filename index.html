@@ -1217,6 +1217,9 @@ main{overflow-x:clip}
 .dmini.is-inv .dms{background:#e6f4ec;color:#1d7a4f}
 .dmini .dmh{font-weight:700;text-align:right;white-space:nowrap}.dmini .dmk{color:var(--muted);text-align:left;white-space:nowrap}.dmini .dme{font-weight:700;color:var(--accent);text-align:right;white-space:nowrap}
 .dmini .dmm{display:none}
+.dmini .dmc b{flex-shrink:0;max-width:45%}
+.dmini .dmtag u{display:none;text-decoration:none}.dmini .dmtag b{font-weight:inherit}
+.dmini .dmtag{font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--accentbg);color:var(--accent);white-space:nowrap;flex:none;align-self:center}
 @media (max-width:899px){
  .dmini{grid-template-columns:44px minmax(0,1fr) auto auto;grid-template-areas:"d c s h" "d m m e";column-gap:12px;row-gap:2px;padding:8px 12px}
  .dmini .dmd{grid-area:d;align-self:center;font-size:13px}
@@ -1224,6 +1227,8 @@ main{overflow-x:clip}
  .dmini .dms{grid-area:s;justify-self:end;font-size:11px;padding:1px 7px}
  .dmini .dmh{grid-area:h}.dmini .dme{grid-area:e;font-size:13px}
  .dmini .dmk,.dmini .dmx{display:none}
+ .dmini .dmc .dmtag{display:none}.dmini .dmm .dmtag{margin-left:6px;font-size:10px;padding:0 6px}.dmini .dmtag b{display:none}.dmini .dmtag u{display:inline}
+ .dmini .dmm{display:flex!important;align-items:center;min-width:0}.dmini .dmm>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
  .dmini .dmm{grid-area:m;display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 /* agendanotities: rustig maar met wat kleur; geen kaders of gekleurde balken */
@@ -5153,15 +5158,17 @@ function dayMini(r) {
   const pr = project(r.p), d = new Date(r.day + 'T12:00:00');
   const dt = r.day.slice(8, 10) + '/' + r.day.slice(5, 7);
   const on = r.E.length ? r.E.every(e => S.sel.has(e.id)) : S.selXDay.has(r.k);
+  // tagjes: onkosten en verhuur van die dagkaart, met het bedrag
+  const tags = (r.X.length ? `<i class="dmtag" title="Onkosten"><u>🧾 </u><b>Onkosten </b>${eur(r.xs)}</i>` : '') + (r.R.length ? `<i class="dmtag" title="Verhuur"><u>📦 </u><b>Verhuur </b>${eur(r.rs)}</i>` : '');
   return `<div class="dmini ${r.inv ? 'is-inv' : 'is-open'}${on ? ' sel' : ''}" style="--cc:${colorOf(client(pr.clientId))}" onclick="openEdit('${r.k}')" role="button" tabindex="0">
     <label class="dmx" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Selecteren"${on ? ' checked' : ''} onchange="miniSel('${r.k}',this.checked)"></label>
     <span class="dmd">${esc(dt)}</span>
-    <span class="dmc"><b>${esc(client(pr.clientId).name)}</b><span>${esc(pr.name)}</span></span>
+    <span class="dmc"><b>${esc(client(pr.clientId).name)}</b><span>${esc(pr.name)}</span>${tags}</span>
     <span class="dmk">${r.km ? fmtKm(r.km) + ' km' : ''}</span>
     <span class="dms">${r.inv ? 'Gefactureerd' : 'Open'}</span>
     <span class="dmh">${hm(r.m)}</span>
     <span class="dme">${eur(r.fac)}</span>
-    <span class="dmm">${esc(pr.name)}${r.km ? ' · ' + fmtKm(r.km) + ' km' : ''}</span></div>`;
+    <span class="dmm"><span>${esc(pr.name)}${r.km ? ' · ' + fmtKm(r.km) + ' km' : ''}</span>${tags}</span></div>`;
 }
 function dayCard(r) {
   const note = noteOf(r.k);
