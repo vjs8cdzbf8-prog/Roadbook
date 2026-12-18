@@ -4780,10 +4780,12 @@ async function addExp() {
   err('expErr');
   haptic.tick(); $('expAdd').disabled = true; $('expAdd').textContent = 'Bezig…';
   try {
-    const file = await readImg(S.expFile);
+    const file = await readImg(S.expFile), had = new Set(D.expenses.map(x => x.id));
     await act('addExpense', p, a, $('expDesc').value.trim(), file);
     $('expAmt').value = ''; $('expDesc').value = ''; clearExpPhoto();
-    S.expOpen = false; render(); toast('Onkost toegevoegd');
+    // geen lopende timer: de server hangt de onkost aan de job die net gedaan is (zelfde dag), anders aan de volgende job
+    const nx = D.expenses.find(x => !had.has(x.id)), je = nx && nx.entryId && nx.entryId != 'next' && !running() ? D.entries.find(e => e.id == nx.entryId) : null;
+    S.expOpen = false; render(); toast(je ? 'Onkost toegevoegd aan de job van ' + dmShort(ymd(new Date(je.start))) : 'Onkost toegevoegd');
   } finally { $('expAdd').disabled = false; $('expAdd').textContent = '+ Toevoegen'; }
 }
 async function toggleReceipt(id) {
@@ -5759,13 +5761,23 @@ async function calNewSave() {
 // Let op: Google knipt bij het serveren soms tekst na een dubbele slash weg, vandaar 'https:/' + '/'
 const driveView = id => 'https:/' + '/drive.google.com/open?id=' + id;
 const pdfFrame = id => 'https:/' + '/drive.google.com/file/d/' + id + '/preview';  // Google Drive toont de PDF (alle pagina's)
+function xJobs() {
+  const from = dAdd(ymd(new Date()), -60), seen = {}, L = [];
+  D.entries.filter(e => e.end && ymd(e.start) >= from).sort((a, b) => String(b.start).localeCompare(String(a.start))).forEach(e => {
+    const k = ymd(e.start) + '|' + e.projectId; if (seen[k] || !project(e.projectId).id) return; seen[k] = 1; L.push({ k, d: ymd(e.start), p: e.projectId }); });
+  return L;
+}
+function xMove(k) { if (!k) return; const [d, p] = k.split('|'); $('xDate').value = d; $('xProj').value = p; }
 function openX(id) {
   const x = D.expenses.find(x => x.id == id);
   if (!x) return;
   S.xId = id; S.xDel = false;
   const ps = [...D.projects].sort((a, b) => pLabel(a.id).localeCompare(pLabel(b.id)));
+  // dagkaarten van de laatste 60 dagen (nieuwste eerst): een andere kiezen zet datum en project van de onkost
+  const jobs = xJobs(), cur = ymd(x.date) + '|' + x.projectId;
   $('xModal').innerHTML = `<div class="modal card" role="dialog" aria-label="Onkost bewerken">
     <div class="hd"><h3 style="margin:0">Onkost</h3><button class="ico" onclick="closeX()" aria-label="Sluiten">✕</button></div>
+    ${jobs.length ? `<label class="l">Verplaatsen naar job<select id="xJob" onchange="xMove(this.value)"><option value="">Kies een dagkaart…</option>${jobs.map(j => `<option value="${j.k}"${j.k == cur ? ' selected' : ''}>${esc(dmShort(j.d) + ' · ' + pLabel(j.p))}</option>`).join('')}</select></label>` : ''}
     <label class="l">Omschrijving<input id="xDesc"></label>
     <div class="row2"><label class="l" style="flex:1">Bedrag (€)<input id="xAmt" inputmode="decimal"></label>
       <label class="l" style="flex:1">Datum<input type="date" id="xDate"></label></div>
