@@ -4396,7 +4396,8 @@ const NEXT = 'next|';
 const draft = () => D.draft || {};
 function activeCardKey() { const r = running(); return r ? cardKey(r) : NEXT; }
 /* onkosten en verhuur van het Timer-scherm: van de lopende job, anders klaargezet voor de volgende */
-const timerItems = L => { const r = running(); return (L || []).filter(x => r ? x.entryId == r.id : x.entryId == 'next' && !isInv(x.invoiced)); };
+// bij de lopende job: zelfde job en project, en niet van vóór de startdag (een onkost die naar een eerdere dagkaart verplaatst is, hoort er niet meer bij)
+const timerItems = L => { const r = running(); return (L || []).filter(x => r ? x.entryId == r.id && x.projectId == r.projectId && ymd(x.date) >= ymd(r.start) : x.entryId == 'next' && !isInv(x.invoiced)); };
 function putDraft(ch) { D.draft = Object.assign({}, draft(), ch); return call('saveDraft', ch); }
 function pickedProj() {
   if (STALE || running()) return;
