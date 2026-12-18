@@ -1351,6 +1351,7 @@ main{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){.menudd:not([hidden]),.menudd:not([hidden])>*,.menudd.closing,.menudd.closing>*{animation:none}#menuBtn .mb path{transition:none}}
 /* ---------- dagkaart op gsm ("meer info"): datumtegel, vakjes en balk met tarief en bedrag ---------- */
 .dcm{display:none}
+@media (prefers-color-scheme:dark){.dcm .dct.soft{--ink:var(--tcd,var(--tc))}}
 @media (max-width:899px){
  #days .day.has-dcm:not(.editing){display:block;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}
  #days .day.has-dcm:not(.editing)>*:not(.dcm){display:none!important}
@@ -1364,6 +1365,12 @@ main{overflow-x:clip}
  #days .dcm .dck input{-webkit-appearance:none;appearance:none;display:block;width:20px;height:20px;margin:0;border-radius:6px;border:1.5px solid var(--tfg);opacity:.8;background:none;cursor:pointer}
  #days .dcm .dck input:checked{opacity:1;background:var(--tfg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%231b1d20%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
  #days .dcm .dct.lt .dck input:checked{opacity:1;background:var(--tfg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
+ /* zachte tegel: lichte tint van de klantkleur met een gekleurd lijntje rechts */
+ .dcm .dct.soft{--ink:var(--tcl,var(--tc));background:color-mix(in srgb,var(--tbg) 20%,var(--card));box-shadow:inset -3px 0 0 var(--tbg)}
+ .dcm .dct.soft .wd,.dcm .dct.soft .mn{color:var(--ink);opacity:1}
+ .dcm .dct.soft .dn{color:var(--text)}
+ #days .dcm .dct.soft .dck input{border-color:var(--muted)}
+ #days .dcm .dct.soft .dck input:checked{border-color:var(--tbg);background:var(--tbg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
  .dcm .dcb{padding:9px 12px 8px;min-width:0}
  .dcm .dch{display:flex;gap:10px;align-items:flex-start}
  .dcm .who{flex:1;min-width:0}
@@ -5347,7 +5354,7 @@ function dayCardM(r) {
   const km = r.km ? fmtKm(r.km) + ' km' : allPU(r) ? 'Pickup' : '';
   const bar = tariffRow(r);
   return `<div class="dcm${bar ? '' : ' nobar'}">
-    <div class="dct${dcmInk(cc) == '#fff' ? '' : ' lt'}" style="--tbg:${cc};--tfg:${dcmInk(cc)}"><span class="wd">${esc(wd)}</span><span class="dn">${d.getDate()}</span><span class="mn">${esc(mn)}</span>
+    <div class="dct soft" style="--tbg:${cc};--tfg:var(--text);${tVars(cc)}"><span class="wd">${esc(wd)}</span><span class="dn">${d.getDate()}</span><span class="mn">${esc(mn)}</span>
       <label class="dck" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Dagkaart selecteren"${on ? ' checked' : ''} onchange="miniSel('${r.k}',this.checked)"></label></div>
     <div class="dcb"><div class="dch"><div class="who"><div class="cl">${esc(client(pr.clientId).name)}</div><div class="pr">${esc(pr.name)}</div></div>
       <div class="sth"><label class="sdw ${r.inv ? 'i' : 'o'}"><span>${r.inv ? 'Gefactureerd' : 'Open'}</span>${statusSel(r)}</label>${tm ? `<span class="tm">${tm}</span>` : ''}</div></div>
