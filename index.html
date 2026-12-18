@@ -922,6 +922,8 @@ button.tchip{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:el
 @media (prefers-color-scheme:dark){.tmenu .dot{background:var(--tcd,var(--tc))}}.tmenu .dot.no{border:1.5px solid var(--muted);background:none}
 .tmenu .tmt{flex:1;min-width:0;display:flex;flex-direction:column}
 .tmenu .tmt b{font-size:14px;font-weight:600}.tmenu small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmenu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.tmenu .tmh{padding:4px 10px 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.tmenu .tmh.sep{display:none}
 .tmenu i{font-style:normal;width:14px;color:var(--accent);font-weight:700}
 /* tekst en pijltje in een leesbare variant van de tariefkleur */
 .tchip,.ptag{--ink:var(--tcl,var(--tc))}
@@ -5138,8 +5140,12 @@ function tMenu(ev, k) {
   const r = groups().find(g => g.k == k); if (!r) return;
   const val = tarVal(k), b = ev.currentTarget.getBoundingClientRect(), m = document.createElement('div');
   m.id = 'tMenu'; m.className = 'tmenu'; m.dataset.k = k; m.setAttribute('role', 'menu');
-  m.innerHTML = tOpts(r).map(o => `<button type="button" role="menuitemradio" aria-checked="${o.v == val}" class="${o.v == val ? 'on' : ''}" onclick="tPick('${k}','${o.v}')">
-    <span class="dot${o.t ? '' : ' no'}" style="${o.t ? tVars(tCol(o.t)) : ''}"></span><span class="tmt"><b>${esc(o.label)}</b>${o.t ? `<small>${esc(tariffDesc(o.t))}</small>` : ''}</span><i>${o.v == val ? '✓' : ''}</i></button>`).join('');
+  // eerst de tarieven van de klant, dan (na een lijntje) de algemene, onderaan "Geen tarief"
+  const grp = o => !o.t ? 2 : o.t.clientId ? 0 : 1, cn = client(project(r.p).clientId).name;
+  const L = tOpts(r).map((o, i) => ({ o, i, g: grp(o) })).sort((a, b) => a.g - b.g || a.i - b.i);
+  const head = g => g == 0 ? `<div class="tmh">Tarieven van ${esc(cn)}</div>` : g == 1 ? '<div class="tmh">Algemene tarieven</div>' : '<div class="tmh sep"></div>';
+  m.innerHTML = L.map(({ o, g }, j) => (j == 0 || L[j - 1].g != g ? (j ? '<hr>' : '') + head(g) : '') + `<button type="button" role="menuitemradio" aria-checked="${o.v == val}" class="${o.v == val ? 'on' : ''}" onclick="tPick('${k}','${o.v}')">
+    <span class="dot${o.t ? '' : ' no'}" style="${o.t ? tVars(tCol(o.t)) : ''}"></span><span class="tmt"><b>${esc(o.label)}</b>${o.t ? `<small>${esc(tariffDesc(o.t))}</small>` : ''}</span><i>${o.v == val ? '✓' : ''}</i></button>`).join('').replace('<hr><div class="tmh sep"></div>', '<hr>').replace(/^<div class="tmh sep"><\/div>/, '');
   document.body.appendChild(m);
   const w = Math.min(320, innerWidth - 16), h = m.offsetHeight;
   m.style.width = w + 'px';
