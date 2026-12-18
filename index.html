@@ -1497,6 +1497,46 @@ main{overflow-x:clip}
 #pvList .lv .pl.on .pln{font-weight:700}
 @media (max-width:899px){ #pvList .pll{grid-template-columns:minmax(0,1fr) auto;row-gap:2px} #pvList .pll .plc{grid-column:1} #pvList .pll .pld{grid-column:2;grid-row:1;text-align:right} #pvList .pll .plh{grid-column:2;grid-row:2} }
 #pvFiles{margin-bottom:12px}
+
+/* dagkaart bewerken: vanzelf bewaren, nette blokken */
+.day.editing .edtop{cursor:pointer;border-radius:10px;margin:-4px -4px 0;padding:4px}
+@media (hover:hover){.day.editing .edtop:hover{background:var(--bg)}}
+.edhint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px;padding:8px 10px 8px 12px;border-radius:10px;background:var(--okbg);color:var(--ok);font-size:14px;font-weight:500}
+.edhint .edclose{width:auto;margin:0;padding:6px 16px;font-size:14px;font-weight:600;background:var(--card);border-color:var(--line);color:var(--text)}
+.eds{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.eds h4{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.eds label:not(.chk){display:block;font-size:13px;color:var(--muted);min-width:0}
+.eds label:not(.chk)>input,.eds label:not(.chk)>select{color:var(--text);margin-top:3px}
+.edg3,.edg2{display:grid;gap:4px 10px;align-items:end}
+.edg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.edg2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.edjob{padding:10px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.edjob input,.edjob select{background:var(--card)}
+.eddur{display:flex;flex-direction:column;font-size:13px;color:var(--muted);padding-bottom:4px}
+.eddur b{font-size:18px;color:var(--text);line-height:38px}
+.edkm{display:flex;align-items:flex-end;gap:6px;min-width:0}
+.edkm label{flex:1}
+.edkm .ico{margin:4px 0;padding:9px 10px;height:40px}
+.edtrip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:6px}
+.edtrip .chk{margin:6px 0}
+.edtrip .edcp{flex:1 1 220px}
+.edlink{width:auto;margin:8px 0 0;padding:2px 0;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:2px}
+.edlink.danger{color:var(--danger)}
+.edjob.eddel{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted)}
+.edjob.eddel .edlink{margin:0;color:var(--accent)}
+.edrow{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:11px 12px;margin:0 0 8px}
+.edrow>span{display:flex;flex-direction:column;min-width:0}
+.edrow small{font-size:13px;color:var(--muted);font-weight:400}
+.edrow em{font-style:normal;font-weight:600;white-space:nowrap;color:var(--accent)}
+.eds textarea{margin:0}
+@media (max-width:899px){
+  .edg3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .edg3>:first-child:nth-last-child(3){grid-column:1/-1}
+  .edjob .edg3>:first-child:nth-last-child(3){grid-column:auto}
+  .edjob .edg3 .eddur{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px;padding:2px 0 8px}
+  .edjob .edg3 .eddur b{line-height:1.4;font-size:16px}
+  .edg2{grid-template-columns:1fr}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&display=swap" rel="stylesheet">
@@ -2302,6 +2342,7 @@ document.addEventListener('touchstart', () => {}, { passive: true });  // zodat 
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => haptic.tick()));
 const LOC_HTML = $('locBtn').innerHTML;  /* knop 'Mijn locatie' met oranje icoon */
 function show(v) {
+  if (S.edit && v != 2 && v != 10 && !S.calEd) closeEdit();  // ander scherm: openstaande dagkaart bewaren
   const prev = curView || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].find(n => !$('v' + n).hidden) || 0; curView = v;
   if (prev && prev != v && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
     const el = $('v' + v); el.classList.remove('vin-r', 'vin-l'); void el.offsetWidth;
@@ -4549,7 +4590,7 @@ function followRunning() {
   const p = D.projects.find(x => x.id == r.projectId);
   if (p) { S.cli = p.clientId; S.proj[p.clientId] = p.id; }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flushNote(); flushLoc(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flushNote(); flushLoc(); if (S.edit && S.draft) closeEdit(); } });
 // ---------- carpool ----------
 // Afspreekpunt van de lopende job (of klaargezet voor de volgende). De km gaan dan naar het afspreekpunt en terug;
 // de locatie blijft de werkplek, zodat de dagvergoeding (binnen- of buitenland) daarop gebaseerd blijft.
@@ -5112,8 +5153,9 @@ function cardTap(ev, k) {
   openEdit(k);
 }
 // tik op een dagkaart: meteen het bewerkformulier, en ernaar scrollen
-function openEdit(k) {
-  if (S.edit && S.edit != k && !confirm('Je bent een andere dagkaart aan het bewerken. Die wijzigingen niet bewaren?')) return;
+async function openEdit(k) {
+  if (S.edit == k) return closeEdit();  // nog eens op dezelfde kaart = sluiten
+  if (S.edit && !(await closeEdit())) return;  // eerst de vorige kaart bewaren
   startEdit(k);
   setTimeout(() => { const el = document.querySelector('#days .day.editing'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
 }
@@ -5148,7 +5190,7 @@ async function cardTariff(k, v) { await act('setCardTariff', k, v); }
 
 // compacte weergave van het overzicht: enkel datum, klant, project, open/gefactureerd, uren, km en bedrag
 function ovMini() { if (S.mini == null) try { S.mini = localStorage.getItem('ovMini') == '1'; } catch (e) { S.mini = false; } return S.mini; }
-function setMini(v) { S.mini = v; try { localStorage.setItem('ovMini', v ? '1' : '0'); } catch (e) {} S.edit = null; renderOverview(); }
+async function setMini(v) { if (S.edit && !(await closeEdit())) return; S.mini = v; try { localStorage.setItem('ovMini', v ? '1' : '0'); } catch (e) {} renderOverview(); }
 // vinkje in de compacte weergave: selecteert alle jobs van die dagkaart (of de dag zonder jobs)
 function miniSel(k, on) {
   const r = groups().find(g => g.k == k); if (!r) return;
@@ -5189,34 +5231,44 @@ function dayCard(r) {
 
 function editCard(r) {
   const d = S.draft;
-  return `<div class="day editing">${cardHead(r)}
-    <div class="te"><div class="tgrid" style="margin-bottom:8px">
-      <label>Datum<input type="date" id="edDay" value="${d.day}" required onchange="S.draft.day=this.value"></label></div><div class="tgrid">
-      <label>Klant<select id="edCli" onchange="dClient(this.value)">${[...D.clients].sort(byName).map(c =>
-        `<option value="${c.id}"${c.id == d.cli ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-      <label>Project<select id="edProj" onchange="S.draft.proj=this.value">${dProjOpts(d)}</select></label></div></div>
-    <h4>Job Time:</h4>
-    ${r.E.map(e => { const t = d.times[e.id];
+  // bovenaan tikken (niet op de status) = sluiten; alles wordt dan vanzelf bewaard
+  return `<div class="day editing"><div class="edtop" onclick="edTap(event)" title="Tik om te sluiten">${cardHead(r)}</div>
+    <div class="edhint"><span>✓ Wordt vanzelf bewaard</span><button class="edclose" onclick="closeEdit()">Sluiten</button></div>
+    <section class="eds"><h4>Dag en project</h4>
+      <div class="edg3"><label>Datum<input type="date" id="edDay" value="${d.day}" required onchange="S.draft.day=this.value"></label>
+        <label>Klant<select id="edCli" onchange="dClient(this.value)">${[...D.clients].sort(byName).map(c =>
+          `<option value="${c.id}"${c.id == d.cli ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>Project<select id="edProj" onchange="S.draft.proj=this.value">${dProjOpts(d)}</select></label></div></section>
+    <section class="eds"><h4>${r.E.length == 1 ? 'Job' : 'Jobs'}</h4>
+    ${r.E.map(e => { const t = d.times[e.id], tr = d.trip[e.id], pu = isPU(tr.cp);
       return d.delE.includes(e.id)
-        ? `<div class="te hd"><s class="sm">${t[0]} – ${t[1]}</s><button class="ico" onclick="dTog('delE','${e.id}')">Terug</button></div>`
-        : `<div class="te"><div class="tgrid">
-             <label>Begin<input type="time" value="${t[0]}" oninput="dSet('${e.id}',0,this.value)"></label>
-             <label>Einde<input type="time" value="${t[1]}" oninput="dSet('${e.id}',1,this.value)"></label></div>
-           <div class="tgrid" style="margin-top:6px">
-             <label>Locatie<input value="${esc(d.trip[e.id].loc)}" oninput="S.draft.trip['${e.id}'].loc=this.value"></label>
-             <label>Km heen en terug<input id="km-${e.id}" inputmode="decimal" value="${d.trip[e.id].km}" oninput="S.draft.trip['${e.id}'].km=this.value"></label></div>
-           <label class="chk" style="margin-top:6px"><input type="checkbox"${isPU(d.trip[e.id].cp) ? ' checked' : ''} onchange="puEdit('${e.id}', this.checked)"> ${puIco('', 14)}Pickup <span class="sm">(opgehaald, niet zelf gereden: 0 km)</span></label>
-           <label class="l" style="margin-top:6px"${isPU(d.trip[e.id].cp) ? ' hidden' : ''}>${carIco('', 14)}Carpool vanaf <span class="sm">(leeg = zelf gereden)</span><input list="cpList" value="${esc(isPU(d.trip[e.id].cp) ? '' : d.trip[e.id].cp)}" placeholder="Bv. carpoolparking Lummen" oninput="S.draft.trip['${e.id}'].cp=this.value"></label>
-           <datalist id="cpList">${(D.spots || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-           <div class="hd"><span class="sm">Duur: <b id="dur-${e.id}">${durTxt(t)}</b> <button class="ico" onclick="kmCalc('${e.id}')">Km berekenen</button></span>
-           <button class="ico" onclick="dTog('delE','${e.id}')">Job verwijderen</button></div></div>`; }).join('') || '<p class="sm">Geen jobs.</p>'}
-    ${subRow('x')}
-    ${subRow('r')}
-    <h4>Notities</h4>
-    <textarea rows="3" placeholder="Bv. wat er gedaan is of afspraken met de klant" oninput="S.draft.note=this.value">${esc(d.note)}</textarea>
-    <div class="row2"><button id="edSave" onclick="saveEdit()">Opslaan</button><button onclick="S.edit=null;S.draft=null;render()">Annuleren</button></div>
+        ? `<div class="edjob eddel"><s>${t[0]} – ${t[1]}${tr.loc ? ' · ' + esc(tr.loc) : ''}</s><button class="edlink" onclick="dTog('delE','${e.id}')">Toch behouden</button></div>`
+        : `<div class="edjob">
+           <div class="edg3"><label>Begin<input type="time" value="${t[0]}" oninput="dSet('${e.id}',0,this.value)"></label>
+             <label>Einde<input type="time" value="${t[1]}" oninput="dSet('${e.id}',1,this.value)"></label>
+             <div class="eddur"><span>Duur</span><b id="dur-${e.id}">${durTxt(t)}</b></div></div>
+           <div class="edg2"><label>Locatie<input value="${esc(tr.loc)}" placeholder="Waar was de job?" oninput="S.draft.trip['${e.id}'].loc=this.value"></label>
+             <div class="edkm"><label>Km heen en terug<input id="km-${e.id}" inputmode="decimal" value="${tr.km}" oninput="S.draft.trip['${e.id}'].km=this.value"></label>
+               <button class="ico" onclick="kmCalc('${e.id}')" title="Km berekenen vanaf je thuisadres">Berekenen</button></div></div>
+           <div class="edtrip"><label class="chk"><input type="checkbox"${pu ? ' checked' : ''} onchange="puEdit('${e.id}', this.checked)"> ${puIco('', 14)}Pickup <span class="sm">· niet zelf gereden</span></label>
+             ${pu ? '' : `<label class="edcp">${carIco('', 14)}Carpool vanaf<input list="cpList" value="${esc(tr.cp)}" placeholder="Leeg = zelf gereden" oninput="S.draft.trip['${e.id}'].cp=this.value"></label>`}</div>
+           <button class="edlink danger" onclick="dTog('delE','${e.id}')">Job verwijderen</button></div>`; }).join('') || '<p class="sm">Geen jobs op deze dag.</p>'}
+    <datalist id="cpList">${(D.spots || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist></section>
+    <section class="eds"><h4>Onkosten en verhuur</h4>${edRow('x')}${edRow('r')}</section>
+    <section class="eds"><h4>Notities</h4>
+    <textarea rows="3" placeholder="Bv. wat er gedaan is of afspraken met de klant" oninput="S.draft.note=this.value">${esc(d.note)}</textarea></section>
     <div id="editErr" class="err"></div></div>`;
 }
+// rij voor onkosten (x) of verhuur (r): tik om de lijst te openen
+function edRow(t) {
+  const L = subList(t).filter(x => !x.del), del = subList(t).length - L.length, n = L.length;
+  const what = t == 'x' ? (n == 1 ? '1 onkost' : n + ' onkosten') : (n == 1 ? '1 item' : n + ' items');
+  return `<button class="edrow" onclick="subOpen('${t}')"><span><b>${SUB[t].title}</b><small>${n ? what : 'Nog niets'}${del ? ' · ' + del + ' te verwijderen' : ''}</small></span><em>${n ? eur(subSum(t)) : '+ Toevoegen'} ›</em></button>`;
+}
+// tik bovenaan op de kaart (niet op de status of het tarief) = sluiten en bewaren
+function edTap(ev) { if (ev.target.closest('select,input,button,a,label,.tsum')) return; closeEdit(); }
+// bewerken stoppen: wijzigingen bewaren (zonder te vragen); lukt dat niet (bv. geen project), dan blijft de kaart open
+async function closeEdit() { if (!S.edit || !S.draft) return true; return await saveEdit(true); }
 
 // einduur vóór het beginuur = middernacht voorbij, de job eindigt de volgende dag
 const durMin = t => { const m = toMin(t[1]) - toMin(t[0]); return m > 0 ? m : m + 1440; };
@@ -5290,7 +5342,7 @@ function subOpen(t) {
     `<div class="hd line"><b>Totaal</b><b>${eur(subSum(t))}</b></div>
     ${t == 'x' || mats().length ? `<button onclick="subPick(-1)">+ Nieuwe ${o.one}</button>` : '<p class="sm">Voeg eerst materiaal toe in Inventory.</p>'}
     <button onclick="closeModal()">Klaar</button>
-    <p class="sm">Wijzigingen worden bewaard als je op de dagkaart op Opslaan klikt.</p></div>`);
+    <p class="sm">Wordt bewaard zodra je de dagkaart sluit.</p></div>`);
 }
 function subPick(i) {
   const t = S.sub.t, m = mats()[0];
@@ -5390,16 +5442,19 @@ function applyDay(d, c) {
   const N = d.notes.filter(n => !(eid ? keyId(n.key) == eid || (first && n.key == keyDP(c.key)) : n.key == c.key || n.key == key)).concat(note ? [{ key, note }] : []);
   return { entries: E, expenses: X, rentals: R, notes: N, dayTariffs: T };
 }
+// bewaren gebeurt bij het sluiten van de kaart (geen Opslaan-knop meer); geeft true als de kaart dicht mag
 async function saveEdit() {
   const r = groups().find(g => g.k == S.edit), d = S.draft, times = [];
-  if (!d.proj) return err('editErr', projsOf(d.cli).length ? 'Kies een project.' : 'Deze klant heeft nog geen project. Maak het eerst aan bij Klanten.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.day || '')) return err('editErr', 'Kies een datum.');
+  if (!r || !d) { S.edit = null; S.draft = null; render(); return true; }
+  const no = m => { err('editErr', m); const el = $('editErr'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; };
+  if (!d.proj) return no(projsOf(d.cli).length ? 'Kies een project.' : 'Deze klant heeft nog geen project. Maak het eerst aan bij Klanten.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.day || '')) return no('Kies een datum.');
   const newDay = d.day != r.day;
   for (const e of r.E) {
     if (d.delE.includes(e.id)) continue;
     const t = d.times[e.id];
-    if (!t[0] || !t[1]) return err('editErr', 'Vul het begin- en einduur in.');
-    if (t[0] == t[1]) return err('editErr', 'Begin- en einduur zijn gelijk.');
+    if (!t[0] || !t[1]) return no('Vul het begin- en einduur in.');
+    if (t[0] == t[1]) return no('Begin- en einduur zijn gelijk.');
     const tr = d.trip[e.id];
     if (newDay || t[0] != hhmm(e.start) || t[1] != hhmm(e.end) || tr.loc != (e.location || '') || tr.cp.trim() != (e.carpool || '') || String(tr.km) != String(e.km == null ? '' : e.km)) {
       const s = new Date(d.day + 'T' + t[0] + ':00'), en = new Date(d.day + 'T' + t[1] + ':00');
@@ -5410,13 +5465,16 @@ async function saveEdit() {
   const liveX = d.X.filter(x => !x.del), delX = d.X.filter(x => x.del).map(x => x.id);
   const rent = d.rent.filter(x => !x.del), delRent = d.rent.filter(x => x.del).map(x => x.id);
   const rows = rent.filter(x => x.ch).map(x => ({ id: x.id, materialId: x.materialId, qty: num(x.qty), price: num(x.price) }));
-  if ((d.delE.length || delX.length || delRent.length) && !confirm('De doorstreepte items definitief verwijderen?')) return;
   const moved = d.proj != r.p || newDay, not = L => x => !L.includes(x.id), ids = L => L.map(x => x.id);
+  // niets gewijzigd: gewoon sluiten
+  if (!moved && !times.length && !rows.length && !d.delE.length && !delX.length && !delRent.length && !liveX.some(x => x.ch) && d.note.trim() == (noteOf(r.k) || '').trim()) {
+    S.edit = null; S.draft = null; render(); return true; }
   if (moved && !r.E.length && groups().some(g => g.day == d.day && g.p == d.proj) &&
-      !confirm('Op ' + fmtDay(d.day) + ' bestaat al een dagkaart van ' + pLabel(d.proj) + '. Beide samenvoegen?')) return;
+      !confirm('Op ' + fmtDay(d.day) + ' bestaat al een dagkaart van ' + pLabel(d.proj) + '. Beide samenvoegen?')) return false;
   const move = moved ? { projectId: d.proj, day: d.day, entries: ids(r.E.filter(not(d.delE))), expenses: ids(liveX.filter(x => x.id)), rentals: ids(rent.filter(x => x.id)) } : null;
   err('editErr');
-  haptic.tick(); const b = $('edSave'); b.disabled = true; b.textContent = 'Bezig…';  // niet twee keer kunnen toevoegen
+  if (S.edSaving) return false; S.edSaving = true;  // niet twee keer bewaren
+  haptic.tick();
   try {
   const exp = [];
   for (const x of liveX.filter(x => x.ch)) exp.push({ id: x.id, amount: num(x.amt), description: x.desc.trim(),
@@ -5432,11 +5490,13 @@ async function saveEdit() {
     }, 'saveDay', body)) throw new Error('even geduld, er wordt nog opgeslagen');
   }
   } catch (e) {
-    if ($('edSave')) { $('edSave').disabled = false; $('edSave').textContent = 'Opslaan'; }
-    return err('editErr', 'Niet opgeslagen: ' + (e && e.message || e));
+    S.edSaving = false;
+    return no('Niet opgeslagen: ' + (e && e.message || e));
   }
+  S.edSaving = false;
   S.edit = null; S.draft = null; render();
-  if (moved) toast('Verplaatst naar ' + [newDay ? fmtDay(d.day) : '', d.proj != r.p ? pLabel(d.proj) : ''].filter(Boolean).join(', '));
+  toast(moved ? 'Bewaard en verplaatst naar ' + [newDay ? fmtDay(d.day) : '', d.proj != r.p ? pLabel(d.proj) : ''].filter(Boolean).join(', ') : 'Dagkaart bewaard');
+  return true;
 }
 
 // ---------- 10. kalender: week (met uren) en maand ----------
@@ -5716,10 +5776,12 @@ function renderCalEd() {
 function calClose() {
   if (!$('xModal').hidden) return;  // eerst het venster met onkosten of verhuur sluiten
   if (S.calNew) { S.calNew = null; calBox(null); return; }
-  if (S.calEd && S.edit) { S.edit = null; S.draft = null; render(); }
+  if (S.calEd && S.edit) { closeEdit().then(ok => { if (ok) calBox(null); }); return; }
   calBox(null);
 }
 document.addEventListener('keydown', e => { if (e.key == 'Escape' && !$('calEd').hidden && $('xModal').hidden) calClose(); });
+// Escape in Overzicht: openstaande dagkaart bewaren en sluiten
+document.addEventListener('keydown', e => { if (e.key == 'Escape' && S.edit && $('calEd').hidden && $('xModal').hidden && curView == 2) closeEdit(); });
 
 /* ---- nieuwe job toevoegen ---- */
 function calNew(day, h, job) {
