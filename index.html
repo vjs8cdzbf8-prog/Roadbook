@@ -1349,6 +1349,20 @@ main{overflow-x:clip}
 @keyframes ddItem{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 @keyframes ddItemOut{to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.menudd:not([hidden]),.menudd:not([hidden])>*,.menudd.closing,.menudd.closing>*{animation:none}#menuBtn .mb path{transition:none}}
+/* Settings → Weergave: keuze van de datumtegel, met een klein voorbeeld */
+.tilepick{display:flex;gap:10px;margin-top:8px}
+.tilepick button{flex:1;display:flex;align-items:center;gap:10px;margin:0;padding:8px;border-radius:10px;text-align:left;font-weight:500}
+.tilepick button.sel{border-color:var(--sig);box-shadow:0 0 0 1px var(--sig) inset;background:var(--accentbg)}
+.tilepick .dcm{display:block}
+.tilepick .dct{width:40px;border-radius:7px;overflow:hidden;background:var(--tbg);color:var(--tfg);display:flex;flex-direction:column;align-items:center;padding:6px 0;line-height:1.05}
+.tilepick .dct .wd,.tilepick .dct .mn{font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+.tilepick .dct .dn{font-size:17px;font-weight:800}
+ /* zachte tegel: lichte tint van de klantkleur met een gekleurd lijntje rechts */
+ .dcm .dct.soft{--ink:var(--tcl,var(--tc));background:color-mix(in srgb,var(--tbg) 20%,var(--card));box-shadow:inset -3px 0 0 var(--tbg)}
+ .dcm .dct.soft .wd,.dcm .dct.soft .mn{color:var(--ink);opacity:1}
+ .dcm .dct.soft .dn{color:var(--text)}
+ #days .dcm .dct.soft .dck input{border-color:var(--muted)}
+ #days .dcm .dct.soft .dck input:checked{border-color:var(--tbg);background:var(--tbg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
 /* ---------- dagkaart op gsm ("meer info"): datumtegel, vakjes en balk met tarief en bedrag ---------- */
 .dcm{display:none}
 @media (prefers-color-scheme:dark){.dcm .dct.soft{--ink:var(--tcd,var(--tc))}}
@@ -1365,12 +1379,6 @@ main{overflow-x:clip}
  #days .dcm .dck input{-webkit-appearance:none;appearance:none;display:block;width:20px;height:20px;margin:0;border-radius:6px;border:1.5px solid var(--tfg);opacity:.8;background:none;cursor:pointer}
  #days .dcm .dck input:checked{opacity:1;background:var(--tfg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%231b1d20%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
  #days .dcm .dct.lt .dck input:checked{opacity:1;background:var(--tfg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
- /* zachte tegel: lichte tint van de klantkleur met een gekleurd lijntje rechts */
- .dcm .dct.soft{--ink:var(--tcl,var(--tc));background:color-mix(in srgb,var(--tbg) 20%,var(--card));box-shadow:inset -3px 0 0 var(--tbg)}
- .dcm .dct.soft .wd,.dcm .dct.soft .mn{color:var(--ink);opacity:1}
- .dcm .dct.soft .dn{color:var(--text)}
- #days .dcm .dct.soft .dck input{border-color:var(--muted)}
- #days .dcm .dct.soft .dck input:checked{border-color:var(--tbg);background:var(--tbg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/14px no-repeat}
  .dcm .dcb{padding:9px 12px 8px;min-width:0}
  .dcm .dch{display:flex;gap:10px;align-items:flex-start}
  .dcm .who{flex:1;min-width:0}
@@ -1930,6 +1938,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <p class="sm">Dit toestel is gekoppeld met je Google Sheet via een Google-link en een toegangscode. Ontkoppel om een andere link of code in te vullen.</p>
   <button onclick="unlinkDevice()">Ontkoppelen</button>
  </div>
+ <div class="card" id="lookCard">
+  <h3>Weergave</h3>
+  <p class="sm">Datumtegel van de dagkaarten in het overzicht op je gsm (Meer info). Geldt enkel voor dit toestel.</p>
+  <div class="tilepick" id="tilePick" role="radiogroup" aria-label="Datumtegel"></div>
+ </div>
  <div class="card" id="demoCard">
   <h3>Demomodus</h3>
   <p class="sm" id="demoTxt"></p>
@@ -2436,6 +2449,7 @@ function show(v) {
   /* titel schuift kort in bij het wisselen van scherm */
   const tb = document.querySelector('.tblock'); tb.classList.remove('pop'); void tb.offsetWidth; tb.classList.add('pop');
   subTitle();
+  if (v == 6) renderTilePick();
   if (v == 7) renderDV();  // altijd actueel, ook na een wijziging in Settings
   if (v == 8) renderArch();
   if (v == 9) renderTariffs();
@@ -5342,6 +5356,15 @@ function dayCard(r) {
 const dcmInk = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return '#fff';
   const n = parseInt(m[1], 16), L = [n >> 16, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
   return .2126 * L[0] + .7152 * L[1] + .0722 * L[2] > .45 ? '#1b1d20' : '#fff'; };
+// stijl van de datumtegel (Settings → Weergave): 'full' = volle klantkleur, 'soft' = zachte tint met lijntje
+const tileStyle = () => { try { return localStorage.getItem('dcTile') == 'soft' ? 'soft' : 'full'; } catch (e) { return 'full'; } };
+function setTile(v) { try { localStorage.setItem('dcTile', v); } catch (e) {} renderTilePick(); if ($('days')) renderOverview(); }
+function renderTilePick() {
+  const el = $('tilePick'); if (!el) return;
+  const cur = tileStyle(), cc = '#378add', o = (v, t) => `<button type="button" role="radio" aria-checked="${cur == v}" class="${cur == v ? 'sel' : ''}" onclick="setTile('${v}')">
+    <span class="dcm"><span class="dct${v == 'soft' ? ' soft' : ''}" style="--tbg:${cc};--tfg:${v == 'soft' ? 'var(--text)' : dcmInk(cc)};${tVars(cc)}"><span class="wd">wo</span><span class="dn">16</span><span class="mn">dec</span></span></span><span>${t}</span></button>`;
+  el.innerHTML = o('full', 'Volle kleur') + o('soft', 'Zachte tint met lijntje');
+}
 function dayCardM(r) {
   const pr = project(r.p), d = new Date(r.day + 'T12:00:00'), note = noteOf(r.k), cc = colorOf(client(pr.clientId));
   const on = r.E.length ? r.E.every(e => S.sel.has(e.id)) : S.selXDay.has(r.k);
@@ -5354,7 +5377,7 @@ function dayCardM(r) {
   const km = r.km ? fmtKm(r.km) + ' km' : allPU(r) ? 'Pickup' : '';
   const bar = tariffRow(r);
   return `<div class="dcm${bar ? '' : ' nobar'}">
-    <div class="dct soft" style="--tbg:${cc};--tfg:var(--text);${tVars(cc)}"><span class="wd">${esc(wd)}</span><span class="dn">${d.getDate()}</span><span class="mn">${esc(mn)}</span>
+    ${tileStyle() == 'soft' ? `<div class="dct soft" style="--tbg:${cc};--tfg:var(--text);${tVars(cc)}">` : `<div class="dct${dcmInk(cc) == '#fff' ? '' : ' lt'}" style="--tbg:${cc};--tfg:${dcmInk(cc)}">`}<span class="wd">${esc(wd)}</span><span class="dn">${d.getDate()}</span><span class="mn">${esc(mn)}</span>
       <label class="dck" onclick="event.stopPropagation()"><input type="checkbox" aria-label="Dagkaart selecteren"${on ? ' checked' : ''} onchange="miniSel('${r.k}',this.checked)"></label></div>
     <div class="dcb"><div class="dch"><div class="who"><div class="cl">${esc(client(pr.clientId).name)}</div><div class="pr">${esc(pr.name)}</div></div>
       <div class="sth"><label class="sdw ${r.inv ? 'i' : 'o'}"><span>${r.inv ? 'Gefactureerd' : 'Open'}</span>${statusSel(r)}</label>${tm ? `<span class="tm">${tm}</span>` : ''}</div></div>
