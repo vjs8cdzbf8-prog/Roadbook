@@ -3881,6 +3881,17 @@ window.rbCs = {
     return name + ' bewaard bij ' + pLabel(pid) + (old.length ? '. De vorige staat in Archived.' : '');
   },
 };
+// Mac-app: de widget met de lopende timer leest hier de stand en start of stopt de timer
+window.rbTimer = {
+  state() {
+    if (!D || !Array.isArray(D.projects) || !conn()) return null;
+    const r = running(), p = r ? r.projectId : curProj(), pr = project(p), c = pr.id ? client(pr.clientId) : null;
+    return { on: !!r, start: r ? r.start : '', pid: p || '', project: pr.id ? pr.name : '', client: c ? c.name : '', color: c ? colorOf(c) : '',
+      nr: pr.nr ? String(pr.nr) : '', msg: ($('tErr') || {}).textContent || '' };
+  },
+  async start() { if (!running()) await start(); return this.state(); },
+  async stop() { if (running()) await stop(); return this.state(); },
+};
 // Mac-app: bestand naar het Dock- of menubalkicoon gesleept
 window.rbDrop = list => {
   if (!D || !Array.isArray(D.projects) || !conn()) return false;

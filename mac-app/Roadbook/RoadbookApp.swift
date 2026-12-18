@@ -42,8 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Browser.shared.dropFiles(urls.filter { $0.isFileURL })
     }
 
-    // icoontje in de menubalk met het callsheet-paneel
-    func applicationDidFinishLaunching(_ notification: Notification) { CsMenu.shared.install() }
+    // icoontje in de menubalk met het callsheet-paneel, en de brug met de timer-widget
+    func applicationDidFinishLaunching(_ notification: Notification) { CsMenu.shared.install(); WidgetBridge.shared.install() }
+
+    // widget: laten weten dat Roadbook dicht is
+    func applicationWillTerminate(_ notification: Notification) { WidgetBridge.shared.appClosing() }
 }
 
 struct WebView: NSViewRepresentable {
