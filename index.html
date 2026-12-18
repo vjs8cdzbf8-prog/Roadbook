@@ -1505,8 +1505,8 @@ main{overflow-x:clip}
 .edhint .edclose{width:auto;margin:0;padding:6px 16px;font-size:14px;font-weight:600;background:var(--card);border-color:var(--line);color:var(--text)}
 .eds{margin-top:16px;padding:0 0 2px 12px;border-left:3px solid var(--sig)}
 .eds h4{margin:0 0 10px -12px;padding:7px 12px 7px 9px;border-left:3px solid var(--sig);margin-left:-15px;border-radius:0 8px 8px 0;background:var(--accentbg);color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.eds label:not(.chk){display:block;font-size:13px;color:var(--muted);min-width:0}
-.eds label:not(.chk)>input,.eds label:not(.chk)>select{color:var(--text);margin-top:3px}
+.eds label:not(.chk):not(.tdef):not(.blk){display:block;font-size:13px;color:var(--muted);min-width:0}
+.eds label:not(.chk):not(.tdef):not(.blk)>input,.eds label:not(.chk):not(.tdef):not(.blk)>select,.eds label.l>textarea{color:var(--text);margin-top:3px}
 .edg3,.edg2{display:grid;gap:4px 10px;align-items:end}
 .edg3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .edg2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
@@ -1529,6 +1529,8 @@ main{overflow-x:clip}
 .edrow small{font-size:13px;color:var(--muted);font-weight:400}
 .edrow em{font-style:normal;font-weight:600;white-space:nowrap;color:var(--accent)}
 .eds textarea{margin:0}
+.modal .eds:first-of-type,.fhd+.eds,.pved h3+.eds,.irow .eds:first-child{margin-top:10px}
+.eds+.row2,.eds+button,.eds+.err+.row2{margin-top:14px}
 @media (max-width:899px){
   .edg3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .edg3>:first-child:nth-last-child(3){grid-column:1/-1}
@@ -4055,10 +4057,10 @@ function renderPv() {
   // projectgegevens hier aanpassen (zonder naar Klanten te gaan)
   if (S.pvEdit == p.id) { const T = tariffsFor(p.clientId, p.id);
     head = `<div class="card cblk pvhead pved" style="--cc:${colorOf(c)}"><h3 style="margin:0 0 10px">Project bewerken${p.nr ? ` <span class="pnr">#${p.nr}</span>` : ''}</h3>
-      <label class="l">Naam<input id="pvEName" value="${esc(p.name)}" onkeydown="if(event.key=='Enter')pvEditSave()"></label>
-      <label class="l">Klant<select id="pvEClient" onchange="pvEClient(this.value)">${[...D.clients].sort(byName).map(o => `<option value="${o.id}"${o.id == p.clientId ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
-      <label class="l">Standaardtarief<select id="pvETariff"><option value="">Geen standaardtarief</option>${T.map(t => `<option value="${t.id}"${t.id == p.tariffId ? ' selected' : ''}>${esc(t.name)}${t.projectId ? ' (enkel dit project)' : t.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>
-      <p class="sm" style="margin:2px 0 10px">Kies je een andere klant, dan verhuizen de eigen tarieven van dit project mee. Een tarief van de vorige klant valt dan weg.</p>
+      <section class="eds"><h4>Project</h4><label class="l">Naam<input id="pvEName" value="${esc(p.name)}" onkeydown="if(event.key=='Enter')pvEditSave()"></label>
+      <label class="l">Klant<select id="pvEClient" onchange="pvEClient(this.value)">${[...D.clients].sort(byName).map(o => `<option value="${o.id}"${o.id == p.clientId ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></section>
+      <section class="eds"><h4>Tarief</h4><label class="l">Standaardtarief<select id="pvETariff"><option value="">Geen standaardtarief</option>${T.map(t => `<option value="${t.id}"${t.id == p.tariffId ? ' selected' : ''}>${esc(t.name)}${t.projectId ? ' (enkel dit project)' : t.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>
+      <p class="sm" style="margin:2px 0 10px">Kies je een andere klant, dan verhuizen de eigen tarieven van dit project mee. Een tarief van de vorige klant valt dan weg.</p></section>
       <div class="row2"><button onclick="pvEditSave()">Opslaan</button><button onclick="pvEdit(false)">Annuleren</button></div><div id="pvEErr" class="err"></div>
       <button class="danger" style="margin-top:14px" onclick="pvDel()">Project verwijderen</button></div>`; }
   const plan = `<div class="card"><h3>Gepland</h3>${P.length ? `<div class="pvpl">${P.map(x => x.ev
@@ -5355,19 +5357,20 @@ function subForm() {
   // bestaande onkost: naar een andere dagkaart verplaatsen (gebeurt meteen, los van Opslaan)
   const jobs = t == 'x' && c.id ? xJobs().filter(j => j.k != S.edit) : [];
   const fields = t == 'x' ? `
-    ${jobs.length ? `<label class="l">Verplaatsen naar job<select onchange="subMove(this.value)"><option value="">Kies een dagkaart…</option>${jobs.map(j => `<option value="${j.k}">${esc(dmShort(j.d) + ' · ' + pLabel(j.p))}</option>`).join('')}</select></label>` : ''}
+    <section class="eds"><h4>Onkost</h4>
     <label class="l">Omschrijving<input value="${esc(c.desc)}" oninput="S.sub.c.desc=this.value"></label>
-    <label class="l">Bedrag (€)<input id="suA" inputmode="decimal" value="${esc(c.amt)}" oninput="S.sub.c.amt=this.value"></label>
-    <h4>Bonnetje</h4>
+    <label class="l">Bedrag (€)<input id="suA" inputmode="decimal" value="${esc(c.amt)}" oninput="S.sub.c.amt=this.value"></label></section>
+    ${jobs.length ? `<section class="eds"><h4>Verplaatsen</h4><label class="l">Naar een andere job<select onchange="subMove(this.value)"><option value="">Kies een dagkaart…</option>${jobs.map(j => `<option value="${j.k}">${esc(dmShort(j.d) + ' · ' + pLabel(j.p))}</option>`).join('')}</select></label></section>` : ''}
+    <section class="eds"><h4>Bonnetje</h4>
     ${c.file ? `<div class="hd"><span class="sm">Nieuwe foto: ${esc(c.file.name)}</span><button class="ico" onclick="S.sub.c.file=null;subForm()">Foto weghalen</button></div>`
       : c.receiptId && c.noPic ? '<p class="sm">Het bonnetje wordt verwijderd.</p>' : '<div id="xRc"></div>'}
     ${!c.file && c.receiptId ? `<button onclick="S.sub.c.noPic=!S.sub.c.noPic;subForm()">${c.noPic ? 'Bonnetje toch behouden' : 'Bonnetje verwijderen'}</button>` : ''}
-    <label class="l">${hasRc(c) ? 'Nieuwe foto (vervangt het bonnetje)' : 'Foto van bonnetje toevoegen'}<input type="file" accept="image/${'*'}" onchange="if(this.files[0]){S.sub.c.file=this.files[0];subForm()}"></label>` : `
+    <label class="l">${hasRc(c) ? 'Nieuwe foto (vervangt het bonnetje)' : 'Foto van bonnetje toevoegen'}<input type="file" accept="image/${'*'}" onchange="if(this.files[0]){S.sub.c.file=this.files[0];subForm()}"></label></section>` : `<section class="eds"><h4>Verhuur</h4>
     ${c.id ? `<p><b>${esc(c.name)}</b></p>` : `<label class="l">Materiaal<select onchange="subMat(this.value)">${mats().map(m =>
       `<option value="${m.id}"${m.id == c.materialId ? ' selected' : ''}>${esc(m.name)} · ${eur(m.price)}</option>`).join('')}</select></label>`}
     <div class="row2"><label class="l" style="flex:1">Aantal<input id="suQ" inputmode="decimal" value="${esc(c.qty)}" oninput="subSet('qty',this.value)"></label>
       <label class="l" style="flex:1">Prijs per stuk (€)<input id="suP" inputmode="decimal" value="${esc(c.price)}" oninput="subSet('price',this.value)"></label></div>
-    <div class="hd"><span>Subtotaal</span><b id="suS">${eur(SUB.r.sum(c))}</b></div>`;
+    <div class="hd"><span>Subtotaal</span><b id="suS">${eur(SUB.r.sum(c))}</b></div></section>`;
   showModal(subHead((nw ? 'Nieuwe ' + SUB[t].one : cap(SUB[t].one) + ' aanpassen'), '<button class="ico" onclick="subBack()">‹ Terug</button>') + fields +
     `<div class="row2" style="margin-top:10px"><button onclick="subOk()">${nw ? 'Toevoegen' : 'Klaar'}</button><button onclick="subBack()">Annuleren</button></div>
     ${nw ? '' : `<button onclick="subDel(${i})" style="color:var(--danger)">${cap(SUB[t].one)} verwijderen</button>`}
@@ -5860,16 +5863,19 @@ function openX(id) {
   const jobs = xJobs(), cur = ymd(x.date) + '|' + x.projectId;
   $('xModal').innerHTML = `<div class="modal card" role="dialog" aria-label="Onkost bewerken">
     <div class="hd"><h3 style="margin:0">Onkost</h3><button class="ico" onclick="closeX()" aria-label="Sluiten">✕</button></div>
-    ${jobs.length ? `<label class="l">Verplaatsen naar job<select id="xJob" onchange="xMove(this.value)"><option value="">Kies een dagkaart…</option>${jobs.map(j => `<option value="${j.k}"${j.k == cur ? ' selected' : ''}>${esc(dmShort(j.d) + ' · ' + pLabel(j.p))}</option>`).join('')}</select></label>` : ''}
+    <section class="eds"><h4>Onkost</h4>
     <label class="l">Omschrijving<input id="xDesc"></label>
-    <div class="row2"><label class="l" style="flex:1">Bedrag (€)<input id="xAmt" inputmode="decimal"></label>
-      <label class="l" style="flex:1">Datum<input type="date" id="xDate"></label></div>
+    <label class="l">Bedrag (€)<input id="xAmt" inputmode="decimal"></label></section>
+    <section class="eds"><h4>Job en project</h4>
+    ${jobs.length ? `<label class="l">Verplaatsen naar job<select id="xJob" onchange="xMove(this.value)"><option value="">Kies een dagkaart…</option>${jobs.map(j => `<option value="${j.k}"${j.k == cur ? ' selected' : ''}>${esc(dmShort(j.d) + ' · ' + pLabel(j.p))}</option>`).join('')}</select></label>` : ''}
+    <div class="row2"><label class="l" style="flex:1">Datum<input type="date" id="xDate"></label>
+      <label class="l" style="flex:1">Status<select id="xInv"><option value="0">Open</option><option value="1">Gefactureerd</option></select></label></div>
     <label class="l">Project<select id="xProj">${ps.map(p => `<option value="${p.id}">${esc(pLabel(p.id))}</option>`).join('')}</select></label>
-    <label class="l">Status<select id="xInv"><option value="0">Open</option><option value="1">Gefactureerd</option></select></label>
-    <h4>Bonnetje</h4>
+    </section>
+    <section class="eds"><h4>Bonnetje</h4>
     <div id="xRc"></div>
     <label class="l">${x.receiptId ? 'Nieuwe foto (vervangt het huidige bonnetje)' : 'Foto van bonnetje toevoegen'}<input type="file" id="xPhoto" accept="image/${'*'}"></label>
-    ${x.receiptId ? '<label class="blk"><input type="checkbox" id="xNoPic"> Bonnetje verwijderen</label>' : ''}
+    ${x.receiptId ? '<label class="blk"><input type="checkbox" id="xNoPic"> Bonnetje verwijderen</label>' : ''}</section>
     <div class="row2" style="margin-top:8px"><button id="xSave" onclick="saveX()">Opslaan</button><button onclick="closeX()">Annuleren</button></div>
     <button id="xDelB" onclick="delX()" style="color:var(--danger)">Onkost verwijderen</button>
     <div id="xErr" class="err"></div></div>`;
@@ -5994,14 +6000,14 @@ function renderInvView() {
       <span class="sm istat">${stat}</span>
       <button class="ico" onclick="editMat('${m.id}')">Bewerken</button></div>`;
     return `<div class="irow editing"><div style="flex:1">
-      <div class="mgrid2">
+      <section class="eds"><h4>Materiaal</h4><div class="mgrid2">
         <label class="l">Naam<input id="mn-${m.id}" value="${esc(m.name)}"></label>
         <label class="l">Prijs (€)<input id="mp-${m.id}" inputmode="decimal" value="${fmtP(m.price)}"></label></div>
-      <label class="l">Notes<textarea id="mo-${m.id}" rows="3" placeholder="Wat hoort erbij?">${esc(m.note)}</textarea></label>
-      <label class="l">Aantal stuks<input id="mq-${m.id}" class="iqin" type="number" inputmode="numeric" min="1" max="999" value="${q}" oninput="serialSync('${m.id}')"></label>
+      <label class="l">Notes<textarea id="mo-${m.id}" rows="3" placeholder="Wat hoort erbij?">${esc(m.note)}</textarea></label></section>
+      <section class="eds"><h4>Stuks</h4><label class="l">Aantal stuks<input id="mq-${m.id}" class="iqin" type="number" inputmode="numeric" min="1" max="999" value="${q}" oninput="serialSync('${m.id}')"></label>
       <span class="l">Per stuk: serienummer (optioneel) en status</span>
       <div id="ms-${m.id}" class="units">${serialFields(m.id, q, sn, st)}</div>
-      <p class="sm" style="margin:4px 0">${stat}</p>
+      <p class="sm" style="margin:4px 0">${stat}</p></section>
       <div class="row2"><button onclick="saveMat('${m.id}')">Opslaan</button><button onclick="editMat(null)">Annuleren</button>
         <button onclick="delMat('${m.id}')" style="color:var(--danger)">${S.mDel == m.id ? 'Klik nogmaals om te verwijderen' : 'Verwijderen'}</button></div>
       <div id="invErr-${m.id}" class="err"></div></div></div>`;
@@ -6303,11 +6309,11 @@ function renderClients() {
       const t = fitsP(tariff(p.tariffId), p.id) ? tariff(p.tariffId) : null;
       return S.editP == p.id
         ? `<div class="box"><div class="fhd">${backBtn('S.editP=null;render()')}<b>Project bewerken</b></div>
-            <label class="l">Naam<input id="epName" value="${esc(p.name)}"></label>
-            <label class="l">Klant<select id="epClient">${[...D.clients].sort(byName).map(o => `<option value="${o.id}"${o.id == p.clientId ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
-            ${tariffsFor(p.clientId, p.id).length ? `<label class="l">Standaardtarief<select id="epTariff"><option value="">Geen standaardtarief</option>${tariffsFor(p.clientId, p.id).map(t => `<option value="${t.id}"${t.id == p.tariffId ? ' selected' : ''}>${esc(t.name)}${t.projectId ? ' (enkel dit project)' : t.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>` : ''}
+            <section class="eds"><h4>Project</h4><label class="l">Naam<input id="epName" value="${esc(p.name)}"></label>
+            <label class="l">Klant<select id="epClient">${[...D.clients].sort(byName).map(o => `<option value="${o.id}"${o.id == p.clientId ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></section>
+            <section class="eds"><h4>Tarief</h4>${tariffsFor(p.clientId, p.id).length ? `<label class="l">Standaardtarief<select id="epTariff"><option value="">Geen standaardtarief</option>${tariffsFor(p.clientId, p.id).map(t => `<option value="${t.id}"${t.id == p.tariffId ? ' selected' : ''}>${esc(t.name)}${t.projectId ? ' (enkel dit project)' : t.clientId ? ' (enkel ' + esc(c.name) + ')' : ''}</option>`).join('')}</select></label>` : ''}
+            <button class="ico tadd" onclick="openTariff('', '${c.id}', 'c', '${p.id}')">+ Tarief enkel voor dit project</button></section>
             <div class="row2"><button onclick="saveProject('${p.id}')">Opslaan</button><button onclick="S.editP=null;render()">Annuleren</button></div><div id="epErr" class="err"></div>
-            <button class="ico tadd" onclick="openTariff('', '${c.id}', 'c', '${p.id}')">+ Tarief enkel voor dit project</button>
             <button class="danger" onclick="delProject('${p.id}')">Project verwijderen</button></div>`
         : `<div class="prj${p.id == S.selP ? ' psel' : ''}" data-p="${p.id}" style="--tc:${t ? t.color : 'var(--line)'}">
             <div class="prj-main">
@@ -6331,13 +6337,13 @@ const backBtn = (js, label) => `<button class="ico backb fback" onclick="${js}">
 /* formulier met de klantgegevens (nieuw en bewerken) */
 function clientForm(c) {
   const f = (id, label, v, extra) => `<label class="l">${label}<input id="${id}" value="${esc(v || '')}" ${extra || ''}></label>`;
-  return `${f('ecName', 'Naam', c.name, 'autocomplete="off"')}
+  return `<section class="eds"><h4>Klant</h4>${f('ecName', 'Naam', c.name, 'autocomplete="off"')}
     <div class="mgrid2">${f('ecEmail', 'E-mail', c.email, 'type="email" inputmode="email" autocomplete="off" placeholder="naam@bedrijf.be"')}
-      ${f('ecPhone', 'Telefoon', c.phone, 'type="tel" inputmode="tel" autocomplete="off"')}</div>
-    <label class="l">Adres<textarea id="ecAddr" rows="2" placeholder="Straat en nummer, postcode en gemeente">${esc(c.address || '')}</textarea></label>
-    ${f('ecVat', 'BTW / KBO-nummer', c.vat, 'autocomplete="off" autocapitalize="characters" placeholder="BE 0123.456.789"')}
-    <label class="l">Notities<textarea id="ecNote" rows="3" placeholder="Contactpersoon, afspraken, toegang tot de zaal…">${esc(c.note || '')}</textarea></label>
-    <label class="l">${c.id ? 'Kleur in de grafieken' : 'Kleur van de klant'}<input type="color" id="ecColor" value="${c.id ? colorOf(c) : S.newColor || freeColor()}" ${c.id ? '' : 'oninput="S.newColor=this.value"'} style="height:44px;padding:2px"></label>`;
+      ${f('ecPhone', 'Telefoon', c.phone, 'type="tel" inputmode="tel" autocomplete="off"')}</div></section>
+    <section class="eds"><h4>Facturatie</h4><label class="l">Adres<textarea id="ecAddr" rows="2" placeholder="Straat en nummer, postcode en gemeente">${esc(c.address || '')}</textarea></label>
+    ${f('ecVat', 'BTW / KBO-nummer', c.vat, 'autocomplete="off" autocapitalize="characters" placeholder="BE 0123.456.789"')}</section>
+    <section class="eds"><h4>Notities</h4><textarea id="ecNote" rows="3" aria-label="Notities" placeholder="Contactpersoon, afspraken, toegang tot de zaal…">${esc(c.note || '')}</textarea></section>
+    <section class="eds"><h4>Kleur</h4><label class="l">${c.id ? 'Kleur in de grafieken' : 'Kleur van de klant'}<input type="color" id="ecColor" value="${c.id ? colorOf(c) : S.newColor || freeColor()}" ${c.id ? '' : 'oninput="S.newColor=this.value"'} style="height:44px;padding:2px"></label></section>`;
 }
 const clientInfoVals = () => ({ email: $('ecEmail').value, phone: $('ecPhone').value, address: $('ecAddr').value, vat: $('ecVat').value, note: $('ecNote').value });
 function newClient() {
@@ -6514,11 +6520,11 @@ function tariffFormHtml() {
   const cid = dr.tfClient != null ? dr.tfClient : t.clientId, pid = dr.tfProj != null ? dr.tfProj : S.tEdit ? t.projectId || '' : S.tProj || '';
   const ps = cid ? projsOf(cid) : [], def = dr.tfDef != null ? dr.tfDef : S.tEdit && t.projectId == pid ? project(pid).tariffId == t.id : true;
   return `<div class="box tform"><div class="fhd">${backBtn('tClose()')}<b>${S.tEdit ? 'Tarief bewerken' : 'Nieuw tarief'}</b></div>
-    <label class="l">Naam<input id="tfName" value="${esc(t.name)}" placeholder="Standaard dag"></label>
+    <section class="eds"><h4>Tarief</h4><label class="l">Naam<input id="tfName" value="${esc(t.name)}" placeholder="Standaard dag"></label>
     <label class="l">Voor<select id="tfClient" onchange="tKeep();S.tDraft.tfProj='';tRedraw()"><option value="">Alle klanten</option>${[...D.clients].sort(byName).map(c => `<option value="${c.id}"${c.id == t.clientId ? ' selected' : ''}>Enkel ${esc(c.name)}</option>`).join('')}</select></label>
     ${cid ? `<label class="l">Project<select id="tfProj" onchange="tKeep();tRedraw()"><option value="">${kind == 'total' ? 'Kies een project' : 'Alle projecten van deze klant'}</option>${ps.map(p => `<option value="${p.id}"${p.id == pid ? ' selected' : ''}>Enkel ${esc(p.name)}</option>`).join('')}</select></label>` : ''}
-    ${cid && pid ? `<label class="tdef"><input type="checkbox" id="tfDef"${def ? ' checked' : ''}><span>Standaardtarief van dit project<small>Geldt voor alle dagkaarten van het project, ook vroegere, behalve waar je zelf een ander tarief koos.</small></span></label>` : ''}
-    <label class="l">Soort<select id="tfKind" onchange="S.tKind=this.value;tKeep();tRedraw()">
+    ${cid && pid ? `<label class="tdef"><input type="checkbox" id="tfDef"${def ? ' checked' : ''}><span>Standaardtarief van dit project<small>Geldt voor alle dagkaarten van het project, ook vroegere, behalve waar je zelf een ander tarief koos.</small></span></label>` : ''}</section>
+    <section class="eds"><h4>Prijs</h4><label class="l">Soort<select id="tfKind" onchange="S.tKind=this.value;tKeep();tRedraw()">
       <option value="day"${day ? ' selected' : ''}>Dagprijs + overuren</option><option value="fixed"${kind == 'fixed' ? ' selected' : ''}>Vaste prijs per dag</option><option value="total"${kind == 'total' ? ' selected' : ''}>Totaalprijs voor een project</option></select></label>
     <div class="mgrid2"><label class="l">${day ? 'Dagprijs (€)' : kind == 'total' ? 'Totaalprijs (€)' : 'Vaste prijs per dag (€)'}<input id="tfPrice" inputmode="decimal" value="${t.price}"></label>
       ${day ? `<label class="l">Uren inbegrepen<input id="tfHours" inputmode="decimal" value="${t.hours === '' ? 10 : t.hours}"></label>
@@ -6528,7 +6534,7 @@ function tariffFormHtml() {
     ${kind == 'total' ? `<p class="sm">De totaalprijs wordt gelijk verdeeld over alle gewerkte dagen van het project. Komt er een dag bij, dan veranderen ook de bedragen van vorige dagen, zelfs als die al gefactureerd zijn.${cid ? '' : ' Kies eerst een klant en een project.'}</p>` : ''}
     <p class="sm">Per km rekent de app met de kilometers heen en terug van die dag. Leeg = geen kilometers aanrekenen.</p>
     ${day ? '<p class="sm">Na de inbegrepen uren telt elk begonnen uur als overuur zodra je er zoveel minuten in zit.</p>' : ''}
-    <div class="l">Kleur</div><div class="tcols">${TCOL.map(c => `<button type="button" class="tcol${c == (S.tCol || t.color) ? ' on' : ''}" style="background:${c}" aria-label="Kleur ${c}" onclick="S.tCol='${c}';tKeep();tRedraw()"></button>`).join('')}</div>
+    </section><section class="eds"><h4>Kleur</h4><div class="tcols">${TCOL.map(c => `<button type="button" class="tcol${c == (S.tCol || t.color) ? ' on' : ''}" style="background:${c}" aria-label="Kleur ${c}" onclick="S.tCol='${c}';tKeep();tRedraw()"></button>`).join('')}</div></section>
     <div class="row2"><button onclick="saveTariffForm()">Opslaan</button><button onclick="tClose()">Annuleren</button></div>
     ${S.tEdit ? `<button class="ico" style="color:var(--danger);margin-top:6px" onclick="delTariff('${S.tEdit}')">Tarief verwijderen</button>` : ''}
     <div id="tfErr" class="err"></div></div>`;
