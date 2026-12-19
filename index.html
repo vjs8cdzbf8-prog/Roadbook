@@ -1415,6 +1415,7 @@ main{overflow-x:clip}
 }
 /* ---------- dagkaart op desktop ("meer info") ---------- */
 .dcd{display:none}
+.dcd .ddst,.dcd .ddtar{display:none}
 @media (min-width:900px){
  #days .day.has-dcm:not(.editing){display:block;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}
  #days .day.has-dcm:not(.editing)>*:not(.dcd){display:none!important}
@@ -1499,16 +1500,16 @@ main{overflow-x:clip}
 @media (min-width:900px) and (max-width:1799px){.dcd .ddr .empty{display:none}.dcd .ddr:not(:has(>span:not(.empty))){display:none}}
 /* ultrabreed scherm (vanaf 1800px): klant, km/onkosten/verhuur, locatie en notitie elk in een eigen kolom, op één rij */
 @media (min-width:1800px){
- #days .day:not(.editing)>.dcd{grid-template-columns:72px minmax(0,1fr) 200px 250px}
+ #days .day:not(.editing)>.dcd{grid-template-columns:72px minmax(0,1fr) 190px 210px}
  .dcd .dct .dn{font-size:30px}
- .dcd .ddm{display:grid;grid-template-columns:minmax(200px,1fr) auto minmax(0,1.1fr) minmax(0,1.5fr);column-gap:0;row-gap:10px;align-items:start;padding:14px 0}
- .dcd .ddm>*{padding:0 18px}
+ .dcd .ddm{display:grid;grid-template-columns:minmax(220px,1.1fr) 176px minmax(150px,.75fr) minmax(0,1.6fr) 140px 210px;column-gap:0;row-gap:10px;align-items:start;padding:14px 0}
+ .dcd .ddm>*{padding:0 14px}
  .dcd .ddh{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start;gap:3px}
  .dcd .cl{font-size:19px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
  .dcd .pr{font-size:15px;max-width:100%}.dcd .pr::before{content:none}
  .dcd .sdw{margin:6px 0 0;align-self:flex-start}
- .dcd .ddx{grid-column:2;grid-row:1;flex-direction:column;align-items:stretch;gap:6px;border-left:1px solid var(--line);min-width:150px}
- .dcd .ddc{justify-content:flex-start}
+ .dcd .ddx{grid-column:2;grid-row:1;flex-direction:column;align-items:stretch;gap:6px;border-left:1px solid var(--line);min-width:0}
+ .dcd .ddc{justify-content:flex-start;white-space:nowrap}
  .dcd .ddc .chev{margin-left:auto}
  .dcd .ddr{display:contents}
  .dcd .ddr>span{grid-row:1;align-self:stretch;align-items:flex-start;max-width:none!important;min-width:0!important;border-left:1px solid var(--line);font-size:15px;line-height:1.45}
@@ -1516,6 +1517,14 @@ main{overflow-x:clip}
  .dcd .ddr>span:not(.mu){grid-column:3}.dcd .ddr>span.mu{grid-column:4}
  .dcd .ddr .mi{margin-top:3px}.dcd .ddr .chev{margin-top:6px}
  .dcd .ddr i{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+ /* status en tarief: elk een eigen kolom (ze verdwijnen bij klant en bij het bedrag) */
+ .dcd .ddst,.dcd .ddtar{display:flex;grid-row:1;align-self:stretch;align-items:center;border-left:1px solid var(--line);min-width:0}
+ .dcd .ddst{grid-column:5;justify-content:center}.dcd .ddtar{grid-column:6}
+ .dcd .ddst .sdw{margin:0;align-self:center}
+ .dcd .ddtar .tchip{max-width:100%;font-size:13px}
+ .dcd .ddh .sdw,.dcd .ddamt .tchip{display:none}
+ .dcd .ddamt:not(:has(.tsum))::after{content:"–";font-size:30px;font-weight:700;color:var(--muted)}
+ .dcd .ddamt:not(:has(.tsum)) .tarif{display:none}
  .dcd .ddm>.ddp{grid-column:1/-1;grid-row:2;margin:0 18px;padding:10px 14px}
  .dcd .ddhrs b,.dcd .ddamt .tsum.fac b{font-size:30px}
  .dcd .ddhrs small{font-size:13px}
@@ -5508,6 +5517,8 @@ function dayCardD(r) {
     <div class="ddm"><div class="ddh"><span class="cl">${esc(client(pr.clientId).name)}</span><span class="pr">${esc(pr.name)}</span><label class="sdw ${r.inv ? 'i' : 'o'}"><span>${r.inv ? 'Gefactureerd' : 'Open'}</span>${statusSel(r)}</label></div>
       <div class="ddx">${chip('travel', r.km ? fmtKm(r.km) + ' km' : allPU(r) ? 'Pickup' : '')}${chip('onkost', r.X.length ? eur(r.xs) : '', r.X.length, 'x')}${chip('verhuur', r.R.length ? eur(r.rs) : '', r.R.length, 'r')}</div>
       <div class="ddr">${locs.length ? `<span class="ddt" data-w="l" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','l')">${mi('locatie')}<i>${esc(locs.join(', '))}</i><u class="chev"></u></span>` : `<span class="empty">${mi('locatie')}<i>–</i></span>`}${note ? `<span class="mu ddt" data-w="n" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','n')">${mi('note')}<i>${esc(note)}</i><u class="chev"></u></span>` : `<span class="mu empty">${mi('note')}<i>–</i></span>`}</div>
+      <div class="ddst"><label class="sdw ${r.inv ? 'i' : 'o'}"><span>${r.inv ? 'Gefactureerd' : 'Open'}</span>${statusSel(r)}</label></div>
+      <div class="ddtar">${(bar.match(/<button type="button" class="tchip[\s\S]*?<\/button>/) || [''])[0]}</div>
       ${pX}${pR}${pL}${pN}</div>
     <div class="ddhrs">${mi('tijd')}<b>${r.E.length ? hm(r.m) : '–'}</b><small>${tm}</small></div>
     <div class="ddamt">${bar ? bar.replace('<div class="tarif">', '<div class="tarif">') : `<b class="none">–</b>`}</div></div>`;
