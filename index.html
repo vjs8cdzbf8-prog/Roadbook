@@ -1496,6 +1496,31 @@ main{overflow-x:clip}
  @media (max-width:1180px){#days .day:not(.editing)>.dcd{grid-template-columns:64px minmax(0,1fr) 140px 175px}.dcd .ddhrs b,.dcd .ddamt .tsum.fac b{font-size:22px}}
 }
 @media (min-width:900px) and (prefers-color-scheme:dark){.dcd .dct.soft{--ink:var(--tcd,var(--tc))}}
+@media (min-width:900px) and (max-width:1799px){.dcd .ddr .empty{display:none}.dcd .ddr:not(:has(>span:not(.empty))){display:none}}
+/* ultrabreed scherm (vanaf 1800px): klant, km/onkosten/verhuur, locatie en notitie elk in een eigen kolom, op één rij */
+@media (min-width:1800px){
+ #days .day:not(.editing)>.dcd{grid-template-columns:72px minmax(0,1fr) 200px 250px}
+ .dcd .dct .dn{font-size:30px}
+ .dcd .ddm{display:grid;grid-template-columns:minmax(200px,1fr) auto minmax(0,1.1fr) minmax(0,1.5fr);column-gap:0;row-gap:10px;align-items:start;padding:14px 0}
+ .dcd .ddm>*{padding:0 18px}
+ .dcd .ddh{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start;gap:3px}
+ .dcd .cl{font-size:19px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .dcd .pr{font-size:15px;max-width:100%}.dcd .pr::before{content:none}
+ .dcd .sdw{margin:6px 0 0;align-self:flex-start}
+ .dcd .ddx{grid-column:2;grid-row:1;flex-direction:column;align-items:stretch;gap:6px;border-left:1px solid var(--line);min-width:150px}
+ .dcd .ddc{justify-content:flex-start}
+ .dcd .ddc .chev{margin-left:auto}
+ .dcd .ddr{display:contents}
+ .dcd .ddr>span{grid-row:1;align-self:stretch;align-items:flex-start;max-width:none!important;min-width:0!important;border-left:1px solid var(--line);font-size:15px;line-height:1.45}
+ .dcd .ddr .empty{color:var(--muted);opacity:.6}
+ .dcd .ddr>span:not(.mu){grid-column:3}.dcd .ddr>span.mu{grid-column:4}
+ .dcd .ddr .mi{margin-top:3px}.dcd .ddr .chev{margin-top:6px}
+ .dcd .ddr i{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+ .dcd .ddm>.ddp{grid-column:1/-1;grid-row:2;margin:0 18px;padding:10px 14px}
+ .dcd .ddhrs b,.dcd .ddamt .tsum.fac b{font-size:30px}
+ .dcd .ddhrs small{font-size:13px}
+ .dcd .ddamt .tchip{font-size:13px}
+}
 
 /* ---------- Overzicht op desktop: meer ruimte, grotere begin- en einduren, verticale scheidingslijnen ---------- */
 @media (min-width:900px){
@@ -5482,7 +5507,7 @@ function dayCardD(r) {
       <label class="dck" onclick="event.stopPropagation()"><input type="checkbox"${on ? ' checked' : ''} onchange="miniSel('${r.k}',this.checked)"></label></div>
     <div class="ddm"><div class="ddh"><span class="cl">${esc(client(pr.clientId).name)}</span><span class="pr">${esc(pr.name)}</span><label class="sdw ${r.inv ? 'i' : 'o'}"><span>${r.inv ? 'Gefactureerd' : 'Open'}</span>${statusSel(r)}</label></div>
       <div class="ddx">${chip('travel', r.km ? fmtKm(r.km) + ' km' : allPU(r) ? 'Pickup' : '')}${chip('onkost', r.X.length ? eur(r.xs) : '', r.X.length, 'x')}${chip('verhuur', r.R.length ? eur(r.rs) : '', r.R.length, 'r')}</div>
-      ${locs.length || note ? `<div class="ddr">${locs.length ? `<span class="ddt" data-w="l" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','l')">${mi('locatie')}<i>${esc(locs.join(', '))}</i><u class="chev"></u></span>` : ''}${note ? `<span class="mu ddt" data-w="n" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','n')">${mi('note')}<i>${esc(note)}</i><u class="chev"></u></span>` : ''}</div>` : ''}
+      <div class="ddr">${locs.length ? `<span class="ddt" data-w="l" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','l')">${mi('locatie')}<i>${esc(locs.join(', '))}</i><u class="chev"></u></span>` : `<span class="empty">${mi('locatie')}<i>–</i></span>`}${note ? `<span class="mu ddt" data-w="n" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','n')">${mi('note')}<i>${esc(note)}</i><u class="chev"></u></span>` : `<span class="mu empty">${mi('note')}<i>–</i></span>`}</div>
       ${pX}${pR}${pL}${pN}</div>
     <div class="ddhrs">${mi('tijd')}<b>${r.E.length ? hm(r.m) : '–'}</b><small>${tm}</small></div>
     <div class="ddamt">${bar ? bar.replace('<div class="tarif">', '<div class="tarif">') : `<b class="none">–</b>`}</div></div>`;
