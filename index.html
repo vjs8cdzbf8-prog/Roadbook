@@ -1413,6 +1413,90 @@ main{overflow-x:clip}
  .dcm .dcbar .tsum.fac b{font-size:17px;line-height:1;color:var(--accent)}
  .day.is-inv .dcm .dcbar .tsum.fac b{color:var(--paid)}
 }
+/* ---------- dagkaart op desktop ("meer info") ---------- */
+.dcd{display:none}
+@media (min-width:900px){
+ #days .day.has-dcm:not(.editing){display:block;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}
+ #days .day.has-dcm:not(.editing)>*:not(.dcd){display:none!important}
+ #days .day:not(.editing)>.dcd{display:grid;grid-template-columns:64px minmax(0,1fr) 170px 210px;cursor:pointer}
+ .dcd .dct{background:var(--tbg);color:var(--tfg);display:flex;flex-direction:column;align-items:center;padding:12px 0;line-height:1.05}
+ .dcd .dct .wd,.dcd .dct .mn{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.85}
+ .dcd .dct .dn{font-size:28px;font-weight:800;margin:2px 0}
+ .dcd .dct.soft{--ink:var(--tcl,var(--tc));background:color-mix(in srgb,var(--tbg) 20%,var(--card));box-shadow:inset -3px 0 0 var(--tbg)}
+ .dcd .dct.soft .wd,.dcd .dct.soft .mn{color:var(--ink);opacity:1}
+ .dcd .dck{margin-top:auto;padding-top:8px;display:block}
+ #days .dcd .dck input{-webkit-appearance:none;appearance:none;display:block;width:22px;height:22px;margin:0;border-radius:6px;border:1.5px solid var(--tfg);opacity:.8;background:none}
+ #days .dcd .dct.soft .dck input{border-color:var(--muted)}
+ .dcd .ddm{padding:12px 16px;min-width:0;display:flex;flex-direction:column;gap:8px}
+ .dcd .ddh{display:flex;align-items:baseline;gap:10px;min-width:0}
+ .dcd .cl{font-size:18px;font-weight:700;white-space:nowrap}
+ .dcd .pr{font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .dcd .pr::before{content:"· "}
+ .dcd .sdw{position:relative;align-self:center;margin:0 0 0 auto;flex:none;display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.35;background:var(--warnbg);color:var(--warn);white-space:nowrap}
+ .dcd .sdw::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+ .dcd .sdw.i{background:var(--paidbg);color:var(--paid)}
+ #days .dcd .sdw select.st{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+ .dcd .ddx{display:flex;gap:8px;flex-wrap:wrap}
+ .dcd .ddc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:var(--bg);font-size:14px}
+ .dcd .ddc b{font-weight:700;white-space:nowrap}.dcd .ddc em{font-style:normal;color:var(--muted);font-size:12px}
+ .dcd .ddc.z0{opacity:.5}.dcd .ddc.z0 b{font-weight:500}
+ .dcd .ddc.xlink{cursor:pointer}
+ .dcd .mi{width:16px;height:16px;flex:none;background:var(--muted);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+ .dcd .ddr{display:flex;gap:24px;font-size:14px;min-width:0}
+ .dcd .ddr>span{display:flex;gap:8px;align-items:center;min-width:0}.dcd .ddr .mu{color:var(--muted);flex:1}
+ .dcd .ddr .mi{width:15px;height:15px}
+ .dcd .ddr i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .dcd .ddhrs{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;column-gap:8px;align-items:center;padding:10px 12px;text-align:center}
+ .dcd .ddhrs b{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .dcd .ddhrs .mi{width:20px;height:20px}
+ .dcd .ddhrs small{grid-column:1/-1;margin-top:6px;font-size:12px;color:inherit;opacity:.75;font-variant-numeric:tabular-nums}
+ .dcd .ddamt{display:flex;align-items:center;justify-content:center;padding:10px 14px;min-width:0}
+ .dcd .ddamt .tarif{margin:0;flex-direction:column-reverse;align-items:center;gap:8px;width:100%}
+ .dcd .ddamt .tchip{max-width:100%;font-size:12px}
+ .dcd .ddamt .tsum{align-items:center;text-align:center}
+ .dcd .ddamt .tsum small{display:none}
+ .dcd .ddamt .tsum.fac b{font-size:26px;line-height:1}
+ .dcd .ddamt b.none{font-size:26px;color:var(--muted)}
+
+ /* rechts: uren en bedrag in twee getinte vlakken; het bedrag kleurt mee met de status */
+ .dcd .ddhrs{background:color-mix(in srgb,var(--sig) 7%,var(--card));border-left:1px solid var(--line);color:var(--sig)}
+ .dcd .ddhrs .mi{background:var(--sig)}
+ .dcd .ddamt{background:color-mix(in srgb,var(--warn) 14%,var(--card));border-left:1px solid var(--line)}
+ .dcd .ddamt .tsum.fac b{color:var(--warn)}
+ .day.is-inv .dcd .ddamt{background:color-mix(in srgb,var(--paid) 14%,var(--card))}
+ .day.is-inv .dcd .ddamt .tsum.fac b{color:var(--paid)}
+ /* uitklapmenu's */
+ .dcd .ddr>span{flex:0 1 auto;max-width:55%}.dcd .ddr>span.mu{flex:1 1 0;max-width:none;min-width:30%}
+ .dcd .ddc.xlink,.dcd .ddc.xlink *{text-decoration:none}
+ .dcd .ddt{cursor:pointer;user-select:none}
+ .dcd .chev{flex:none;width:10px;height:10px;margin-left:2px;background:var(--muted);-webkit-mask:var(--i-pijl) center/contain no-repeat;mask:var(--i-pijl) center/contain no-repeat;transition:transform .15s}
+ .dcd .ddc.ddt:hover,.dcd .ddr .ddt:hover i{color:var(--accent)}
+ .dcd .ddc.ddt:hover{box-shadow:0 0 0 1px var(--line) inset}
+ .dcd .ddp{display:none;margin-top:2px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}
+ .dcd[data-open=x] .ddp[data-p=x],.dcd[data-open=r] .ddp[data-p=r],.dcd[data-open=l] .ddp[data-p=l],.dcd[data-open=n] .ddp[data-p=n]{display:block;animation:ddIn .15s ease-out}
+ @keyframes ddIn{from{opacity:0;transform:translateY(-4px)}}
+ .dcd[data-open=x] .ddt[data-w=x],.dcd[data-open=r] .ddt[data-w=r]{background:var(--accentbg);color:var(--accent)}
+ .dcd[data-open=x] .ddt[data-w=x] .chev,.dcd[data-open=r] .ddt[data-w=r] .chev,.dcd[data-open=l] .ddt[data-w=l] .chev,.dcd[data-open=n] .ddt[data-w=n] .chev{transform:rotate(180deg);background:var(--accent)}
+ .dcd[data-open=l] .ddt[data-w=l] i,.dcd[data-open=n] .ddt[data-w=n] i{color:var(--accent)}
+ .dcd .ddph{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+ .dcd .ddpl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;border-top:1px solid var(--line)}
+ .dcd .ddpl:first-of-type{border-top:0}
+ .dcd .ddpl span{min-width:0;display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+ .dcd .ddpl small{color:var(--muted);font-size:12px}
+ .dcd .ddpl b{white-space:nowrap;font-variant-numeric:tabular-nums}
+ .dcd .ddpl .mi{width:13px;height:13px;align-self:center}
+ .dcd .ddpf{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted)}
+ .dcd .ddpf b{color:var(--text)}
+ .dcd .ddp .lnk{margin:0;padding:0;border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+ .dcd .ddp p{margin:0;white-space:pre-wrap;line-height:1.45}
+ /* vinkje aangevinkt, en het juiste lijntje in donkere modus */
+ #days .dcd .dck input:checked{opacity:1;background:var(--tfg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%231b1d20%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/15px no-repeat}
+ #days .dcd .dct.lt .dck input:checked,#days .dcd .dct.soft .dck input:checked{border-color:var(--tbg);background:var(--tbg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012.5l4.5%204.5L19%207.5%22/%3E%3C/svg%3E") center/15px no-repeat}
+ /* smallere schermen: rechterkolommen iets smaller */
+ @media (max-width:1180px){#days .day:not(.editing)>.dcd{grid-template-columns:64px minmax(0,1fr) 140px 175px}.dcd .ddhrs b,.dcd .ddamt .tsum.fac b{font-size:22px}}
+}
+@media (min-width:900px) and (prefers-color-scheme:dark){.dcd .dct.soft{--ink:var(--tcd,var(--tc))}}
+
 /* ---------- Overzicht op desktop: meer ruimte, grotere begin- en einduren, verticale scheidingslijnen ---------- */
 @media (min-width:900px){
  #days .day:not(.editing) .jobs .jt{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -1940,7 +2024,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
  </div>
  <div class="card" id="lookCard">
   <h3>Weergave</h3>
-  <p class="sm">Datumtegel van de dagkaarten in het overzicht op je gsm (Meer info). Geldt enkel voor dit toestel.</p>
+  <p class="sm">Datumtegel van de dagkaarten in het overzicht (Meer info), op gsm en computer. Geldt enkel voor dit toestel.</p>
   <div class="tilepick" id="tilePick" role="radiogroup" aria-label="Datumtegel"></div>
  </div>
  <div class="card" id="demoCard">
@@ -5272,8 +5356,8 @@ function facInfo(k) {
 }
 /* gsm: tik op een dagkaart (niet op een knop of keuzelijst) = venster met meer info */
 function cardTap(ev, k) {
-  if (matchMedia('(min-width:900px)').matches) return;
-  if (ev.target.closest('input,select,button,label,a,textarea,.xlink,.tsum')) return;
+  if (matchMedia('(min-width:900px)').matches && !ev.target.closest('.dcd')) return;
+  if (ev.target.closest('input,select,button,label,a,textarea,.xlink,.tsum,.ddt,.ddp')) return;
   openEdit(k);
 }
 // tik op een dagkaart: meteen het bewerkformulier, en ernaar scrollen
@@ -5350,7 +5434,7 @@ function dayCard(r) {
     ${note ? `<div class="note">${esc(note)}</div>` : ''}
     <div class="mid dk"><div><span class="lbl">Locatie:</span> ${esc([...new Set(r.E.map(e => e.location).filter(Boolean))].join(', ')) || '–'}</div>
       <div class="mnote"><span class="lbl">Notes:</span> ${note ? esc(note) : '–'}</div></div>
-    <div class="acts">${statusSel(r, '', 'dk')}<button class="editb" onclick="startEdit('${r.k}')" title="Bewerken" aria-label="Bewerken" style="margin-top:10px">Bewerken</button></div>${dayCardM(r)}</div>`;
+    <div class="acts">${statusSel(r, '', 'dk')}<button class="editb" onclick="startEdit('${r.k}')" title="Bewerken" aria-label="Bewerken" style="margin-top:10px">Bewerken</button></div>${dayCardM(r)}${dayCardD(r)}</div>`;
 }
 // dagkaart op gsm ("meer info"): gekleurde datumtegel, klant/project + status en uur, 4 vakjes, locatie/notitie, balk met tarief en bedrag
 const dcmInk = hex => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return '#fff';
@@ -5364,6 +5448,44 @@ function renderTilePick() {
   const cur = tileStyle(), cc = '#378add', o = (v, t) => `<button type="button" role="radio" aria-checked="${cur == v}" class="${cur == v ? 'sel' : ''}" onclick="setTile('${v}')">
     <span class="dcm"><span class="dct${v == 'soft' ? ' soft' : ''}" style="--tbg:${cc};--tfg:${v == 'soft' ? 'var(--text)' : dcmInk(cc)};${tVars(cc)}"><span class="wd">wo</span><span class="dn">16</span><span class="mn">dec</span></span></span><span>${t}</span></button>`;
   el.innerHTML = o('full', 'Volle kleur') + o('soft', 'Zachte tint met lijntje');
+}
+// uitklapmenu's op de desktopkaart: onkosten (x), verhuur (r), locatie (l), notitie (n); er is er telkens één open per kaart
+function ddTog(ev, k, w) {
+  ev.stopPropagation(); S.ddo = S.ddo || {};
+  S.ddo[k] = S.ddo[k] == w ? '' : w;
+  const el = document.querySelector(`.dcd[data-k="${k}"]`); if (!el) return;
+  if (S.ddo[k]) el.dataset.open = S.ddo[k]; else delete el.dataset.open;
+  el.querySelectorAll('.ddt').forEach(t => t.setAttribute('aria-expanded', t.dataset.w == S.ddo[k]));
+}
+// dagkaart op desktop ("meer info"): datumtegel, klant/project, km/onkosten/verhuur, locatie/notitie, rechts de uren en het bedrag
+function dayCardD(r) {
+  const pr = project(r.p), d = new Date(r.day + 'T12:00:00'), note = noteOf(r.k), cc = colorOf(client(pr.clientId));
+  const on = r.E.length ? r.E.every(e => S.sel.has(e.id)) : S.selXDay.has(r.k);
+  const wd = d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', ''), mn = d.toLocaleDateString('nl-BE', { month: 'short' }).replace('.', '');
+  const E = r.E.slice().sort((a, b) => new Date(a.start) - new Date(b.start)), last = r.E.reduce((m, e) => !m || new Date(e.end) > new Date(m.end) ? e : m, null);
+  const tm = E.length ? hhmm(E[0].start) + ' – ' + hhmm(last.end) : '';
+  const locs = uniq(r.E.map(e => String(e.location || '').trim()).filter(Boolean));
+  const mi = n => `<i class="mi" style="--m:var(--i-${n})"></i>`;
+  const soft = tileStyle() == 'soft';
+  const tile = soft ? `<div class="dct soft" style="--tbg:${cc};--tfg:var(--text);${tVars(cc)}">` : `<div class="dct${dcmInk(cc) == '#fff' ? '' : ' lt'}" style="--tbg:${cc};--tfg:${dcmInk(cc)}">`;
+  const chip = (n, v, cnt, w) => `<span class="ddc${v ? '' : ' z0'}${v && w ? ' xlink ddt' : ''}"${v && w ? ` data-w="${w}" onclick="ddTog(event,'${r.k}','${w}')" role="button" aria-expanded="false"` : ''}>${mi(n)}<b>${v || '–'}</b>${v && cnt ? `<em>· ${cnt}</em>` : ''}${v && w ? '<u class="chev"></u>' : ''}</span>`;
+  const pX = r.X.length ? `<div class="ddp" data-p="x"><div class="ddph">Onkosten</div>${r.X.map(x => `<div class="ddpl"><span>${esc(x.description || 'Onkost')}${x.receiptId ? ' <i class="mi" style="--m:var(--i-clip)"></i>' : ' <small>geen bonnetje</small>'}</span><b>${eur(x.amount)}</b></div>`).join('')}
+      <div class="ddpf"><span>Totaal <b>${eur(r.xs)}</b></span><button type="button" class="lnk" onclick="openExpDay('${r.k}')">Onkosten aanpassen ›</button></div></div>` : '';
+  const pR = r.R.length ? `<div class="ddp" data-p="r"><div class="ddph">Verhuur</div>${r.R.map(x => `<div class="ddpl"><span>${esc(x.name || 'Materiaal')} <small>${String(x.qty).replace('.', ',')} × ${eur(x.price)}</small></span><b>${eur(rentSum(x))}</b></div>`).join('')}
+      <div class="ddpf"><span>Totaal <b>${eur(r.rs)}</b></span><button type="button" class="lnk" onclick="openRent('${r.k}')">Verhuur aanpassen ›</button></div></div>` : '';
+  const pL = locs.length ? `<div class="ddp" data-p="l"><div class="ddph">Locatie</div>${(locs.length > 1 ? E.filter(e => e.location) : [{ location: locs[0] }]).map(e => `<div class="ddpl"><span>${esc(e.location)}${e.start ? ` <small>${hhmm(e.start)} – ${hhmm(e.end)}</small>` : ''}</span><a class="lnk" href="https://maps.apple.com/?q=${encodeURIComponent(e.location)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Kaart ›</a></div>`).join('')}</div>` : '';
+  const pN = note ? `<div class="ddp" data-p="n"><div class="ddph">Notitie</div><p>${esc(note)}</p></div>` : '';
+  const open = (S.ddo || {})[r.k] || '';
+  const bar = tariffRow(r);
+  const t = tariff(r.tid);
+  return `<div class="dcd" data-k="${r.k}"${open ? ` data-open="${open}"` : ''}>${tile}<span class="wd">${esc(wd)}</span><span class="dn">${d.getDate()}</span><span class="mn">${esc(mn)}</span>
+      <label class="dck" onclick="event.stopPropagation()"><input type="checkbox"${on ? ' checked' : ''} onchange="miniSel('${r.k}',this.checked)"></label></div>
+    <div class="ddm"><div class="ddh"><span class="cl">${esc(client(pr.clientId).name)}</span><span class="pr">${esc(pr.name)}</span><label class="sdw ${r.inv ? 'i' : 'o'}"><span>${r.inv ? 'Gefactureerd' : 'Open'}</span>${statusSel(r)}</label></div>
+      <div class="ddx">${chip('travel', r.km ? fmtKm(r.km) + ' km' : allPU(r) ? 'Pickup' : '')}${chip('onkost', r.X.length ? eur(r.xs) : '', r.X.length, 'x')}${chip('verhuur', r.R.length ? eur(r.rs) : '', r.R.length, 'r')}</div>
+      ${locs.length || note ? `<div class="ddr">${locs.length ? `<span class="ddt" data-w="l" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','l')">${mi('locatie')}<i>${esc(locs.join(', '))}</i><u class="chev"></u></span>` : ''}${note ? `<span class="mu ddt" data-w="n" role="button" aria-expanded="false" onclick="ddTog(event,'${r.k}','n')">${mi('note')}<i>${esc(note)}</i><u class="chev"></u></span>` : ''}</div>` : ''}
+      ${pX}${pR}${pL}${pN}</div>
+    <div class="ddhrs">${mi('tijd')}<b>${r.E.length ? hm(r.m) : '–'}</b><small>${tm}</small></div>
+    <div class="ddamt">${bar ? bar.replace('<div class="tarif">', '<div class="tarif">') : `<b class="none">–</b>`}</div></div>`;
 }
 function dayCardM(r) {
   const pr = project(r.p), d = new Date(r.day + 'T12:00:00'), note = noteOf(r.k), cc = colorOf(client(pr.clientId));
