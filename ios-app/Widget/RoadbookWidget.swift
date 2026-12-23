@@ -245,7 +245,7 @@ struct LockScreenActivity: View {
     // in slaapstand enkel de timer, groot
     var body: some View {
         if dim {
-            TimerDigits(start: st.start, stale: stale, minutesOnly: true)
+            HourMinute(start: st.start, stale: stale)
                 .font(.custom("SairaStencilOne-Regular", size: 52)).monospacedDigit()
                 .foregroundStyle(Color.roadbook).multilineTextAlignment(.center)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -281,21 +281,26 @@ struct LockScreenActivity: View {
 // timer altijd als uren:minuten:seconden, ook met nullen vooraan (00:45:12).
 // iOS toont zelf 0:45:12; daarom een "0" ervoor zolang het minder dan 10 uur is.
 // Na 10 uur wordt de Live Activity "verouderd" (staleDate) en valt die extra 0 weg.
-// minutesOnly: enkel uren:minuten (02:14), voor de slaapstand, waar iOS toch geen seconden bijwerkt.
 struct TimerDigits: View {
     let start: Date
     var stale = false
-    var minutesOnly = false
 
     var body: some View {
-        let t: Text = {
-            if minutesOnly, #available(iOS 18.0, *) {
-                return Text(.currentDate, format: .timer(countingUpIn: start..<Date.distantFuture, showsHours: true,
-                                                         maxFieldCount: 2, maxPrecision: .seconds(60)))
-            }
-            return Text(timerInterval: start...Date.distantFuture, countsDown: false, showsHours: true)
-        }()
+        let t = Text(timerInterval: start...Date.distantFuture, countsDown: false, showsHours: true)
         if !stale && Date().timeIntervalSince(start) < 36000 { Text("0") + t } else { t }
+    }
+}
+
+// slaapstand: enkel uren:minuten (02:15). iOS heeft daar geen notatie in cijfers voor; daarom loopt de klok
+// gewoon als 02:15:07 en wordt alles na "02:15" weggeknipt. Dat kan omdat alle cijfers even breed zijn (monospacedDigit).
+struct HourMinute: View {
+    let start: Date
+    var stale = false
+
+    var body: some View {
+        Text("00:00").opacity(0)
+            .overlay(alignment: .leading) { TimerDigits(start: start, stale: stale).fixedSize() }
+            .clipped()
     }
 }
 
