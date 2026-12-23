@@ -157,7 +157,7 @@ struct TimerWidgetView: View {
 
 // MARK: - Live Activity (Dynamic Island en vergrendelscherm)
 // Kort tikken op de timer opent Roadbook bij je dagschema; lang drukken op de Dynamic Island toont
-// de timer, de knoppen Onkost en Stop en de lopende en volgende punten uit je dagschema.
+// de timer, de knop Stop en de lopende en volgende punten uit je dagschema.
 
 struct TimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
@@ -188,7 +188,6 @@ struct TimerLiveActivity: Widget {
                             Circle().fill(cc).frame(width: 7, height: 7)
                             Text(title).font(.subheadline.bold()).lineLimit(1)
                             Spacer(minLength: 4)
-                            IconPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
                             IconPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
                         }
                         SchedList(lines: ctx.state.sched, max: 3, dark: true, tight: true)
@@ -258,7 +257,6 @@ struct LockScreenActivity: View {
             .frame(height: 36)
             if !st.sched.isEmpty { SchedList(lines: st.sched, max: 2) }
             HStack(spacing: 8) {
-                ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.secondary.opacity(0.2), fg: .primary)
                 ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
             }
         }
