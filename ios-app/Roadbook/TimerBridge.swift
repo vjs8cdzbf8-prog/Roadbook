@@ -14,8 +14,8 @@ final class TimerBridge {
     private var web: WKWebView { Browser.shared.webView }
 
     func install() {
-        // stand regelmatig bijwerken zolang de app open is (ook als de timer op een ander toestel gestart of gestopt is)
-        tick = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in TimerBridge.shared.refresh() }
+        // stand om de paar seconden bijwerken zolang de app open is (snel de Live Activity tonen na Start) (ook als de timer op een ander toestel gestart of gestopt is)
+        tick = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in TimerBridge.shared.refresh() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.refresh() }
     }
 
