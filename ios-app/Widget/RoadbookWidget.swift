@@ -195,12 +195,12 @@ struct TimerLiveActivity: Widget {
                     .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "timer").foregroundStyle(cc)
+                Image("Flightcase").resizable().scaledToFit().frame(width: 24, height: 24)
             } compactTrailing: {
                 Text(ctx.state.start, style: .timer).monospacedDigit()
                     .foregroundStyle(Color.roadbook).frame(maxWidth: 56, alignment: .trailing)
             } minimal: {
-                Image(systemName: "timer").foregroundStyle(Color.roadbook)
+                Image("Flightcase").resizable().scaledToFit().frame(width: 22, height: 22)
             }
             .widgetURL(Shared.scheduleURL)
         }
