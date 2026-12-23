@@ -32,9 +32,17 @@ struct HomeView: View {
 
     var body: some View {
         Group {
+            #if DEBUG
+            if store.previewScreen == "clients" { ClientList() }
+            else if store.previewScreen == "projects", let c = store.clients.first { ProjectList(c: c) }
+            else if !store.linked { NotLinked() }
+            else if let r = store.running { RunningView(r: r) }
+            else { StartView() }
+            #else
             if !store.linked { NotLinked() }
             else if let r = store.running { RunningView(r: r) }
             else { StartView() }
+            #endif
         }
         .navigationTitle("Roadbook")
     }

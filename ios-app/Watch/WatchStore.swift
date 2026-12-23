@@ -27,6 +27,9 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
             url = o["url"] ?? ""; key = o["key"] ?? ""
         }
         linked = !url.isEmpty && !key.isEmpty
+        #if DEBUG
+        if let scr = UserDefaults.standard.string(forKey: "rbPreview") { preview(scr); return }
+        #endif
         if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() }
     }
 
@@ -37,7 +40,26 @@ final class WatchStore: NSObject, ObservableObject, WCSessionDelegate {
 
     // MARK: server
 
-    func refresh() async { await call("watchData", []) }
+    #if DEBUG
+    // voorbeeldgegevens voor schermafbeeldingen in de simulator (-rbPreview start|clients|projects|running)
+    @Published var previewScreen = ""
+    private func preview(_ scr: String) {
+        previewScreen = scr; linked = true
+        clients = [WClient(id: "c1", name: "Bouwbedrijf Claes", color: "#e8590c"), WClient(id: "c2", name: "Studio Noord", color: "#1c7ed6"),
+                   WClient(id: "c3", name: "Eventhal Gent", color: "#2f9e44"), WClient(id: "c4", name: "Theater Aalst", color: "#ae3ec9")]
+        projects = [WProject(id: "p1", clientId: "c1", name: "Werfopvolging Leuven", nr: "42"), WProject(id: "p2", clientId: "c2", name: "Opnames januari", nr: "38"),
+                    WProject(id: "p3", clientId: "c3", name: "Beurs opbouw", nr: "41"), WProject(id: "p4", clientId: "c1", name: "Nieuwbouw Herent", nr: "35"),
+                    WProject(id: "p5", clientId: "c1", name: "Kantoren Mechelen", nr: "29")]
+        if scr == "running" { running = WRunning(projectId: "p1", start: Date().addingTimeInterval(-(2 * 3600 + 15 * 60 + 7))) }
+    }
+    #endif
+
+    func refresh() async {
+        #if DEBUG
+        if !previewScreen.isEmpty { return }
+        #endif
+        await call("watchData", [])
+    }
     func start(_ p: WProject) async { await call("watchStart", [p.id]); tellPhone() }
     func stop() async { await call("watchStop", []); tellPhone() }
 
