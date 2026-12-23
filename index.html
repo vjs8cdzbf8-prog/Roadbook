@@ -2400,7 +2400,8 @@ window.rbGo = w => {
     S.expOpen = true; render();
     setTimeout(() => { const p = $('expPanel'); if (p) { p.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('expAmt').focus(); } }, 150);
   } else if (w == 'schema') {
-    setTimeout(() => { const n = $('calNotes'); if (n && !n.hidden) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); else toast('Geen dagschema in je agenda voor vandaag'); }, 150);
+    // geen notities in je agenda vandaag: gewoon het Timer-scherm
+    setTimeout(() => { const n = $('calNotes'); if (n && !n.hidden) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 150);
   }
   return true;
 };

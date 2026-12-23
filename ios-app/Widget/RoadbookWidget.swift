@@ -156,13 +156,14 @@ struct TimerWidgetView: View {
 }
 
 // MARK: - Live Activity (Dynamic Island en vergrendelscherm)
+// Tikken op de timer opent Roadbook bij je dagschema (notities uit je agenda); knoppen Onkost en Stop.
 
 struct TimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivity.self) { ctx in
             LockScreenActivity(a: ctx.attributes, start: ctx.state.start)
                 .activitySystemActionForegroundColor(Color.roadbook)
-                .widgetURL(Shared.timerURL)
+                .widgetURL(Shared.scheduleURL)
         } dynamicIsland: { ctx in
             let cc = Color(hex: ctx.attributes.color) ?? .roadbook
             return DynamicIsland {
@@ -182,7 +183,6 @@ struct TimerLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 8) {
                         ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
-                        ActionPill(title: "Dagschema", icon: "list.bullet", url: Shared.scheduleURL, color: Color.white.opacity(0.18))
                         ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
                     }
                     .padding(.top, 4)
@@ -195,7 +195,7 @@ struct TimerLiveActivity: Widget {
             } minimal: {
                 Image(systemName: "timer").foregroundStyle(Color.roadbook)
             }
-            .widgetURL(Shared.timerURL)
+            .widgetURL(Shared.scheduleURL)
         }
     }
 }
@@ -222,7 +222,6 @@ struct LockScreenActivity: View {
         .padding([.horizontal, .top], 14)
         HStack(spacing: 8) {
             ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.secondary.opacity(0.2), fg: .primary)
-            ActionPill(title: "Dagschema", icon: "list.bullet", url: Shared.scheduleURL, color: Color.secondary.opacity(0.2), fg: .primary)
             ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
         }
         .padding([.horizontal, .bottom], 14)
