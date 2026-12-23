@@ -50,7 +50,7 @@ Start of Stop in de widget opent Roadbook heel even, want de timer draait in Roa
   - Roadbook: `be.pointsource.roadbook.ios2`
   - RoadbookWidget: `be.pointsource.roadbook.ios2.widget` (moet beginnen met die van de app).
 - **Fout over "App Groups"** (komt vooral voor met een gratis Apple ID): klik bij beide doelen in Signing & Capabilities
-  op **App Groups** en vink `group.be.pointsource.roadbook` aan. Lukt dat niet, verwijder dan App Groups bij beide doelen (het kruisje).
+  op **App Groups** en zorg dat `group.be.pointsource.roadbook` in de lijst staat (in oudere Xcode: aanvinken). Bouw daarna opnieuw. Lukt dat niet, verwijder dan App Groups bij beide doelen (het kruisje).
   De app en de Live Activity werken dan nog altijd; enkel de widget op het beginscherm kan de timer dan niet tonen.
   Kies je een andere naam voor de groep, verander ze dan ook in `Shared/Shared.swift` (de regel met `group.be.pointsource.roadbook`).
 - **"Untrusted Developer"**: zie stap 7.
