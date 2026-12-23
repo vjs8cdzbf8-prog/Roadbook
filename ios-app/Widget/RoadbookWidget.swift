@@ -238,11 +238,26 @@ struct SchedList: View {
 struct LockScreenActivity: View {
     let a: TimerActivity
     let st: TimerActivity.ContentState
+    @Environment(\.isLuminanceReduced) private var dim   // scherm gedimd (slaapstand, altijd-aan-scherm)
 
-    // vergrendelscherm: enkel klant, project, de timer in stencilcijfers (zoals het Roadbook-logo) en Stop
+    // vergrendelscherm: enkel klant, project, de timer in stencilcijfers (zoals het Roadbook-logo) en Stop;
+    // in slaapstand enkel de timer, groot
     var body: some View {
+        if dim {
+            Text(st.start, style: .timer)
+                .font(.custom("SairaStencilOne-Regular", size: 52)).monospacedDigit()
+                .foregroundStyle(Color.roadbook).multilineTextAlignment(.center)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+        } else {
+            full
+        }
+    }
+
+    private var full: some View {
         let cc = Color(hex: a.color) ?? .roadbook
-        VStack(spacing: 10) {
+        return VStack(spacing: 10) {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 3).fill(cc).frame(width: 5, height: 38)
                 VStack(alignment: .leading, spacing: 1) {
