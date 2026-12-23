@@ -69,6 +69,8 @@ struct RunningView: View {
 
     var body: some View {
         let p = store.project(r.projectId), c = p.flatMap { store.client($0.clientId) }
+        // altijd 00:00:00 (de Watch-app is open, dus ze wordt opnieuw getekend als de 10 uur voorbij zijn)
+        let clock = Text(timerInterval: r.start...Date.distantFuture, countsDown: false, showsHours: true)
         ScrollView {
             VStack(spacing: 6) {
                 if store.demo { Text("DEMO").font(.caption2.bold()).foregroundStyle(.secondary) }
@@ -77,7 +79,7 @@ struct RunningView: View {
                     Text(c?.name ?? "").font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Text(p?.name ?? "Timer loopt").font(.headline).lineLimit(2).multilineTextAlignment(.center)
-                Text(timerInterval: r.start...Date.distantFuture, countsDown: false, showsHours: true)
+                (Date().timeIntervalSince(r.start) < 36000 ? Text("0") + clock : clock)
                     .font(.custom("SairaStencilOne-Regular", size: 38)).monospacedDigit()
                     .foregroundStyle(rbOrange).lineLimit(1).minimumScaleFactor(0.6)
                 Button(role: .destructive) { ask = true } label: { Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity) }
