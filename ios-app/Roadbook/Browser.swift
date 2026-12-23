@@ -41,6 +41,8 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDel
         if url.isFileURL { return dropFiles([url]) }
         guard url.scheme == "roadbook" else { return }
         if url.host == "auth" { return finishAuth("#" + (url.fragment ?? "")) }
+        // onkost toevoegen of dagschema tonen (knoppen in de Dynamic Island en op het vergrendelscherm)
+        if let w = url.host, w == "onkost" || w == "schema" { return deliver("window.rbGo ? window.rbGo('\(w)') : false", tries: 40) }
         TimerBridge.shared.command(url.host ?? "timer")
     }
 

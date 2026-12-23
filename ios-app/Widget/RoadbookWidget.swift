@@ -180,10 +180,10 @@ struct TimerLiveActivity: Widget {
                         .frame(maxWidth: 120, alignment: .trailing)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Link(destination: Shared.stopURL) {
-                        Label("Timer stoppen", systemImage: "stop.fill").font(.subheadline.bold()).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(Color.red, in: Capsule())
+                    HStack(spacing: 8) {
+                        ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
+                        ActionPill(title: "Dagschema", icon: "list.bullet", url: Shared.scheduleURL, color: Color.white.opacity(0.18))
+                        ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
                     }
                     .padding(.top, 4)
                 }
@@ -206,6 +206,7 @@ struct LockScreenActivity: View {
 
     var body: some View {
         let cc = Color(hex: a.color) ?? .roadbook
+        VStack(spacing: 0) {
         HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 3).fill(cc).frame(width: 6)
             VStack(alignment: .leading, spacing: 2) {
@@ -213,17 +214,37 @@ struct LockScreenActivity: View {
                 Text(a.client).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(start, style: .timer)
-                    .font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
-                Link(destination: Shared.stopURL) {
-                    Label("Stop", systemImage: "stop.fill").font(.caption.bold()).foregroundStyle(.white)
-                        .padding(.horizontal, 12).padding(.vertical, 5)
-                        .background(Color.red, in: Capsule())
-                }
-            }
+            Text(start, style: .timer)
+                .font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
+                .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
+                .frame(maxWidth: 130, alignment: .trailing)
         }
-        .padding(14)
+        .padding([.horizontal, .top], 14)
+        HStack(spacing: 8) {
+            ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.secondary.opacity(0.2), fg: .primary)
+            ActionPill(title: "Dagschema", icon: "list.bullet", url: Shared.scheduleURL, color: Color.secondary.opacity(0.2), fg: .primary)
+            ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
+        }
+        .padding([.horizontal, .bottom], 14)
+        .padding(.top, 10)
+        }
+    }
+}
+
+// knop in de Live Activity: opent Roadbook op de juiste plek
+struct ActionPill: View {
+    let title: String
+    let icon: String
+    let url: URL
+    let color: Color
+    var fg: Color = .white
+
+    var body: some View {
+        Link(destination: url) {
+            Label(title, systemImage: icon).font(.caption.bold()).foregroundStyle(fg)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 34)
+                .background(color, in: Capsule())
+        }
     }
 }

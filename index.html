@@ -2392,6 +2392,18 @@ async function gFinish(hash) {
   err('gErr'); $('connect').hidden = true;
   load();
 }
+// iPhone-app: knoppen in de Dynamic Island en op het vergrendelscherm openen Roadbook op de juiste plek
+window.rbGo = w => {
+  if (!D || !Array.isArray(D.projects)) return false;  // nog aan het laden: de app probeert opnieuw
+  closeModal(); show(1);
+  if (w == 'onkost') {
+    S.expOpen = true; render();
+    setTimeout(() => { const p = $('expPanel'); if (p) { p.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('expAmt').focus(); } }, 150);
+  } else if (w == 'schema') {
+    setTimeout(() => { const n = $('calNotes'); if (n && !n.hidden) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); else toast('Geen dagschema in je agenda voor vandaag'); }, 150);
+  }
+  return true;
+};
 // iPhone-app: het antwoord van Google komt via de app binnen
 window.rbAuthDone = h => { gFinish(h); return true; };
 function renderLinkInfo() {

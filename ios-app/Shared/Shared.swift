@@ -14,6 +14,8 @@ enum Shared {
     static let startURL = URL(string: "roadbook://start")!
     static let stopURL = URL(string: "roadbook://stop")!
     static let timerURL = URL(string: "roadbook://timer")!
+    static let expenseURL = URL(string: "roadbook://onkost")!
+    static let scheduleURL = URL(string: "roadbook://schema")!
 }
 
 func parseISO(_ s: String?) -> Date? {
