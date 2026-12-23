@@ -296,16 +296,14 @@ struct TimerDigits: View {
     }
 }
 
-// slaapstand: enkel uren:minuten (02:15). iOS heeft daar geen notatie in cijfers voor; daarom loopt de klok
-// gewoon als 02:15:07 en wordt alles na "02:15" weggeknipt. Dat kan omdat alle cijfers even breed zijn (monospacedDigit).
+// slaapstand: de gewone timer van iOS; die laat in slaapstand zelf de seconden weg.
+// (De stopwatch-notatie verdwijnt in slaapstand volledig, en weggeknipte seconden dus ook.)
 struct HourMinute: View {
     let start: Date
     var stale = false
 
     var body: some View {
-        Text("00:00").opacity(0)
-            .overlay(alignment: .leading) { TimerDigits(start: start, stale: stale).fixedSize() }
-            .clipped()
+        Text(timerInterval: start...Date.distantFuture, countsDown: false, showsHours: true)
     }
 }
 
