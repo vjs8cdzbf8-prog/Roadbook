@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Roadbook – aanmelden</title>
+</head>
+<body style="font:16px -apple-system,system-ui,sans-serif;color:#888;text-align:center;padding-top:30vh">
+Aanmelden…
+<script>
+// Google stuurt je na het aanmelden hierheen, met het bewijs (id-token) achter het #.
+// iPhone-app: doorgeven aan de app. Anders: bewaren voor Roadbook (zelfde site) en terug naar Roadbook.
+(function () {
+  var h = location.hash || '', s = new URLSearchParams(h.slice(1)).get('state') || '';
+  history.replaceState(null, '', location.pathname);  // het token niet in de geschiedenis laten staan
+  if (s.indexOf('ios.') === 0) { location.replace('roadbook://auth' + h); return; }
+  try { localStorage.setItem('roadbook-gauth', h); } catch (e) {}
+  location.replace('./');
+})();
+</script>
+</body>
+</html>

@@ -41,12 +41,52 @@ const API_ = { pfRoot: pfRoot_, pfFind: pfFind_, pfMake: pfMake_, pfList: pfList
 function doPost(e) {
   let out;
   try {
-    const q = JSON.parse(e.postData.contents);
-    if (typeof q.key != 'string' || sha256_(q.key) !== API_KEY_SHA256_) out = { ok: false, error: 'unauthorized' };
+    const q = JSON.parse(e.postData.contents), args = Array.isArray(q.args) ? q.args : [];
+    if (q.fn === 'googleLogin') out = { ok: true, r: googleLogin_(args[0], args[1], args[2]) };
+    else if (typeof q.key != 'string' || !(sha256_(q.key) === API_KEY_SHA256_ || gSessOk_(q.key))) out = { ok: false, error: 'unauthorized' };
+    else if (q.fn === 'googleLogout') out = { ok: true, r: gSessDrop_(q.key) };
     else if (!Object.prototype.hasOwnProperty.call(API_, q.fn)) out = { ok: false, error: 'Onbekende actie' };
     else out = { ok: true, r: API_[q.fn].apply(null, Array.isArray(q.args) ? q.args : []) };
   } catch (err) { out = { ok: false, error: String(err && err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+// ---------- inloggen met Google ----------
+// De app vraagt Google wie je bent en stuurt het bewijs (id-token) hierheen. Is dat het Google-account van de eigenaar
+// van dit script, dan krijgt dat toestel een eigen sleutel. Hier staat enkel de SHA-256 van die sleutels, per toestel.
+// De Client ID is geen geheim (ze staat ook in de app); ze zorgt dat enkel bewijzen voor Roadbook aanvaard worden.
+const GOOGLE_CLIENT_ID_ = '';
+const GSESS_ = 'gsess';
+function googleLogin_(idToken, nonce, device) {
+  if (!GOOGLE_CLIENT_ID_) throw new Error('Inloggen met Google is nog niet ingesteld');
+  if (typeof idToken != 'string' || typeof nonce != 'string' || !nonce) throw new Error('Aanmelden is niet gelukt');
+  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken), { muteHttpExceptions: true });
+  if (r.getResponseCode() != 200) throw new Error('Google kon je aanmelding niet bevestigen. Probeer opnieuw.');
+  const t = JSON.parse(r.getContentText());
+  if (t.aud !== GOOGLE_CLIENT_ID_ || !/^(https:\/\/)?accounts\.google\.com$/.test(t.iss || '') || String(t.email_verified) !== 'true'
+    || t.nonce !== nonce || Number(t.exp) * 1000 < Date.now()) throw new Error('Google kon je aanmelding niet bevestigen. Probeer opnieuw.');
+  const owner = ownerEmail_();
+  if (!owner || String(t.email).toLowerCase() !== owner) throw new Error('Dit Google-account (' + t.email + ') heeft geen toegang tot deze Roadbook.');
+  const key = 'rb1.' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const sp = PropertiesService.getScriptProperties(), list = gSessList_(sp);
+    list.push({ h: sha256_(key), d: String(device || '').slice(0, 40), c: new Date().toISOString() });
+    sp.setProperty(GSESS_, JSON.stringify(list.slice(-25)));  // hoogstens 25 toestellen; het oudste valt af
+  } finally { lock.releaseLock(); }
+  return { key, email: t.email };
+}
+function ownerEmail_() {
+  let m = '';
+  try { m = DriveApp.getRootFolder().getOwner().getEmail(); } catch (e) {}
+  if (!m) try { m = Session.getEffectiveUser().getEmail(); } catch (e) {}
+  return String(m || '').toLowerCase();
+}
+function gSessList_(sp) { try { return JSON.parse((sp || PropertiesService.getScriptProperties()).getProperty(GSESS_) || '[]'); } catch (e) { return []; } }
+function gSessOk_(key) { if (!/^rb1\./.test(key)) return false; const h = sha256_(key); return gSessList_().some(s => s.h === h); }
+function gSessDrop_(key) {
+  const sp = PropertiesService.getScriptProperties(), h = sha256_(key);
+  sp.setProperty(GSESS_, JSON.stringify(gSessList_(sp).filter(s => s.h !== h)));
+  return true;
 }
 function sha256_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join(''); }
 // App-icoon (flightcase) voor het tabblad. Google wil hiervoor een openbare link naar een afbeelding,

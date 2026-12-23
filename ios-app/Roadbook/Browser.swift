@@ -1,14 +1,17 @@
 // De webweergave en alles wat een browser normaal zelf doet:
 // meldingen (alert/confirm/prompt), downloads tonen en delen, links naar buiten, en bestanden van andere apps.
+import AuthenticationServices
 import QuickLook
 import UIKit
 import WebKit
 
-final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler,
+                     ASWebAuthenticationPresentationContextProviding {
     static let shared = Browser()
     let webView: WKWebView
     private var downloads: [ObjectIdentifier: URL] = [:]
     private let preview = FilePreview()
+    private var authSession: ASWebAuthenticationSession?
 
     override init() {
         let cfg = WKWebViewConfiguration()
@@ -19,6 +22,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDel
         cfg.dataDetectorTypes = []
         webView = WKWebView(frame: .zero, configuration: cfg)
         super.init()
+        webView.configuration.userContentController.add(self, name: "rbAuth")   // inloggen met Google (zie hieronder)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = false
@@ -36,7 +40,38 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDel
     func open(_ url: URL) {
         if url.isFileURL { return dropFiles([url]) }
         guard url.scheme == "roadbook" else { return }
+        if url.host == "auth" { return finishAuth("#" + (url.fragment ?? "")) }
         TimerBridge.shared.command(url.host ?? "timer")
+    }
+
+    // MARK: inloggen met Google
+    // Google laat niet toe dat je aanmeldt in een webweergave in een app. Daarom opent de app het aanmelden
+    // in het veilige aanmeldvenster van iOS (zoals Safari) en geeft het antwoord daarna terug aan Roadbook.
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "rbAuth", let s = message.body as? String, let url = URL(string: s),
+              url.scheme == "https", url.host == "accounts.google.com" else { return }
+        let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "roadbook") { [weak self] cb, error in
+            DispatchQueue.main.async {
+                self?.authSession = nil
+                if let f = cb?.fragment { self?.finishAuth("#" + f) }
+                else { self?.finishAuth("#error=access_denied") }
+            }
+        }
+        session.presentationContextProvider = self
+        authSession = session
+        session.start()
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        webView.window ?? ASPresentationAnchor()
+    }
+
+    private func finishAuth(_ hash: String, tries: Int = 40) {
+        webView.callAsyncJavaScript("return window.rbAuthDone ? window.rbAuthDone(h) : false", arguments: ["h": hash], in: nil, in: .page) { r in
+            if case .success(let v) = r, v as? Bool == true { return }
+            if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.finishAuth(hash, tries: tries - 1) } }
+        }
     }
 
     // bestand gedeeld vanuit Mail, Bestanden…: doorgeven aan de webapp, die vraagt naar project en dag
