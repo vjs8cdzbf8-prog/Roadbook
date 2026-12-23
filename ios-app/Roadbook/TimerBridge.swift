@@ -63,7 +63,11 @@ final class TimerBridge {
         }
         let attrs = TimerActivity(project: o["project"] as? String ?? "", client: o["client"] as? String ?? "",
                                   nr: o["nr"] as? String ?? "", color: o["color"] as? String ?? "")
-        let content = ActivityContent(state: TimerActivity.ContentState(start: start), staleDate: nil)
+        let sched: [SchedLine] = (o["sched"] as? [[String: Any]] ?? []).compactMap { d in
+            guard let f = d["f"] as? String else { return nil }
+            return SchedLine(f: f, t: d["t"] as? String ?? "", x: d["x"] as? String ?? "")
+        }
+        let content = ActivityContent(state: TimerActivity.ContentState(start: start, sched: sched), staleDate: nil)
         if let a = running.first, a.attributes == attrs {
             Task { await a.update(content) }
             return

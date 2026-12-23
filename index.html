@@ -4211,12 +4211,20 @@ window.rbCs = {
   },
 };
 // Mac-app: de widget met de lopende timer leest hier de stand en start of stopt de timer
+// dagschema van vandaag (de uren uit de notities in je agenda), voor de Dynamic Island en het vergrendelscherm
+function rbSched() {
+  try {
+    const ev = D.icsOn && !STALE ? calOf() : null; if (!ev) return [];
+    return String(calInfo(ev).text || '').split('\n').map(timeLine).filter(Boolean).slice(0, 12)
+      .map(r => ({ f: r.from, t: r.to, x: cap(r.t).slice(0, 40) }));
+  } catch (e) { return []; }
+}
 window.rbTimer = {
   state() {
     if (!D || !Array.isArray(D.projects) || !conn()) return null;
     const r = running(), p = r ? r.projectId : curProj(), pr = project(p), c = pr.id ? client(pr.clientId) : null;
     return { on: !!r, start: r ? r.start : '', pid: p || '', project: pr.id ? pr.name : '', client: c ? c.name : '', color: c ? colorOf(c) : '',
-      nr: pr.nr ? String(pr.nr) : '', msg: ($('tErr') || {}).textContent || '' };
+      nr: pr.nr ? String(pr.nr) : '', msg: ($('tErr') || {}).textContent || '', sched: rbSched() };
   },
   async start() { if (!running()) await start(); return this.state(); },
   async stop() { if (running()) await stop(); return this.state(); },

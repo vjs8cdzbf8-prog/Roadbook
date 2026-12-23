@@ -55,11 +55,39 @@ struct TimerState {
 struct TimerActivity: ActivityAttributes, Hashable {
     struct ContentState: Codable, Hashable {
         var start: Date
+        var sched: [SchedLine] = []   // dagschema van vandaag (uren uit de notities in je agenda)
     }
     var project: String
     var client: String
     var nr: String
     var color: String
+}
+
+// één regel uit het dagschema: van (f), tot (t, mag leeg zijn) en wat (x)
+struct SchedLine: Codable, Hashable {
+    var f: String
+    var t: String
+    var x: String
+
+    private static func mins(_ s: String) -> Int? {
+        let p = s.split(separator: ":"); guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]) else { return nil }
+        return h * 60 + m
+    }
+    var from: Int { Self.mins(f) ?? 0 }
+    var to: Int? { Self.mins(t) }
+    var label: String { t.isEmpty ? f : "\(f)–\(t)" }
+
+    // welke regels tonen: de lopende en de volgende (hoogstens max); afgelopen regels vallen weg
+    static func visible(_ all: [SchedLine], max: Int, at date: Date = Date()) -> [(line: SchedLine, now: Bool, done: Bool)] {
+        guard !all.isEmpty else { return [] }
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date), now = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let ends = all.indices.map { i in all[i].to ?? (i + 1 < all.count ? Swift.max(all[i + 1].from, all[i].from + 15) : all[i].from + 60) }
+        let first = all.indices.first { ends[$0] > now } ?? Swift.max(0, all.count - max)
+        let start = Swift.min(first, Swift.max(0, all.count - max))
+        return (start..<Swift.min(all.count, start + max)).map { i in
+            (all[i], all[i].from <= now && ends[i] > now, ends[i] <= now)
+        }
+    }
 }
 
 extension Color {

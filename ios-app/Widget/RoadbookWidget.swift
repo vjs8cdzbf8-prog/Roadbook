@@ -156,36 +156,44 @@ struct TimerWidgetView: View {
 }
 
 // MARK: - Live Activity (Dynamic Island en vergrendelscherm)
-// Tikken op de timer opent Roadbook bij je dagschema (notities uit je agenda); knoppen Onkost en Stop.
+// Kort tikken op de timer opent Roadbook bij je dagschema; lang drukken op de Dynamic Island toont
+// de timer, de knoppen Onkost en Stop en de lopende en volgende punten uit je dagschema.
 
 struct TimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivity.self) { ctx in
-            LockScreenActivity(a: ctx.attributes, start: ctx.state.start)
+            LockScreenActivity(a: ctx.attributes, st: ctx.state)
                 .activitySystemActionForegroundColor(Color.roadbook)
                 .widgetURL(Shared.scheduleURL)
         } dynamicIsland: { ctx in
             let cc = Color(hex: ctx.attributes.color) ?? .roadbook
+            let title = (ctx.attributes.nr.isEmpty ? "" : "#\(ctx.attributes.nr) ") + ctx.attributes.project
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ctx.attributes.project).font(.headline).lineLimit(1)
-                        Text(ctx.attributes.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    .padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
                     Text(ctx.state.start, style: .timer)
                         .font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 120, alignment: .trailing)
+                        .foregroundStyle(Color.roadbook).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: 130, alignment: .leading)
+                        .padding(.leading, 6)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    HStack(spacing: 6) {
+                        IconPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
+                        IconPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
+                    }
+                    .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 8) {
-                        ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
-                        ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Circle().fill(cc).frame(width: 7, height: 7)
+                            Text(title).font(.subheadline.bold()).lineLimit(1)
+                            Text(ctx.attributes.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        SchedList(lines: ctx.state.sched, max: 3, dark: true)
                     }
-                    .padding(.top, 4)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
                 }
             } compactLeading: {
                 Image(systemName: "timer").foregroundStyle(cc)
@@ -200,33 +208,60 @@ struct TimerLiveActivity: Widget {
     }
 }
 
+// dagschema: de lopende regel in oranje, afgelopen regels vallen weg
+struct SchedList: View {
+    let lines: [SchedLine]
+    let max: Int
+    var dark = false
+
+    var body: some View {
+        let v = SchedLine.visible(lines, max: max)
+        VStack(spacing: 3) {
+            ForEach(Array(v.enumerated()), id: \.offset) { _, r in
+                HStack(spacing: 10) {
+                    Text(r.line.label).font(.caption.bold()).monospacedDigit()
+                        .foregroundStyle(r.now ? Color.roadbook : Color.primary)
+                        .frame(width: 86, alignment: .leading)
+                    Text(r.line.x).font(.caption).lineLimit(1)
+                        .foregroundStyle(r.now ? Color.primary : Color.secondary)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(r.now ? Color.roadbook.opacity(0.22) : (dark ? Color.white.opacity(0.07) : Color.secondary.opacity(0.12)),
+                            in: RoundedRectangle(cornerRadius: 8))
+                .opacity(r.done ? 0.5 : 1)
+            }
+        }
+    }
+}
+
 struct LockScreenActivity: View {
     let a: TimerActivity
-    let start: Date
+    let st: TimerActivity.ContentState
 
     var body: some View {
         let cc = Color(hex: a.color) ?? .roadbook
-        VStack(spacing: 0) {
-        HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 3).fill(cc).frame(width: 6)
-            VStack(alignment: .leading, spacing: 2) {
-                Text((a.nr.isEmpty ? "" : "#\(a.nr) ") + a.project).font(.headline).lineLimit(1)
-                Text(a.client).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 3).fill(cc).frame(width: 5)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text((a.nr.isEmpty ? "" : "#\(a.nr) ") + a.project).font(.subheadline.bold()).lineLimit(1)
+                    Text(a.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                Text(st.start, style: .timer)
+                    .font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 110, alignment: .trailing)
             }
-            Spacer(minLength: 8)
-            Text(start, style: .timer)
-                .font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit()
-                .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
-                .frame(maxWidth: 130, alignment: .trailing)
+            .frame(height: 36)
+            if !st.sched.isEmpty { SchedList(lines: st.sched, max: 2) }
+            HStack(spacing: 8) {
+                ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.secondary.opacity(0.2), fg: .primary)
+                ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
+            }
         }
-        .padding([.horizontal, .top], 14)
-        HStack(spacing: 8) {
-            ActionPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.secondary.opacity(0.2), fg: .primary)
-            ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
-        }
-        .padding([.horizontal, .bottom], 14)
-        .padding(.top, 10)
-        }
+        .padding(12)
     }
 }
 
@@ -242,7 +277,24 @@ struct ActionPill: View {
         Link(destination: url) {
             Label(title, systemImage: icon).font(.caption.bold()).foregroundStyle(fg)
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 34)
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .background(color, in: Capsule())
+        }
+    }
+}
+
+// kleine knop rechtsboven in de opengeklapte Dynamic Island
+struct IconPill: View {
+    let title: String
+    let icon: String
+    let url: URL
+    let color: Color
+
+    var body: some View {
+        Link(destination: url) {
+            Label(title, systemImage: icon).font(.caption2.bold()).foregroundStyle(.white)
+                .lineLimit(1).fixedSize()
+                .padding(.horizontal, 10).frame(height: 30)
                 .background(color, in: Capsule())
         }
     }
