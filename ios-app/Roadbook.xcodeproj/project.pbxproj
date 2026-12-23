@@ -17,6 +17,12 @@
 		B10000000000000000000008 /* RoadbookWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000C /* RoadbookWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000D /* Assets.xcassets */; };
 		B1000000000000000000000A /* SairaStencilOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000E /* SairaStencilOne-Regular.ttf */; };
+		B1000000000000000000000B /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000010 /* WatchBridge.swift */; };
+		B1000000000000000000000C /* RoadbookWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000011 /* RoadbookWatchApp.swift */; };
+		B1000000000000000000000D /* WatchStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000012 /* WatchStore.swift */; };
+		B1000000000000000000000E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000013 /* Assets.xcassets */; };
+		B1000000000000000000000F /* SairaStencilOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000E /* SairaStencilOne-Regular.ttf */; };
+		B10000000000000000000010 /* RoadbookWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B20000000000000000000015 /* RoadbookWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,6 +32,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = B80000000000000000000002;
 			remoteInfo = RoadbookWidget;
+		};
+		B30000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B90000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B80000000000000000000003;
+			remoteInfo = RoadbookWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -39,6 +52,17 @@
 				B10000000000000000000008 /* RoadbookWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B40000000000000000000002 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B10000000000000000000010 /* RoadbookWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -59,6 +83,12 @@
 		B2000000000000000000000D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B2000000000000000000000E /* SairaStencilOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/SairaStencilOne-Regular.ttf"; sourceTree = "<group>"; };
 		B2000000000000000000000F /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Fonts/OFL.txt; sourceTree = "<group>"; };
+		B20000000000000000000010 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
+		B20000000000000000000011 /* RoadbookWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoadbookWatchApp.swift; sourceTree = "<group>"; };
+		B20000000000000000000012 /* WatchStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchStore.swift; sourceTree = "<group>"; };
+		B20000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B20000000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000000000000000000015 /* RoadbookWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RoadbookWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,6 +106,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B50000000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -85,6 +122,7 @@
 				B60000000000000000000002 /* Roadbook */,
 				B60000000000000000000003 /* Shared */,
 				B60000000000000000000004 /* Widget */,
+				B60000000000000000000006 /* Watch */,
 				B60000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -95,6 +133,7 @@
 				B20000000000000000000001 /* RoadbookApp.swift */,
 				B20000000000000000000002 /* Browser.swift */,
 				B20000000000000000000003 /* TimerBridge.swift */,
+				B20000000000000000000010 /* WatchBridge.swift */,
 				B20000000000000000000006 /* Assets.xcassets */,
 				B20000000000000000000007 /* Info.plist */,
 				B20000000000000000000009 /* Roadbook.entitlements */,
@@ -128,8 +167,20 @@
 			children = (
 				B2000000000000000000000B /* Roadbook.app */,
 				B2000000000000000000000C /* RoadbookWidget.appex */,
+				B20000000000000000000015 /* RoadbookWatch.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		B60000000000000000000006 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000011 /* RoadbookWatchApp.swift */,
+				B20000000000000000000012 /* WatchStore.swift */,
+				B20000000000000000000013 /* Assets.xcassets */,
+				B20000000000000000000014 /* Info.plist */,
+			);
+			path = Watch;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -143,11 +194,13 @@
 				B50000000000000000000001 /* Frameworks */,
 				B70000000000000000000002 /* Resources */,
 				B40000000000000000000001 /* Embed Foundation Extensions */,
+				B40000000000000000000002 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				BC0000000000000000000001 /* PBXTargetDependency */,
+				BC0000000000000000000002 /* PBXTargetDependency */,
 			);
 			name = Roadbook;
 			productName = Roadbook;
@@ -170,6 +223,23 @@
 			productName = RoadbookWidget;
 			productReference = B2000000000000000000000C /* RoadbookWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
+		};
+		B80000000000000000000003 /* RoadbookWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000004 /* Build configuration list for PBXNativeTarget "RoadbookWatch" */;
+			buildPhases = (
+				B70000000000000000000005 /* Sources */,
+				B50000000000000000000003 /* Frameworks */,
+				B70000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RoadbookWatch;
+			productName = RoadbookWatch;
+			productReference = B20000000000000000000015 /* RoadbookWatch.app */;
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
@@ -198,6 +268,10 @@
 						};
 					};
 				};
+					B80000000000000000000003 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
 			};
 			buildConfigurationList = BB0000000000000000000001 /* Build configuration list for PBXProject "Roadbook" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -214,6 +288,7 @@
 			targets = (
 				B80000000000000000000001 /* Roadbook */,
 				B80000000000000000000002 /* RoadbookWidget */,
+				B80000000000000000000003 /* RoadbookWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -236,6 +311,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B70000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000000E /* Assets.xcassets in Resources */,
+				B1000000000000000000000F /* SairaStencilOne-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -247,6 +331,7 @@
 				B10000000000000000000002 /* Browser.swift in Sources */,
 				B10000000000000000000003 /* TimerBridge.swift in Sources */,
 				B10000000000000000000004 /* Shared.swift in Sources */,
+				B1000000000000000000000B /* WatchBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,6 +344,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B70000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000000000000000000000C /* RoadbookWatchApp.swift in Sources */,
+				B1000000000000000000000D /* WatchStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -266,6 +360,11 @@
 			isa = PBXTargetDependency;
 			target = B80000000000000000000002 /* RoadbookWidget */;
 			targetProxy = B30000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		BC0000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B80000000000000000000003 /* RoadbookWatch */;
+			targetProxy = B30000000000000000000002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -377,6 +476,44 @@
 			};
 			name = Release;
 		};
+		BD0000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = be.pointsource.roadbook.ios.watchkitapp;
+				PRODUCT_NAME = RoadbookWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		BD0000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = be.pointsource.roadbook.ios.watchkitapp;
+				PRODUCT_NAME = RoadbookWatch;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -403,6 +540,15 @@
 			buildConfigurations = (
 				BD0000000000000000000005 /* Debug */,
 				BD0000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000004 /* Build configuration list for PBXNativeTarget "RoadbookWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD0000000000000000000007 /* Debug */,
+				BD0000000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

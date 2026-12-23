@@ -37,7 +37,7 @@ function doGet() {
 // De pagina stuurt {key, fn, args}. Enkel met de juiste toegangscode en enkel de functies hieronder.
 // Hier staat alleen de SHA-256 van de toegangscode, niet de code zelf. Nieuwe code: vervang deze waarde en deploy opnieuw.
 const API_KEY_SHA256_ = 'VERVANG_DOOR_SHA256_VAN_TOEGANGSCODE';
-const API_ = { pfRoot: pfRoot_, pfFind: pfFind_, pfMake: pfMake_, pfList: pfList_, pfThumbs: pfThumbs_, pfLink: pfLink_, pfData: pfData_, pfUpLink: pfUpLink_, pfSet: pfSet_, saveIcs: saveIcs_, calToday: calToday_, calRange: calRange_, calLearn: calLearn_, saveSpots: saveSpots_, addClient: addClient_, addEntry: addEntry_, addExpense: addExpense_, addMaterial: addMaterial_, addProject: addProject_, addRentals: addRentals_, approveMonth: approveMonth_, dbxConnect: dbxConnect_, dbxFolders: dbxFolders_, dbxMkdir: dbxMkdir_, setPaid: setPaid_, dbxStart: dbxStart_, dbxUnlink: dbxUnlink_, deleteBeRate: deleteBeRate_, deleteClient: deleteClient_, deleteDvList: deleteDvList_, deleteExpense: deleteExpense_, deleteItems: deleteItems_, deleteMaterial: deleteMaterial_, deleteProject: deleteProject_, deleteTariff: deleteTariff_, exportDvPdf: exportDvPdf_, fillKm: fillKm_, getData: getData_, getReceipt: getReceipt_, kmFor: kmFor_, locCountries: locCountries_, makeDvPdf: makeDvPdf_, mergeCards: mergeCards_, moveClient: moveClient_, moveRunning: moveRunning_, placeFromCoords: placeFromCoords_, resetDemo: resetDemo_, saveAllowance: saveAllowance_, saveBeRate: saveBeRate_, saveDay: saveDay_, saveDbx: saveDbx_, saveDraft: saveDraft_, saveDvBank: saveDvBank_, saveDvList: saveDvList_, saveDvInfo: saveDvInfo_, saveHome: saveHome_, saveNote: saveNote_, saveRentalDay: saveRentalDay_, saveTariff: saveTariff_, setCardTariff: setCardTariff_, setDbxAuto: setDbxAuto_, setDemo: setDemo_, setDvAbroad: setDvAbroad_, setDvCap: setDvCap_, setInvoiced: setInvoiced_, setLocation: setLocation_, setRunningStart: setRunningStart_, startTimer: startTimer_, stopTimer: stopTimer_, updateClient: updateClient_, updateExpense: updateExpense_, updateMaterial: updateMaterial_, updateProject: updateProject_, pfMove: pfMove_ };
+const API_ = { watchData: watchData_, watchStart: watchStart_, watchStop: watchStop_, newDeviceKey: newDeviceKey_, pfRoot: pfRoot_, pfFind: pfFind_, pfMake: pfMake_, pfList: pfList_, pfThumbs: pfThumbs_, pfLink: pfLink_, pfData: pfData_, pfUpLink: pfUpLink_, pfSet: pfSet_, saveIcs: saveIcs_, calToday: calToday_, calRange: calRange_, calLearn: calLearn_, saveSpots: saveSpots_, addClient: addClient_, addEntry: addEntry_, addExpense: addExpense_, addMaterial: addMaterial_, addProject: addProject_, addRentals: addRentals_, approveMonth: approveMonth_, dbxConnect: dbxConnect_, dbxFolders: dbxFolders_, dbxMkdir: dbxMkdir_, setPaid: setPaid_, dbxStart: dbxStart_, dbxUnlink: dbxUnlink_, deleteBeRate: deleteBeRate_, deleteClient: deleteClient_, deleteDvList: deleteDvList_, deleteExpense: deleteExpense_, deleteItems: deleteItems_, deleteMaterial: deleteMaterial_, deleteProject: deleteProject_, deleteTariff: deleteTariff_, exportDvPdf: exportDvPdf_, fillKm: fillKm_, getData: getData_, getReceipt: getReceipt_, kmFor: kmFor_, locCountries: locCountries_, makeDvPdf: makeDvPdf_, mergeCards: mergeCards_, moveClient: moveClient_, moveRunning: moveRunning_, placeFromCoords: placeFromCoords_, resetDemo: resetDemo_, saveAllowance: saveAllowance_, saveBeRate: saveBeRate_, saveDay: saveDay_, saveDbx: saveDbx_, saveDraft: saveDraft_, saveDvBank: saveDvBank_, saveDvList: saveDvList_, saveDvInfo: saveDvInfo_, saveHome: saveHome_, saveNote: saveNote_, saveRentalDay: saveRentalDay_, saveTariff: saveTariff_, setCardTariff: setCardTariff_, setDbxAuto: setDbxAuto_, setDemo: setDemo_, setDvAbroad: setDvAbroad_, setDvCap: setDvCap_, setInvoiced: setInvoiced_, setLocation: setLocation_, setRunningStart: setRunningStart_, startTimer: startTimer_, stopTimer: stopTimer_, updateClient: updateClient_, updateExpense: updateExpense_, updateMaterial: updateMaterial_, updateProject: updateProject_, pfMove: pfMove_ };
 function doPost(e) {
   let out;
   try {
@@ -66,6 +66,10 @@ function googleLogin_(idToken, nonce, device) {
     || t.nonce !== nonce || Number(t.exp) * 1000 < Date.now()) throw new Error('Google kon je aanmelding niet bevestigen. Probeer opnieuw.');
   const owner = ownerEmail_();
   if (!owner || String(t.email).toLowerCase() !== owner) throw new Error('Dit Google-account (' + t.email + ') heeft geen toegang tot deze Roadbook.');
+  return { key: gSessAdd_(device), email: t.email };
+}
+// nieuwe sleutel voor een toestel (enkel de SHA-256 wordt bewaard)
+function gSessAdd_(device) {
   const key = 'rb1.' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
@@ -73,8 +77,25 @@ function googleLogin_(idToken, nonce, device) {
     list.push({ h: sha256_(key), d: String(device || '').slice(0, 40), c: new Date().toISOString() });
     sp.setProperty(GSESS_, JSON.stringify(list.slice(-25)));  // hoogstens 25 toestellen; het oudste valt af
   } finally { lock.releaseLock(); }
-  return { key, email: t.email };
+  return key;
 }
+// een gekoppeld toestel (de iPhone-app) vraagt een eigen sleutel voor een ander toestel (de Apple Watch)
+function newDeviceKey_(device) { return { key: gSessAdd_(String(device || 'Apple Watch')) }; }
+
+// ---------- Apple Watch ----------
+// Klein overzicht voor de Watch: klanten en projecten (recentst gebruikt eerst) en de lopende timer. Geen bedragen of notities.
+function watchData_() {
+  const E = list_('Entries'), ms = v => { const t = v ? new Date(v).getTime() : 0; return isNaN(t) ? 0 : t; }, last = {};
+  E.forEach(e => { const t = ms(e.start); if (t > (last[e.projectId] || 0)) last[e.projectId] = t; });
+  const P = list_('Projects').map(p => ({ id: String(p.id), clientId: String(p.clientId), name: String(p.name || ''), nr: p.nr ? String(p.nr) : '', last: last[p.id] || 0 }));
+  const lastC = {}; P.forEach(p => { if (p.last > (lastC[p.clientId] || 0)) lastC[p.clientId] = p.last; });
+  const C = list_('Clients').map(c => ({ id: String(c.id), name: String(c.name || ''), color: String(c.color || ''), last: lastC[c.id] || 0 }));
+  const byLast = (a, b) => (b.last - a.last) || a.name.localeCompare(b.name);
+  const r = E.find(e => e.start && !e.end);
+  return { clients: C.sort(byLast), projects: P.sort(byLast), running: r ? { projectId: String(r.projectId), start: new Date(r.start).toISOString() } : null, demo: demoOn_() };
+}
+function watchStart_(projectId) { startTimer_(String(projectId || '')); return watchData_(); }
+function watchStop_() { stopTimer_(); return watchData_(); }
 function ownerEmail_() {
   let m = '';
   try { m = DriveApp.getRootFolder().getOwner().getEmail(); } catch (e) {}

@@ -42,6 +42,14 @@ final class TimerBridge {
         }
     }
 
+    // de timer werd elders gestart of gestopt (Apple Watch): eerst de gegevens opnieuw ophalen
+    func reload() {
+        web.callAsyncJavaScript("return window.rbRefresh ? await window.rbRefresh() : (window.rbTimer ? window.rbTimer.state() : null)",
+                                arguments: [:], in: nil, in: .page) { r in
+            if case .success(let v) = r { self.write(v) }
+        }
+    }
+
     private func write(_ v: Any?, force: Bool = false) {
         guard var o = v as? [String: Any] else { return }
         let key = (try? JSONSerialization.data(withJSONObject: o, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? ""

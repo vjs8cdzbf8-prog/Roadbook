@@ -2405,6 +2405,14 @@ window.rbGo = w => {
   }
   return true;
 };
+// iPhone-app: eigen sleutel voor de Apple Watch (de server bewaart enkel de SHA-256; intrekbaar zoals elk toestel)
+window.rbWatchKey = async () => {
+  const c = conn(); if (!c) return null;
+  const r = await postG(c, 'newDeviceKey', ['Apple Watch']);
+  return r && r.key ? { url: c.url, key: r.key } : null;
+};
+// iPhone-app: de timer werd op de Watch gestart of gestopt: gegevens opnieuw ophalen en de stand teruggeven
+window.rbRefresh = async () => { try { await load(); } catch (e) {} return window.rbTimer.state(); };
 // iPhone-app: het antwoord van Google komt via de app binnen
 window.rbAuthDone = h => { gFinish(h); return true; };
 function renderLinkInfo() {

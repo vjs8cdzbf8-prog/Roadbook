@@ -12,7 +12,7 @@ let appURL = URL(string: "https://vjs8cdzbf8-prog.github.io/Roadbook/")!
 struct RoadbookApp: App {
     @Environment(\.scenePhase) private var phase
 
-    init() { TimerBridge.shared.install() }
+    init() { TimerBridge.shared.install(); WatchBridge.shared.install() }
 
     var body: some Scene {
         WindowGroup {
@@ -20,7 +20,7 @@ struct RoadbookApp: App {
                 // roadbook://start, roadbook://stop, roadbook://timer (widget) en bestanden uit Mail of Bestanden
                 .onOpenURL { Browser.shared.open($0) }
                 .onChange(of: phase) { _, p in
-                    if p == .active { TimerBridge.shared.refresh() }
+                    if p == .active { TimerBridge.shared.refresh(); WatchBridge.shared.sendKey() }
                 }
         }
     }
