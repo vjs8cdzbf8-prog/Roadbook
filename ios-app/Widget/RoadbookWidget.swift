@@ -278,16 +278,21 @@ struct LockScreenActivity: View {
     }
 }
 
-// timer altijd als uren:minuten:seconden, ook met nullen vooraan (00:45:12).
-// iOS toont zelf 0:45:12; daarom een "0" ervoor zolang het minder dan 10 uur is.
-// Na 10 uur wordt de Live Activity "verouderd" (staleDate) en valt die extra 0 weg.
+// timer altijd als uren:minuten:seconden, met nullen vooraan (00:45:12, 02:15:07).
+// De stopwatch van iOS zet zelf nullen vooraan, maar laat de uren weg onder het uur: dan zetten we "00:" ervoor.
+// Op het uur wordt de Live Activity "verouderd" (staleDate) en tekent iOS ze opnieuw, zonder die "00:".
 struct TimerDigits: View {
     let start: Date
     var stale = false
 
     var body: some View {
-        let t = Text(timerInterval: start...Date.distantFuture, countsDown: false, showsHours: true)
-        if !stale && Date().timeIntervalSince(start) < 36000 { Text("0") + t } else { t }
+        let under1h = !stale && Date().timeIntervalSince(start) < 3600
+        if #available(iOS 18.0, *) {
+            let t = Text(.currentDate, format: SystemFormatStyle.Stopwatch(startingAt: start, showsHours: true, maxFieldCount: 3, maxPrecision: .seconds(1)))
+            if under1h { Text("00:") + t } else { t }
+        } else {
+            Text(timerInterval: start...Date.distantFuture, countsDown: false, showsHours: true)
+        }
     }
 }
 
