@@ -418,7 +418,7 @@ const DATA_ = {
   demo: () => demoOn_(),
   draft: () => draft_(),
   spots: () => spots_(),
-  icsOn: () => !!props_().getProperty('icsUrl'),
+  icsOn: () => demoOn_() || !!props_().getProperty('icsUrl'),
   calMap: () => calMap_(),
   pFolders: () => pFolders_(),
   pRoot: () => props_().getProperty('pRoot') || '',  // hoofdmap voor projectmappen; {jaar} en {maand} worden ingevuld
@@ -1464,8 +1464,25 @@ function calLearn_(title, projectId) {
   props_().setProperty('calMap', JSON.stringify(m));
   return part_('calMap');
 }
+// demomodus: verzonnen afspraken (vandaag, morgen, over 3 dagen), zodat de echte agenda nooit in een demo verschijnt
+function demoCal_(plus) {
+  const tz = Session.getScriptTimeZone(), day = Utilities.formatDate(new Date(Date.now() + plus * 864e5), tz, 'yyyy-MM-dd');
+  const at = hm => Utilities.parseDate(day + ' ' + hm, tz, 'yyyy-MM-dd HH:mm').toISOString();
+  const E = [
+    { title: 'Bouwbedrijf Claes - Werfopvolging Leuven', loc: 'Tiensestraat 120, Leuven', from: '07:30', to: '17:00', notes: [
+      'Werfvergadering en controle van fase 2.', '',
+      '07:30 Aankomst werf, koffie in de werfkeet', '08:00 - 09:00 Werfvergadering', '09:00 - 12:00 Rondgang met de architect',
+      '12:00 Lunch', '13:00 - 16:00 Controle afwerking blok B', '16:30 Verslag doorsturen', '',
+      'Let op: veiligheidsschoenen en helm verplicht op de werf.', '',
+      'Werfleider: Tom Claes 0477 12 34 56', 'Architect: Sara Peeters 0486 65 43 21'].join('\n') },
+    { title: 'De Groene Tuin - Tuinontwerp', loc: 'Mechelen', from: '09:00', to: '13:00', notes: ['Presentatie ontwerp aan de klant.', '', '09:00 Opbouw', '10:00 - 12:00 Presentatie', '', 'Contact: An Wouters 0499 11 22 33'].join('\n') },
+    { title: 'Studio Lemaire - Nieuwe website', loc: 'Gent', from: '10:00', to: '16:00', notes: '10:00 Kick-off\n14:00 - 16:00 Workshop' }];
+  const e = E[plus == 0 ? 0 : plus == 1 ? 1 : 2];
+  return [{ title: e.title, loc: e.loc, notes: e.notes, start: at(e.from), end: at(e.to), allDay: false }];
+}
 // afspraken van vandaag (in de tijdzone van het script), kort bewaard zodat de app snel blijft
 function calToday_(fresh) {
+  if (demoOn_()) return demoCal_(0);
   const url = props_().getProperty('icsUrl'); if (!url) return [];
   const tz = Session.getScriptTimeZone(), day = Utilities.formatDate(new Date(), tz, 'yyyyMMdd'), cache = CacheService.getUserCache();
   if (!fresh) { const c = cache.get('calDay'); if (c) { const o = JSON.parse(c); if (o.day == day) return o.ev; } }
@@ -1516,6 +1533,7 @@ function icsOn_(evs, day, tz) {
 }
 // afspraken van de komende dagen (voor de Kalender: geplande jobs in het grijs); kort bewaard
 function calRange_(from, days) {
+  if (demoOn_()) return [0, 1, 3].map(demoCal_).flat();
   const url = props_().getProperty('icsUrl'); if (!url) return [];
   const tz = Session.getScriptTimeZone(); days = Math.max(1, Math.min(120, +days || 56));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '')) from = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
