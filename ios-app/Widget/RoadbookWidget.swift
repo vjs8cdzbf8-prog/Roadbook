@@ -177,23 +177,23 @@ struct TimerLiveActivity: Widget {
                         .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    HStack(spacing: 6) {
-                        IconPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
-                        IconPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
-                    }
-                    .padding(.trailing, 4)
+                    // naast de camera: enkel de klant, kort
+                    Text(ctx.attributes.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .frame(maxWidth: 120, alignment: .trailing)
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
                             Circle().fill(cc).frame(width: 7, height: 7)
                             Text(title).font(.subheadline.bold()).lineLimit(1)
-                            Text(ctx.attributes.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Spacer(minLength: 4)
+                            IconPill(title: "Onkost", icon: "plus", url: Shared.expenseURL, color: Color.white.opacity(0.18))
+                            IconPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
                         }
-                        SchedList(lines: ctx.state.sched, max: 3, dark: true)
+                        SchedList(lines: ctx.state.sched, max: 3, dark: true, tight: true)
                     }
                     .padding(.horizontal, 4)
-                    .padding(.top, 2)
                 }
             } compactLeading: {
                 Image(systemName: "timer").foregroundStyle(cc)
@@ -213,10 +213,11 @@ struct SchedList: View {
     let lines: [SchedLine]
     let max: Int
     var dark = false
+    var tight = false   // lagere regels (Dynamic Island heeft weinig hoogte)
 
     var body: some View {
         let v = SchedLine.visible(lines, max: max)
-        VStack(spacing: 3) {
+        VStack(spacing: tight ? 2 : 3) {
             ForEach(Array(v.enumerated()), id: \.offset) { _, r in
                 HStack(spacing: 10) {
                     Text(r.line.label).font(.caption.bold()).monospacedDigit()
@@ -226,7 +227,7 @@ struct SchedList: View {
                         .foregroundStyle(r.now ? Color.primary : Color.secondary)
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 10).padding(.vertical, 4)
+                .padding(.horizontal, 10).padding(.vertical, tight ? 2 : 4)
                 .background(r.now ? Color.roadbook.opacity(0.22) : (dark ? Color.white.opacity(0.07) : Color.secondary.opacity(0.12)),
                             in: RoundedRectangle(cornerRadius: 8))
                 .opacity(r.done ? 0.5 : 1)
@@ -294,7 +295,7 @@ struct IconPill: View {
         Link(destination: url) {
             Label(title, systemImage: icon).font(.caption2.bold()).foregroundStyle(.white)
                 .lineLimit(1).fixedSize()
-                .padding(.horizontal, 10).frame(height: 30)
+                .padding(.horizontal, 10).frame(height: 28)
                 .background(color, in: Capsule())
         }
     }
