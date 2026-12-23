@@ -162,7 +162,7 @@ struct TimerWidgetView: View {
 struct TimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivity.self) { ctx in
-            LockScreenActivity(a: ctx.attributes, st: ctx.state)
+            LockScreenActivity(a: ctx.attributes, st: ctx.state, stale: ctx.isStale)
                 .activitySystemActionForegroundColor(Color.roadbook)
                 .widgetURL(Shared.scheduleURL)
         } dynamicIsland: { ctx in
@@ -238,13 +238,14 @@ struct SchedList: View {
 struct LockScreenActivity: View {
     let a: TimerActivity
     let st: TimerActivity.ContentState
+    var stale = false
     @Environment(\.isLuminanceReduced) private var dim   // scherm gedimd (slaapstand, altijd-aan-scherm)
 
     // vergrendelscherm: enkel klant, project, de timer in stencilcijfers (zoals het Roadbook-logo) en Stop;
     // in slaapstand enkel de timer, groot
     var body: some View {
         if dim {
-            Text(st.start, style: .timer)
+            TimerDigits(start: st.start, stale: stale)
                 .font(.custom("SairaStencilOne-Regular", size: 52)).monospacedDigit()
                 .foregroundStyle(Color.roadbook).multilineTextAlignment(.center)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -265,7 +266,7 @@ struct LockScreenActivity: View {
                     Text(a.project).font(.subheadline.bold()).lineLimit(1)
                 }
                 Spacer(minLength: 6)
-                Text(st.start, style: .timer)
+                TimerDigits(start: st.start, stale: stale)
                     .font(.custom("SairaStencilOne-Regular", size: 36)).monospacedDigit()
                     .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -274,6 +275,19 @@ struct LockScreenActivity: View {
             ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
         }
         .padding(12)
+    }
+}
+
+// timer altijd als uren:minuten:seconden, ook met nullen vooraan (00:45:12).
+// iOS toont zelf 0:45:12; daarom een "0" ervoor zolang het minder dan 10 uur is.
+// Na 10 uur wordt de Live Activity "verouderd" (staleDate) en valt die extra 0 weg.
+struct TimerDigits: View {
+    let start: Date
+    var stale = false
+
+    var body: some View {
+        let t = Text(timerInterval: start...Date.distantFuture, countsDown: false, showsHours: true)
+        if !stale && Date().timeIntervalSince(start) < 36000 { Text("0") + t } else { t }
     }
 }
 

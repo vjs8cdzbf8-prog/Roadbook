@@ -67,7 +67,9 @@ final class TimerBridge {
             guard let f = d["f"] as? String else { return nil }
             return SchedLine(f: f, t: d["t"] as? String ?? "", x: d["x"] as? String ?? "")
         }
-        let content = ActivityContent(state: TimerActivity.ContentState(start: start, sched: sched), staleDate: nil)
+        // na 10 uur "verouderd": dan toont het vergrendelscherm de uren zonder extra 0 vooraan (zie TimerDigits)
+        let ten = start.addingTimeInterval(36000)
+        let content = ActivityContent(state: TimerActivity.ContentState(start: start, sched: sched), staleDate: ten > Date() ? ten : nil)
         if let a = running.first, a.attributes == attrs {
             Task { await a.update(content) }
             return
