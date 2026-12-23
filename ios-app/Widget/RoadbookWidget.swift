@@ -239,26 +239,24 @@ struct LockScreenActivity: View {
     let a: TimerActivity
     let st: TimerActivity.ContentState
 
+    // vergrendelscherm: enkel klant, project, de timer in stencilcijfers (zoals het Roadbook-logo) en Stop
     var body: some View {
         let cc = Color(hex: a.color) ?? .roadbook
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 3).fill(cc).frame(width: 5)
+                RoundedRectangle(cornerRadius: 3).fill(cc).frame(width: 5, height: 38)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text((a.nr.isEmpty ? "" : "#\(a.nr) ") + a.project).font(.subheadline.bold()).lineLimit(1)
                     Text(a.client).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(a.project).font(.subheadline.bold()).lineLimit(1)
                 }
                 Spacer(minLength: 6)
                 Text(st.start, style: .timer)
-                    .font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .font(.custom("SairaStencilOne-Regular", size: 36)).monospacedDigit()
                     .foregroundStyle(Color.roadbook).multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 110, alignment: .trailing)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: 150, alignment: .trailing)
             }
-            .frame(height: 36)
-            if !st.sched.isEmpty { SchedList(lines: st.sched, max: 2) }
-            HStack(spacing: 8) {
-                ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
-            }
+            ActionPill(title: "Stop", icon: "stop.fill", url: Shared.stopURL, color: .red)
         }
         .padding(12)
     }
