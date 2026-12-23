@@ -54,7 +54,7 @@ function doPost(e) {
 // De app vraagt Google wie je bent en stuurt het bewijs (id-token) hierheen. Is dat het Google-account van de eigenaar
 // van dit script, dan krijgt dat toestel een eigen sleutel. Hier staat enkel de SHA-256 van die sleutels, per toestel.
 // De Client ID is geen geheim (ze staat ook in de app); ze zorgt dat enkel bewijzen voor Roadbook aanvaard worden.
-const GOOGLE_CLIENT_ID_ = '';
+const GOOGLE_CLIENT_ID_ = '392768077612-bk4eiq50o3mudujkaig2p0m2mn3uvua9.apps.googleusercontent.com';
 const GSESS_ = 'gsess';
 function googleLogin_(idToken, nonce, device) {
   if (!GOOGLE_CLIENT_ID_) throw new Error('Inloggen met Google is nog niet ingesteld');

@@ -2360,7 +2360,7 @@ async function connectSave() {
 /* ---- inloggen met Google ----
    Google bevestigt wie je bent (een id-token, via auth.html); de server controleert dat het het account van de eigenaar is
    en geeft dit toestel een eigen sleutel. De Google-link van de server staat daarom vast hier: zonder jouw Google-account doet ze niets. */
-const GOOGLE_CLIENT_ID = '';
+const GOOGLE_CLIENT_ID = '392768077612-bk4eiq50o3mudujkaig2p0m2mn3uvua9.apps.googleusercontent.com';
 const API_URL = 'https://script.google.com/macros/s/AKfycbwYn1pAEJmEXtkVnVKczs3qp42MKxJzG35PPwjAQdIn_T2bJX5wyK5E78X0JgxySn1BPw/exec';
 const G_KEY = 'roadbook-glogin', G_DONE = 'roadbook-gauth';
 const inIOSApp = () => !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.rbAuth);
